@@ -7,7 +7,7 @@ import {
   type RelativeKind, type UnionDetails,
 } from './lib/ops';
 import { applyChange, diffData, isEmptyChange } from './lib/diff';
-import { displayName, isRtl, translate, type Lang, type MsgKey } from './lib/i18n';
+import { displayName, isRtl, relationLabel, translate, type Lang, type MsgKey } from './lib/i18n';
 import { LangContext } from './lib/LangContext';
 import { initialLang, prefs } from './lib/prefs';
 import type { Profile, Role } from './lib/supabase';
@@ -76,7 +76,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   // the tree filter: a link (#side=…&up=…) wins, then this browser's last choice, then the default
   const [start] = useState(() => {
     const link = hashParams();
-    const saved = isGuest ? {} : recall<{ side: Side; up: number; down: number; keep: boolean }>('tree');
+    const saved = isGuest ? {} : recall<{ side: Side; up: number; down: number; keep: boolean; dim: boolean }>('tree');
     return {
       side: pick(oneOf<Side>('all', 'father', 'mother')(link.get('side')), saved.side, 'all'),
       // guests start with the whole tree from afar, nobody highlighted, until they pick someone
@@ -85,6 +85,8 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       overview: isGuest && !link.get('p') && !link.get('f'),
       // "wide view": picking a person keeps the tree where it is
       keep: pick(flag(link.get('keep')), saved.keep, false),
+      // wide view: fade everyone not on the chain to the picked person
+      dim: pick(flag(link.get('dim')), saved.dim, false),
     };
   });
   const [side, setSide] = useState<Side>(start.side);
@@ -92,6 +94,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [down, setDown] = useState(start.down);
   const [overview, setOverview] = useState(start.overview);
   const [keepView, setKeepView] = useState(start.keep);
+  const [dimOthers, setDimOthers] = useState(start.dim);
   /** the address is read once the tree has loaded; only then is it kept in step */
   const [urlReady, setUrlReady] = useState(false);
   /** where the tree is centred when nobody is picked (the viewer, or for guests the family's home person) */
@@ -212,12 +215,13 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       up: up === 3 ? null : showGens(up, ALL_GENS),
       down: down === 2 ? null : showGens(down, ALL_GENS),
       keep: keepView ? '1' : null,
+      dim: keepView && dimOthers ? '1' : null,
       ...(inAdmin && adminTab === 'research' ? {} : clear(REVIEW_KEYS)),
       ...(inAdmin && adminTab === 'researchTree' ? {} : clear(RTREE_KEYS)),
       ...(view === 'map' ? {} : clear(MAP_KEYS)),
     });
-  }, [urlReady, view, adminTab, selectedId, focusId, overview, side, up, down, viewerId, keepView]);
-  useEffect(() => { if (!isGuest) remember('tree', { side, up, down, keep: keepView }); }, [side, up, down, keepView]);
+  }, [urlReady, view, adminTab, selectedId, focusId, overview, side, up, down, viewerId, keepView, dimOthers]);
+  useEffect(() => { if (!isGuest) remember('tree', { side, up, down, keep: keepView, dim: dimOthers }); }, [side, up, down, keepView, dimOthers]);
 
   // Back / Forward in the browser: show what the address says
   useEffect(() => onHistoryMove(() => {
@@ -697,15 +701,23 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       ),
     };
   })();
+  // wide view: the chain between the tree's middle person (you) and the person picked
+  const chain = keepView && selected && focusId && selected.id !== focusId ? graph.chain(focusId, selected.id) : undefined;
+  const connection = chain && chain.length > 1 ? chain.map((id) => ({
+    id,
+    name: displayName(graph.get(id)!, lang),
+    label: id === viewerId ? t('youSelf') : relationLabel(relations?.get(id), lang),
+  })) : undefined;
   const personPanel = selected && (
     <PersonPanel
+      connection={connection}
       review={personReview}
       graph={graph}
       person={selected}
       relations={relations}
       isAdmin={isAdmin}
       editMode={editMode}
-      onOpen={openPerson}
+      onOpen={keepView ? pickInTree : openPerson}
       onEdit={() => setForm({ mode: 'edit', person: selected })}
       onEditUnion={(unionId) => setEditingUnion({ unionId, fromId: selected.id })}
       onAdd={(kind) => setForm({ mode: 'add', kind, anchorId: selected.id, person: blankPerson() })}
@@ -756,12 +768,18 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                   side={side} up={up} down={down} showDepth={view === 'tree'} onSide={setSide} onUp={setUp} onDown={setDown}
                   maxUp={graph.get(focusId) ? graph.depthUp(focusId, side) : 1} maxDown={graph.get(focusId) ? graph.depthDown(focusId) : 0}
                   onMe={view === 'tree' && viewerId && graph.get(viewerId) ? () => openPerson(viewerId) : undefined}
-                  extra={view === 'tree' ? (
+                  extra={view === 'tree' ? (<>
                     <button className={`chip${keepView ? ' on' : ''}`} onClick={() => setKeepView(!keepView)} aria-pressed={keepView} title={t('keepViewHint')}>
                       <Icon name={keepView ? 'check' : 'fit'} size={18} />
                       <span className="chip-label">{t('keepView')}</span>
                     </button>
-                  ) : undefined}
+                    {keepView && (
+                      <button className={`chip${dimOthers ? ' on' : ''}`} onClick={() => setDimOthers(!dimOthers)} aria-pressed={dimOthers} title={t('dimOthersHint')}>
+                        {dimOthers && <Icon name="check" size={18} />}
+                        <span className="chip-label">{t('dimOthers')}</span>
+                      </button>
+                    )}
+                  </>) : undefined}
                 />
               )}
               <div className="canvas">
@@ -839,6 +857,8 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                       panelOpen={Boolean(selected)}
                       overview={overview}
                       keepView={keepView}
+                      chain={chain}
+                      dimOthers={dimOthers}
                     />
                     {mobile && personPanel}
                   </>

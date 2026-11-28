@@ -386,6 +386,11 @@ const he = {
   renameDoc: "שינוי הכותרת",
   docTitle: "כותרת המסמך",
   docRenamed: "שינוי כותרת של מסמך: {name}",
+  connectionTitle: "הקשר אליך",
+  youSelf: "את/ה",
+  dimOthers: "עמעום שאר העץ",
+  dimOthersHint: "מחליש את מי שלא בשרשרת שבינך לבין האדם שנבחר, כדי שהקשר יבלוט",
+  addedFromTree: "נוסף מהעץ של {name}",
 };
 export type MsgKey = keyof typeof he;
 
@@ -766,6 +771,11 @@ const en: Record<MsgKey, string> = {
   renameDoc: "Rename",
   docTitle: "Document title",
   docRenamed: "Document renamed: {name}",
+  connectionTitle: "How you are related",
+  youSelf: "you",
+  dimOthers: "Fade the rest",
+  dimOthersHint: "Fades everyone not on the chain between you and the person picked, so the connection stands out",
+  addedFromTree: "Added from {name}'s tree",
 };
 
 const fr: Record<MsgKey, string> = {
@@ -1145,6 +1155,11 @@ const fr: Record<MsgKey, string> = {
   renameDoc: "Renommer",
   docTitle: "Titre du document",
   docRenamed: "Document renommé : {name}",
+  connectionTitle: "Votre lien",
+  youSelf: "vous",
+  dimOthers: "Estomper le reste",
+  dimOthersHint: "Estompe ceux qui ne sont pas sur la chaîne entre vous et la personne choisie, pour faire ressortir le lien",
+  addedFromTree: "Ajouté depuis l’arbre de {name}",
 };
 
 const DICTS: Record<Lang, Record<MsgKey, string>> = { he, en, fr };

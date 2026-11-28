@@ -18,6 +18,9 @@ export interface LayoutNode {
   role: NodeRole;
   half?: boolean;
   divorced?: boolean;
+  /** wide view: added from the picked person's tree / on the chain between the viewer and them */
+  added?: boolean;
+  onChain?: boolean;
 }
 
 export interface LayoutLink {
@@ -25,6 +28,8 @@ export interface LayoutLink {
   points: [number, number][];
   kind: 'parent' | 'partner' | 'sibling';
   dashed?: boolean;
+  /** part of the chain between the viewer and the picked person */
+  path?: boolean;
 }
 
 export interface Layout {

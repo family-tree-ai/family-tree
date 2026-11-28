@@ -1,5 +1,4 @@
 import type { FamilyGraph } from './graph';
-import { CARD_H, CARD_W, ROW_H, type Layout, type LayoutNode } from './layout';
 
 /**
  * Layout of a whole family (every person, not just one person's ancestors and descendants),
@@ -230,26 +229,3 @@ export function layoutEveryone(graph: FamilyGraph, ids: Set<string>, startId?: s
   return { nodes, links, width: W, height: H };
 }
 
-/**
- * The tree screen's "wide view" with someone picked: the viewer's tree and the picked person's tree
- * (each as far as the generation filter goes) drawn together, everyone once, in tree-screen sizes.
- * The viewer stays at (0,0), like the focus person of the normal view; the father's side is kept on the
- * same side as in the normal view (right in RTL, left in LTR).
- */
-export function layoutJoined(graph: FamilyGraph, ids: Set<string>, focusId: string, pickedId: string, rtl: boolean): Layout {
-  const f = layoutEveryone(graph, ids, focusId, { w: CARD_W, h: CARD_H, row: ROW_H, gap: 26 });
-  const o = f.nodes.find((n) => n.id === focusId) ?? f.nodes[0];
-  if (!o) return { nodes: [], links: [] };
-  const father = graph.father(focusId);
-  const fx = father && f.nodes.find((n) => n.id === father.id)?.x;
-  // father's side: +x in RTL, -x in LTR
-  const flip = fx !== undefined && (rtl ? fx < o.x : fx > o.x) ? -1 : 1;
-  const X = (x: number) => (x - o.x) * flip;
-  const Y = (y: number) => y - o.y;
-  const nodes: LayoutNode[] = f.nodes.map((n) => ({
-    key: n.id, id: n.id, x: X(n.x), y: Y(n.y),
-    role: n.id === focusId ? 'focus' : n.id === pickedId ? 'focus' : n.y < o.y ? 'ancestor' : n.y > o.y ? 'descendant' : 'sibling',
-  }));
-  const links = f.links.map((l) => ({ key: l.key, kind: l.kind, dashed: l.dashed, points: l.points.map(([x, y]) => [X(x), Y(y)] as [number, number]) }));
-  return { nodes, links };
-}

@@ -65,7 +65,7 @@ export function addRelativeItems(t: (k: MsgKey) => string, parentsCount: number,
  * - computer (`side`): a panel beside the tree, always expanded.
  */
 export function MobileSheet({
-  graph, person, relations, isAdmin, editMode, onOpen, onEdit, onEditUnion, onAdd, onDelete, onClose, onDocuments, review, variant = 'mobile',
+  graph, person, relations, isAdmin, editMode, onOpen, onEdit, onEditUnion, onAdd, onDelete, onClose, onDocuments, review, connection, variant = 'mobile',
 }: Props & { variant?: 'mobile' | 'side' }) {
   const { lang, t } = useLang();
   const side = variant === 'side';
@@ -134,6 +134,23 @@ export function MobileSheet({
     </div>
   );
 
+  // wide view: how this person is connected to the viewer, step by step
+  const chainBox = connection && connection.length > 1 && (
+    <section className="chain-box">
+      <h3>{t('connectionTitle')}</h3>
+      <ol className="chain-steps">
+        {connection.map((c, i) => (
+          <li key={c.id}>
+            {i === 0 || i === connection.length - 1
+              ? <b>{c.name}</b>
+              : <button className="link-btn" onClick={() => onOpen(c.id)}>{c.name}</button>}
+            {c.label && <small> ({c.label})</small>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+
   const quickActions = (
     <div className="quick-actions">
       <button className="qa" onClick={() => onOpen(person.id)}><span className="qa-ic"><Icon name="tree" /></span>{t('inTree')}</button>
@@ -165,6 +182,7 @@ export function MobileSheet({
           </div>
         </div>
         {quickActions}
+        {chainBox}
         <dl className="peek-family">
           {parents.length > 0 && <div><dt>{t('parents')}</dt><dd>{nameList(parents)}</dd></div>}
           {relationships.length > 0 && <div><dt>{t('partners')}</dt><dd>{nameList(relationships.map(partnerOf))}</dd></div>}
@@ -226,6 +244,7 @@ export function MobileSheet({
       <div className="sheet-body">
         {hero(true)}
         {quickActions}
+        {chainBox}
         {editMode === 'suggest' && <p className="hint center">{t('suggestHint')}</p>}
         <div className="sheet-tabs" role="tablist">
           <button role="tab" className={tab === 'details' ? 'on' : ''} onClick={() => setTab('details')}>{t('detailsTab')}</button>

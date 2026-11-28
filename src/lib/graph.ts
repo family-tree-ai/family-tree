@@ -156,6 +156,29 @@ export class FamilyGraph {
   private upCache = new Map<string, number>();
   private downCache = new Map<string, number>();
 
+  /**
+   * The shortest chain of family links (parent, child, partner) from `a` to `b`, both included;
+   * blood links are tried before marriages, so a cousin is reached through the grandparents. [] if not related.
+   */
+  chain(a: string, b: string): string[] {
+    if (!this.get(a) || !this.get(b)) return [];
+    const prev = new Map<string, string | null>([[a, null]]);
+    const queue = [a];
+    while (queue.length && !prev.has(b)) {
+      const cur = queue.shift()!;
+      for (const p of [...this.parents(cur), ...this.children(cur), ...this.partners(cur)]) {
+        if (!prev.has(p.id)) {
+          prev.set(p.id, cur);
+          queue.push(p.id);
+        }
+      }
+    }
+    if (!prev.has(b)) return [];
+    const out: string[] = [];
+    for (let c: string | null = b; c; c = prev.get(c) ?? null) out.unshift(c);
+    return out;
+  }
+
   /** All ancestors of `id` (not including id). */
   ancestors(id: string): Set<string> {
     const out = new Set<string>();

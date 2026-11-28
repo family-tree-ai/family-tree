@@ -5,7 +5,7 @@ import type { Side } from '../types';
 import type { FamilyGraph } from '../lib/graph';
 import type { RelationFinder } from '../lib/relation';
 import { CARD_H, CARD_W, layoutTree } from '../lib/layout';
-import { layoutJoined } from '../lib/fullLayout';
+import { layoutExtended } from '../lib/joinLayout';
 import { displayName, isRtl, lifeSpan, relationLabel } from '../lib/i18n';
 import { useLang } from '../lib/LangContext';
 import { Avatar } from './Avatar';
@@ -32,10 +32,14 @@ interface Props {
   dimmed?: Set<string>;
   /** "wide view": picking a person or opening the panel doesn't re-fit the tree; the picked card is only slid into sight */
   keepView?: boolean;
+  /** wide view: the chain from the viewer to the picked person (shown and marked in gold) */
+  chain?: string[];
+  /** wide view: fade everyone not on the chain */
+  dimOthers?: boolean;
 }
 
 export function TreeView({
-  graph, relations, focusId, viewerId, selectedId, side, up, down, onSelect, panelOpen, overview, badges, ghosts, leaves, dimmed, keepView,
+  graph, relations, focusId, viewerId, selectedId, side, up, down, onSelect, panelOpen, overview, badges, ghosts, leaves, dimmed, keepView, chain, dimOthers,
 }: Props) {
   const { lang, t } = useLang();
   const rtl = isRtl(lang);
@@ -47,16 +51,17 @@ export function TreeView({
 
   /** wide view with someone picked: their own tree opens next to the viewer's (null = the normal view) */
   const joinedWith = keepView && selectedId && selectedId !== focusId && graph.get(selectedId) ? selectedId : undefined;
+  const chainKey = chain?.join('|');
   const layout = useMemo(() => {
     const opts = { up, down, side, rtl };
     const base = layoutTree(graph, focusId, opts);
     if (!joinedWith) return base;
+    // their tree and the chain between you are added around yours, which stays where it is
     const ids = new Set(base.nodes.map((n) => n.id));
-    const theirs = layoutTree(graph, joinedWith, opts).nodes.map((n) => n.id);
-    if (theirs.every((id) => ids.has(id))) return base; // nothing more to show
-    theirs.forEach((id) => ids.add(id));
-    return layoutJoined(graph, ids, focusId, joinedWith, rtl);
-  }, [graph, focusId, up, down, side, rtl, joinedWith]);
+    const extra = [...layoutTree(graph, joinedWith, opts).nodes.map((n) => n.id), ...(chain ?? [])].filter((id) => !ids.has(id));
+    if (!extra.length && !(chain && chain.length > 1)) return base;
+    return layoutExtended(graph, base, extra, chain ?? []);
+  }, [graph, focusId, up, down, side, rtl, joinedWith, chainKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const el = wrapRef.current!;
@@ -203,7 +208,7 @@ export function TreeView({
           {layout.links.map((l) => (
             <polyline
               key={l.key}
-              className={`link link-${l.kind}${l.dashed ? ' dashed' : ''}`}
+              className={`link link-${l.kind}${l.dashed ? ' dashed' : ''}${l.path ? ' path' : ''}${dimOthers && joinedWith && !l.path && chain && chain.length > 1 ? ' faded' : ''}`}
               points={l.points.map((p) => p.join(',')).join(' ')}
             />
           ))}
@@ -221,6 +226,8 @@ export function TreeView({
           if (ghost) classes.push('ghost');
           if (leaves?.has(n.id)) classes.push('leaf');
           if (dimmed?.has(n.id)) classes.push('dim');
+          if (n.onChain) classes.push('on-chain');
+          if (dimOthers && joinedWith && chain && chain.length > 1 && !n.onChain) classes.push('dim');
           const branch = ghost || badges ? 0 : graph.branchSize(n.id);
           const pending = badges?.[n.id] ?? 0;
           return (
@@ -238,6 +245,7 @@ export function TreeView({
                 {ghost ? <span className="card-rel ghost-tag">{t('ghostTag')}</span>
                   : label && <span className={`card-rel${rel?.kind.k === 'self' ? ' me' : ''}`}>{label}</span>}
               </span>
+              {n.added && <span className="card-added" title={t('addedFromTree', { name: graph.get(joinedWith) ? displayName(graph.get(joinedWith)!, lang) : '' })}>+</span>}
               {pending > 0 && <span className="card-badge" aria-label={t('pendingForPerson', { n: String(pending) })}>{pending}</span>}
               {leaves?.has(n.id) && <span className="leaf-tag">{t('leafTag')}</span>}
               {branch > 0 && (
