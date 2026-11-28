@@ -377,6 +377,8 @@ const he = {
   verifyInSource: "בדקתי במקור: האדם והפרט כתובים שם",
   checkedByAt: "אומת ידנית ע״י {name} · {when}",
   copyAttached: "העותק נשמר",
+  keepView: "תצוגה רחבה",
+  keepViewHint: "בחירת אדם מסמנת אותו ופותחת את הפרטים שלו, בלי להזיז את העץ ובלי להסתיר את שאר המשפחה",
 };
 export type MsgKey = keyof typeof he;
 
@@ -748,6 +750,8 @@ const en: Record<MsgKey, string> = {
   verifyInSource: "I checked the source: the person and the detail are there",
   checkedByAt: "Checked by hand by {name} · {when}",
   copyAttached: "Copy saved",
+  keepView: "Wide view",
+  keepViewHint: "Picking a person highlights them and opens their details without moving the tree or hiding the rest of the family",
 };
 
 const fr: Record<MsgKey, string> = {
@@ -1118,6 +1122,8 @@ const fr: Record<MsgKey, string> = {
   verifyInSource: "J’ai vérifié la source : la personne et l’information y figurent",
   checkedByAt: "Vérifié à la main par {name} · {when}",
   copyAttached: "Copie enregistrée",
+  keepView: "Vue large",
+  keepViewHint: "Choisir une personne la met en évidence et ouvre sa fiche sans déplacer l’arbre ni masquer le reste de la famille",
 };
 
 const DICTS: Record<Lang, Record<MsgKey, string>> = { he, en, fr };

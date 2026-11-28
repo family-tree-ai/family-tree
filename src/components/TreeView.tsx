@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { select } from 'd3-selection';
-import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
+import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
 import type { Side } from '../types';
 import type { FamilyGraph } from '../lib/graph';
 import type { RelationFinder } from '../lib/relation';
@@ -29,10 +29,12 @@ interface Props {
   ghosts?: Set<string>;
   leaves?: Set<string>;
   dimmed?: Set<string>;
+  /** "wide view": picking a person or opening the panel doesn't re-fit the tree; the picked card is only slid into sight */
+  keepView?: boolean;
 }
 
 export function TreeView({
-  graph, relations, focusId, viewerId, selectedId, side, up, down, onSelect, panelOpen, overview, badges, ghosts, leaves, dimmed,
+  graph, relations, focusId, viewerId, selectedId, side, up, down, onSelect, panelOpen, overview, badges, ghosts, leaves, dimmed, keepView,
 }: Props) {
   const { lang, t } = useLang();
   const rtl = isRtl(lang);
@@ -93,22 +95,66 @@ export function TreeView({
     animTimer.current = window.setTimeout(() => setAnimating(false), 500);
     select(el).call(zoomRef.current.transform, tf);
   };
-  useEffect(fit, [layout, panelOpen, overview]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!keepView) fit(); }, [panelOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(fit, [layout, overview]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Wide view: move the tree (same zoom) just enough for the picked card to be on screen and not under the panel. */
+  const reveal = () => {
+    const el = wrapRef.current;
+    const n = selectedId ? layout.nodes.find((x) => x.id === selectedId) : undefined;
+    if (!el || !zoomRef.current || !n) return;
+    const t = zoomTransform(el);
+    const W = el.clientWidth, H = el.clientHeight;
+    const mobile = W <= 720;
+    const pad = mobile ? 12 : 24;
+    // the phone sheet covers the lower part: measure where it starts
+    const sheet = panelOpen && mobile ? document.querySelector('.sheet.peek')?.getBoundingClientRect() : undefined;
+    const top = el.getBoundingClientRect().top;
+    const bottom = panelOpen && mobile ? Math.min(H, sheet ? sheet.top - top : H * 0.42) : H;
+    const sx = t.x + n.x * t.k, sy = t.y + n.y * t.k;
+    const hw = (CARD_W / 2) * t.k + pad, hh = (CARD_H / 2) * t.k + pad;
+    const dx = sx - hw < 0 ? hw - sx : sx + hw > W ? W - hw - sx : 0;
+    const dy = sy - hh < 0 ? hh - sy : sy + hh > bottom ? bottom - hh - sy : 0;
+    if (!dx && !dy) return;
+    setAnimating(true);
+    window.clearTimeout(animTimer.current);
+    animTimer.current = window.setTimeout(() => setAnimating(false), 500);
+    select(el).call(zoomRef.current.transform, zoomIdentity.translate(t.x + dx, t.y + dy).scale(t.k));
+  };
+  const revealRef = useRef(reveal);
+  revealRef.current = reveal;
+  useEffect(() => {
+    if (!keepView) return;
+    const id = window.setTimeout(() => revealRef.current(), 60); // after the panel has taken its place
+    return () => window.clearTimeout(id);
+  }, [keepView, selectedId, panelOpen]);
 
   // fit again when the tree's area changes size (window resized, a panel finished laying out)
   const fitRef = useRef(fit);
   fitRef.current = fit;
+  const keepRef = useRef(keepView);
+  keepRef.current = keepView;
   useEffect(() => {
     const el = wrapRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     let last = `${el.clientWidth}x${el.clientHeight}`;
+    let lastW = el.clientWidth, lastH = el.clientHeight;
     let frame = 0;
     const ro = new ResizeObserver(() => {
       const size = `${el.clientWidth}x${el.clientHeight}`;
       if (size === last) return;
       last = size;
+      const dw = el.clientWidth - lastW, dh = el.clientHeight - lastH;
+      lastW = el.clientWidth;
+      lastH = el.clientHeight;
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => fitRef.current());
+      frame = requestAnimationFrame(() => {
+        if (!keepRef.current || !zoomRef.current) return fitRef.current();
+        // wide view: keep what was in the middle in the middle, at the same zoom
+        const t = zoomTransform(el);
+        select(el).call(zoomRef.current.transform, zoomIdentity.translate(t.x + dw / 2, t.y + dh / 2).scale(t.k));
+        revealRef.current();
+      });
     });
     ro.observe(el);
     return () => { ro.disconnect(); cancelAnimationFrame(frame); };

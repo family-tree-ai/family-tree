@@ -29,7 +29,7 @@ import { DocumentsGallery } from './components/Documents';
 import { ExportDialog } from './components/ExportDialog';
 import { RTREE_KEYS, ResearchTree } from './components/ResearchTree';
 import { ALL_GENS, AccountMenu, FilterChips, NavBar, type NavItem } from './components/MobileChrome';
-import { gens, hashParams, onHistoryMove, oneOf, pick, pushHash, recall, remember, setHash, showGens } from './lib/urlState';
+import { flag, gens, hashParams, onHistoryMove, oneOf, pick, pushHash, recall, remember, setHash, showGens } from './lib/urlState';
 import { PersonReview, personSuggestions } from './components/PersonReview';
 import { MAP_KEYS } from './components/MapView';
 import { useIsMobile } from './lib/useMobile';
@@ -76,19 +76,22 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   // the tree filter: a link (#side=…&up=…) wins, then this browser's last choice, then the default
   const [start] = useState(() => {
     const link = hashParams();
-    const saved = isGuest ? {} : recall<{ side: Side; up: number; down: number }>('tree');
+    const saved = isGuest ? {} : recall<{ side: Side; up: number; down: number; keep: boolean }>('tree');
     return {
       side: pick(oneOf<Side>('all', 'father', 'mother')(link.get('side')), saved.side, 'all'),
       // guests start with the whole tree from afar, nobody highlighted, until they pick someone
       up: pick(gens(ALL_GENS)(link.get('up')), saved.up, isGuest ? ALL_GENS : 3),
       down: pick(gens(ALL_GENS)(link.get('down')), saved.down, isGuest ? ALL_GENS : 2),
       overview: isGuest && !link.get('p') && !link.get('f'),
+      // "wide view": picking a person keeps the tree where it is
+      keep: pick(flag(link.get('keep')), saved.keep, false),
     };
   });
   const [side, setSide] = useState<Side>(start.side);
   const [up, setUp] = useState(start.up);
   const [down, setDown] = useState(start.down);
   const [overview, setOverview] = useState(start.overview);
+  const [keepView, setKeepView] = useState(start.keep);
   /** the address is read once the tree has loaded; only then is it kept in step */
   const [urlReady, setUrlReady] = useState(false);
   /** where the tree is centred when nobody is picked (the viewer, or for guests the family's home person) */
@@ -208,12 +211,13 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       side: side === 'all' ? null : side,
       up: up === 3 ? null : showGens(up, ALL_GENS),
       down: down === 2 ? null : showGens(down, ALL_GENS),
+      keep: keepView ? '1' : null,
       ...(inAdmin && adminTab === 'research' ? {} : clear(REVIEW_KEYS)),
       ...(inAdmin && adminTab === 'researchTree' ? {} : clear(RTREE_KEYS)),
       ...(view === 'map' ? {} : clear(MAP_KEYS)),
     });
-  }, [urlReady, view, adminTab, selectedId, focusId, overview, side, up, down, viewerId]);
-  useEffect(() => { if (!isGuest) remember('tree', { side, up, down }); }, [side, up, down]);
+  }, [urlReady, view, adminTab, selectedId, focusId, overview, side, up, down, viewerId, keepView]);
+  useEffect(() => { if (!isGuest) remember('tree', { side, up, down, keep: keepView }); }, [side, up, down, keepView]);
 
   // Back / Forward in the browser: show what the address says
   useEffect(() => onHistoryMove(() => {
@@ -284,6 +288,12 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
     setFocusId(id);
     setSelectedId(id);
     setView('tree');
+  };
+  /** a card clicked in the tree: in wide view it is only picked (the tree stays centred where it was) */
+  const pickInTree = (id: string) => {
+    if (!keepView) return openPerson(id);
+    if (urlReady) pushHash({ p: id, f: focusId, view: null, tab: null, pt: undefined });
+    setSelectedId(id);
   };
 
   const saveForm = (person: Person, unionId?: string, details?: UnionDetails) => {
@@ -746,6 +756,12 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                   side={side} up={up} down={down} showDepth={view === 'tree'} onSide={setSide} onUp={setUp} onDown={setDown}
                   maxUp={graph.get(focusId) ? graph.depthUp(focusId, side) : 1} maxDown={graph.get(focusId) ? graph.depthDown(focusId) : 0}
                   onMe={view === 'tree' && viewerId && graph.get(viewerId) ? () => openPerson(viewerId) : undefined}
+                  extra={view === 'tree' ? (
+                    <button className={`chip${keepView ? ' on' : ''}`} onClick={() => setKeepView(!keepView)} aria-pressed={keepView} title={t('keepViewHint')}>
+                      <Icon name={keepView ? 'check' : 'fit'} size={18} />
+                      <span className="chip-label">{t('keepView')}</span>
+                    </button>
+                  ) : undefined}
                 />
               )}
               <div className="canvas">
@@ -819,9 +835,10 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                       side={side}
                       up={up}
                       down={down}
-                      onSelect={openPerson}
+                      onSelect={pickInTree}
                       panelOpen={Boolean(selected)}
                       overview={overview}
+                      keepView={keepView}
                     />
                     {mobile && personPanel}
                   </>
