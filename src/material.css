@@ -626,3 +626,17 @@ select.lang { border: 1px solid var(--outline); border-radius: 8px; background: 
 .source-hint { margin: 0; font-size: 12px; color: var(--ink-2); }
 .finding-who { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); }
 .review-group .decided-by, .suggestion-who { font-size: 12px; color: var(--ink-2); }
+
+/* ---------- facts editing, document rename (28.11) ---------- */
+.facts-edit { display: grid; gap: 10px; }
+.fact-row { display: grid; grid-template-columns: minmax(110px, 1fr) 2.2fr auto; gap: 8px; align-items: end; }
+.fact-row .field { margin: 0; }
+.fact-row textarea { resize: vertical; min-height: 44px; }
+.fact-del { color: var(--danger); margin-bottom: 4px; }
+.facts-edit > .btn { justify-self: start; }
+@media (max-width: 720px) {
+  .fact-row { grid-template-columns: 1fr auto; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .fact-row .fact-value { grid-column: 1 / -1; grid-row: 2; }
+}
+.doc-rename { display: flex; gap: 6px; align-items: center; flex: 1; min-width: 0; }
+.doc-rename input { flex: 1; min-width: 0; height: 36px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; font: inherit; background: var(--bg); color: var(--ink); }

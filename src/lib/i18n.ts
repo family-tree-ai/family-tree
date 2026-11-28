@@ -379,6 +379,13 @@ const he = {
   copyAttached: "העותק נשמר",
   keepView: "תצוגה רחבה",
   keepViewHint: "בחירת אדם מסמנת אותו ופותחת את הפרטים שלו, בלי להזיז את העץ ובלי להסתיר את שאר המשפחה",
+  factName: "נושא",
+  factValue: "פירוט",
+  addFact: "הוספת פרט",
+  deleteFact: "מחיקת הפרט",
+  renameDoc: "שינוי הכותרת",
+  docTitle: "כותרת המסמך",
+  docRenamed: "שינוי כותרת של מסמך: {name}",
 };
 export type MsgKey = keyof typeof he;
 
@@ -752,6 +759,13 @@ const en: Record<MsgKey, string> = {
   copyAttached: "Copy saved",
   keepView: "Wide view",
   keepViewHint: "Picking a person highlights them and opens their details without moving the tree or hiding the rest of the family",
+  factName: "Subject",
+  factValue: "Details",
+  addFact: "Add a detail",
+  deleteFact: "Delete this detail",
+  renameDoc: "Rename",
+  docTitle: "Document title",
+  docRenamed: "Document renamed: {name}",
 };
 
 const fr: Record<MsgKey, string> = {
@@ -1124,6 +1138,13 @@ const fr: Record<MsgKey, string> = {
   copyAttached: "Copie enregistrée",
   keepView: "Vue large",
   keepViewHint: "Choisir une personne la met en évidence et ouvre sa fiche sans déplacer l’arbre ni masquer le reste de la famille",
+  factName: "Sujet",
+  factValue: "Détails",
+  addFact: "Ajouter une information",
+  deleteFact: "Supprimer cette information",
+  renameDoc: "Renommer",
+  docTitle: "Titre du document",
+  docRenamed: "Document renommé : {name}",
 };
 
 const DICTS: Record<Lang, Record<MsgKey, string>> = { he, en, fr };

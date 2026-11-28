@@ -152,6 +152,16 @@ export function DocumentsGallery({ person, editMode, startIndex, startAdding, up
     }
   };
 
+  // renaming the document shown (its title; the file itself stays)
+  const [renaming, setRenaming] = useState<string | null>(null);
+  useEffect(() => setRenaming(null), [viewing]);
+  const rename = (doc: PersonDoc, title: string) => {
+    const clean = title.trim();
+    setRenaming(null);
+    if (clean === (doc.title ?? '')) return;
+    onSave(docs.map((d) => (d.id === doc.id ? { ...d, title: clean || undefined } : d)), t('docRenamed', { name }));
+  };
+
   const remove = (doc: PersonDoc) => {
     if (!confirm(t('confirmDeleteDoc'))) return;
     onSave(docs.filter((d) => d.id !== doc.id), t('docRemoved', { name }));
@@ -203,7 +213,22 @@ export function DocumentsGallery({ person, editMode, startIndex, startAdding, up
             )}
             <p className="doc-hint mobile-only">{t(current.kind === 'image' ? 'swipeHint' : 'swipeHintFile')}</p>
             <div className="doc-meta">
-              <b>{current.title || current.name}</b>
+              {renaming !== null ? (
+                <form className="doc-rename" onSubmit={(e) => { e.preventDefault(); rename(current, renaming); }}>
+                  <input autoFocus value={renaming} onChange={(e) => setRenaming(e.target.value)} placeholder={current.name} aria-label={t('docTitle')} />
+                  <button type="submit" className="btn primary small">{t('save')}</button>
+                  <button type="button" className="btn ghost small" onClick={() => setRenaming(null)}>{t('cancel')}</button>
+                </form>
+              ) : (
+                <>
+                  <b>{current.title || current.name}</b>
+                  {canEdit && (
+                    <button className="icon-btn" onClick={() => setRenaming(current.title ?? '')} aria-label={t('renameDoc')} title={t('renameDoc')}>
+                      <Icon name="pencil" size={18} />
+                    </button>
+                  )}
+                </>
+              )}
               <span className="muted desk-only">{viewing! + 1} / {docs.length}</span>
               {current.sourceUrl && (
                 <a href={current.sourceUrl} target="_blank" rel="noreferrer noopener">{t('source')} ↗</a>

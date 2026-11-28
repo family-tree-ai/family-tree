@@ -3,7 +3,7 @@ import type { LifeEvent, Person, Sex } from '../types';
 import type { FamilyGraph } from '../lib/graph';
 import type { RelativeKind, UnionDetails } from '../lib/ops';
 import { UnionFields, validUnion } from './UnionForm';
-import { displayName, formatDate, type MsgKey } from '../lib/i18n';
+import { displayName, factLabel, formatDate, type MsgKey } from '../lib/i18n';
 import { compressImage } from '../lib/image';
 import { useLang } from '../lib/LangContext';
 import { Avatar } from './Avatar';
@@ -127,13 +127,24 @@ export function PersonForm({ graph, initial, adding, onSave, onCancel, uploadPho
       return { ...cur, [group]: Object.keys(ev).length ? ev : undefined };
     });
 
+  // facts ("Occupation: merchant", family traditions…): labels the app knows are stored as keys and shown translated
+  const KNOWN_FACTS = ['occupation', 'religion', 'nationality', 'languages'];
+  const facts = p.facts ?? [];
+  const setFacts = (list: { label: string; value: string }[]) => set('facts', list.length ? list : undefined);
+  const setFact = (i: number, patch: Partial<{ label: string; value: string }>) => {
+    if (patch.label !== undefined) patch.label = KNOWN_FACTS.find((k) => factLabel(lang, k) === patch.label) ?? patch.label;
+    setFacts(facts.map((f, j) => (j === i ? { ...f, ...patch } : f)));
+  };
+
   const submit = () => {
     // unfold every section so the field at fault is visible on a phone
     const fail = (msg: string) => { setError(msg); setOpenSecs(new Set(['names', 'sex', 'birth', 'death', 'bio'])); };
     if (!p.firstName.trim() && !p.firstNameHe?.trim()) return fail(t('needName'));
     for (const ev of [p.birth, p.death, p.burial]) if (ev?.date && !DATE_RE.test(ev.date)) return fail(t('dateHint'));
     if (adding?.kind === 'partner' && !validUnion(details)) return fail(t('dateHint'));
-    onSave(p, unionId || undefined, adding?.kind === 'partner' ? details : undefined);
+    // a fact with nothing written in it is dropped
+    const kept = (p.facts ?? []).map((f) => ({ label: f.label.trim(), value: f.value.trim() })).filter((f) => f.label || f.value);
+    onSave({ ...p, facts: kept.length ? kept : undefined }, unionId || undefined, adding?.kind === 'partner' ? details : undefined);
   };
 
   const onFile = async (file: File | undefined) => {
@@ -299,6 +310,32 @@ export function PersonForm({ graph, initial, adding, onSave, onCancel, uploadPho
             <span className="desk-only">{t('bio')}</span>
             <textarea rows={4} value={p.bio ?? ''} onChange={(e) => set('bio', e.target.value || undefined)} aria-label={t('bio')} />
           </label>
+        ))}
+
+        {sec('facts', t('facts'), facts.length ? String(facts.length) : '', (
+          <div className="facts-edit">
+            {facts.map((f, i) => (
+              <div className="fact-row" key={i}>
+                <label className="field fact-label">
+                  <span>{t('factName')}</span>
+                  <input value={factLabel(lang, f.label)} list="fact-labels" onChange={(e) => setFact(i, { label: e.target.value })} />
+                </label>
+                <label className="field fact-value">
+                  <span>{t('factValue')}</span>
+                  <textarea rows={Math.min(5, Math.max(1, Math.ceil(f.value.length / 50)))} value={f.value} onChange={(e) => setFact(i, { value: e.target.value })} />
+                </label>
+                <button type="button" className="icon-btn fact-del" onClick={() => setFacts(facts.filter((_, j) => j !== i))} aria-label={t('deleteFact')} title={t('deleteFact')}>
+                  <Icon name="trash" size={20} />
+                </button>
+              </div>
+            ))}
+            <button type="button" className="btn tonal small" onClick={() => setFacts([...facts, { label: '', value: '' }])}>
+              <Icon name="plus" size={18} /> {t('addFact')}
+            </button>
+            <datalist id="fact-labels">
+              {KNOWN_FACTS.map((k) => <option key={k} value={factLabel(lang, k)} />)}
+            </datalist>
+          </div>
         ))}
 
       </form>
