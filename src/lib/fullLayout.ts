@@ -1,4 +1,5 @@
 import type { FamilyGraph } from './graph';
+import { CARD_H, CARD_W, ROW_H, type Layout, type LayoutNode } from './layout';
 
 /**
  * Layout of a whole family (every person, not just one person's ancestors and descendants),
@@ -9,22 +10,27 @@ import type { FamilyGraph } from './graph';
 export const D_W = 150;
 export const D_H = 56;
 const GAP = 18;
-const UNIT = D_W + GAP;
 export const D_ROW = 140;
 const MARGIN = 40;
 
 export interface FullLayout {
   nodes: { id: string; x: number; y: number }[];
-  links: { points: [number, number][]; kind: 'parent' | 'partner' }[];
+  links: { key: string; points: [number, number][]; kind: 'parent' | 'partner'; dashed?: boolean }[];
   width: number;
   height: number;
 }
 
 interface Block { ids: string[]; x: number }
 
-const width = (b: Block) => b.ids.length * UNIT - GAP;
+/** card size and spacing: the exported diagram's by default, the tree screen's for the joined view */
+export interface Dims { w: number; h: number; row: number; gap: number }
+const DIAGRAM: Dims = { w: D_W, h: D_H, row: D_ROW, gap: GAP };
 
-export function layoutEveryone(graph: FamilyGraph, ids: Set<string>, startId?: string): FullLayout {
+export function layoutEveryone(graph: FamilyGraph, ids: Set<string>, startId?: string, dims: Dims = DIAGRAM): FullLayout {
+  // the names below shadow the diagram's defaults on purpose
+  const { w: D_W, h: D_H, row: D_ROW, gap: GAP } = dims;
+  const UNIT = D_W + GAP;
+  const width = (b: Block) => b.ids.length * UNIT - GAP;
   // ---- generations, per connected group of people ----
   const gen = new Map<string, number>();
   const groups: string[][] = [];
@@ -47,6 +53,8 @@ export function layoutEveryone(graph: FamilyGraph, ids: Set<string>, startId?: s
       graph.parents(id).forEach((p) => visit(p.id, g - 1));
       graph.partners(id).forEach((p) => visit(p.id, g));
       graph.children(id).forEach((c) => visit(c.id, g + 1));
+      // siblings whose parents are not shown still belong to the same generation
+      graph.siblings(id).forEach((s) => visit(s.id, g));
     }
     groups.push(group);
   }
@@ -108,6 +116,15 @@ export function layoutEveryone(graph: FamilyGraph, ids: Set<string>, startId?: s
 
     // ---- order inside each row: barycenter sweeps down and up ----
     const sweep = (r: number, dir: -1 | 1) => {
+      // a couple: each partner on the side of their own parents
+      if (dir < 0) for (const b of rows[r]) {
+        if (b.ids.length !== 2) continue;
+        const k = b.ids.map((id) => {
+          const ps = graph.parents(id).map((p) => p.id).filter((p) => blockOf.has(p) && rowOf(p) === r - 1);
+          return ps.length ? avg(ps) : undefined;
+        });
+        if (k[0] !== undefined && k[1] !== undefined && k[0] > k[1]) b.ids.reverse();
+      }
       const keyed = rows[r].map((b) => {
         const rel = relatives(b, dir);
         return { b, k: rel.length ? avg(rel) : center(b) };
@@ -120,6 +137,8 @@ export function layoutEveryone(graph: FamilyGraph, ids: Set<string>, startId?: s
       for (let r = 1; r < rows.length; r++) sweep(r, -1);
       for (let r = rows.length - 2; r >= 0; r--) sweep(r, 1);
     }
+    // finish top-down, so brothers and sisters end up under their own parents (not between a couple's two families)
+    for (let r = 1; r < rows.length; r++) sweep(r, -1);
 
     // ---- positions: move blocks toward their relatives without overlapping ----
     const place = (r: number, dir: -1 | 1) => {
@@ -160,16 +179,16 @@ export function layoutEveryone(graph: FamilyGraph, ids: Set<string>, startId?: s
   // ---- lines ----
   const links: FullLayout['links'] = [];
   // each family's bar to its children gets its own height where bars of one row would overlap
-  type Bar = { sx: number; sy: number; kids: { x: number; y: number }[]; left: number; right: number; lane: number };
+  type Bar = { uid: string; sx: number; sy: number; kids: { id: string; x: number; y: number }[]; left: number; right: number; lane: number };
   const bars: Bar[] = [];
   for (const u of Object.values(graph.unions)) {
     const ps = u.partners.filter((p) => pos.has(p)).map((p) => pos.get(p)!);
-    const kids = u.children.filter((c) => pos.has(c)).map((c) => pos.get(c)!);
+    const kids = u.children.filter((c) => pos.has(c)).map((c) => ({ id: c, ...pos.get(c)! }));
     let sx: number;
     let sy: number;
     if (ps.length === 2 && ps[0].y === ps[1].y) {
       const [a, b] = ps[0].x < ps[1].x ? ps : [ps[1], ps[0]];
-      links.push({ kind: 'partner', points: [[a.x + D_W / 2, a.y], [b.x - D_W / 2, b.y]] });
+      links.push({ key: `p:${u.id}`, kind: 'partner', points: [[a.x + D_W / 2, a.y], [b.x - D_W / 2, b.y]], dashed: u.divorced });
       sx = (a.x + b.x) / 2;
       sy = a.y;
     } else if (ps.length) {
@@ -178,7 +197,7 @@ export function layoutEveryone(graph: FamilyGraph, ids: Set<string>, startId?: s
     } else continue;
     if (!kids.length) continue;
     const xs = [sx, ...kids.map((c) => c.x)];
-    bars.push({ sx, sy, kids, left: Math.min(...xs), right: Math.max(...xs), lane: 0 });
+    bars.push({ uid: u.id, sx, sy, kids, left: Math.min(...xs), right: Math.max(...xs), lane: 0 });
   }
   const byRow = new Map<number, Bar[]>();
   for (const b of bars) {
@@ -201,7 +220,7 @@ export function layoutEveryone(graph: FamilyGraph, ids: Set<string>, startId?: s
   for (const b of bars) {
     for (const c of b.kids) {
       const mid = c.y - D_H / 2 - (D_ROW - D_H) / 2 + b.lane;
-      links.push({ kind: 'parent', points: [[b.sx, b.sy], [b.sx, mid], [c.x, mid], [c.x, c.y - D_H / 2]] });
+      links.push({ key: `d:${b.uid}:${c.id}`, kind: 'parent', points: [[b.sx, b.sy], [b.sx, mid], [c.x, mid], [c.x, c.y - D_H / 2]] });
     }
   }
 
@@ -209,4 +228,28 @@ export function layoutEveryone(graph: FamilyGraph, ids: Set<string>, startId?: s
   const W = Math.max(...nodes.map((n) => n.x), 0) + D_W / 2 + MARGIN;
   const H = Math.max(...nodes.map((n) => n.y), 0) + D_H / 2 + MARGIN;
   return { nodes, links, width: W, height: H };
+}
+
+/**
+ * The tree screen's "wide view" with someone picked: the viewer's tree and the picked person's tree
+ * (each as far as the generation filter goes) drawn together, everyone once, in tree-screen sizes.
+ * The viewer stays at (0,0), like the focus person of the normal view; the father's side is kept on the
+ * same side as in the normal view (right in RTL, left in LTR).
+ */
+export function layoutJoined(graph: FamilyGraph, ids: Set<string>, focusId: string, pickedId: string, rtl: boolean): Layout {
+  const f = layoutEveryone(graph, ids, focusId, { w: CARD_W, h: CARD_H, row: ROW_H, gap: 26 });
+  const o = f.nodes.find((n) => n.id === focusId) ?? f.nodes[0];
+  if (!o) return { nodes: [], links: [] };
+  const father = graph.father(focusId);
+  const fx = father && f.nodes.find((n) => n.id === father.id)?.x;
+  // father's side: +x in RTL, -x in LTR
+  const flip = fx !== undefined && (rtl ? fx < o.x : fx > o.x) ? -1 : 1;
+  const X = (x: number) => (x - o.x) * flip;
+  const Y = (y: number) => y - o.y;
+  const nodes: LayoutNode[] = f.nodes.map((n) => ({
+    key: n.id, id: n.id, x: X(n.x), y: Y(n.y),
+    role: n.id === focusId ? 'focus' : n.id === pickedId ? 'focus' : n.y < o.y ? 'ancestor' : n.y > o.y ? 'descendant' : 'sibling',
+  }));
+  const links = f.links.map((l) => ({ key: l.key, kind: l.kind, dashed: l.dashed, points: l.points.map(([x, y]) => [X(x), Y(y)] as [number, number]) }));
+  return { nodes, links };
 }

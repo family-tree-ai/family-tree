@@ -5,6 +5,7 @@ import type { Side } from '../types';
 import type { FamilyGraph } from '../lib/graph';
 import type { RelationFinder } from '../lib/relation';
 import { CARD_H, CARD_W, layoutTree } from '../lib/layout';
+import { layoutJoined } from '../lib/fullLayout';
 import { displayName, isRtl, lifeSpan, relationLabel } from '../lib/i18n';
 import { useLang } from '../lib/LangContext';
 import { Avatar } from './Avatar';
@@ -44,7 +45,18 @@ export function TreeView({
   const [animating, setAnimating] = useState(false);
   const animTimer = useRef<number>();
 
-  const layout = useMemo(() => layoutTree(graph, focusId, { up, down, side, rtl }), [graph, focusId, up, down, side, rtl]);
+  /** wide view with someone picked: their own tree opens next to the viewer's (null = the normal view) */
+  const joinedWith = keepView && selectedId && selectedId !== focusId && graph.get(selectedId) ? selectedId : undefined;
+  const layout = useMemo(() => {
+    const opts = { up, down, side, rtl };
+    const base = layoutTree(graph, focusId, opts);
+    if (!joinedWith) return base;
+    const ids = new Set(base.nodes.map((n) => n.id));
+    const theirs = layoutTree(graph, joinedWith, opts).nodes.map((n) => n.id);
+    if (theirs.every((id) => ids.has(id))) return base; // nothing more to show
+    theirs.forEach((id) => ids.add(id));
+    return layoutJoined(graph, ids, focusId, joinedWith, rtl);
+  }, [graph, focusId, up, down, side, rtl, joinedWith]);
 
   useEffect(() => {
     const el = wrapRef.current!;
@@ -76,18 +88,34 @@ export function TreeView({
     // phone: the person sheet covers the bottom part (on a computer it sits beside the tree)
     const x0 = 0, x1 = W, y0 = 0;
     let y1 = H;
-    if (panelOpen && mobile) y1 = H * 0.42;
+    if (panelOpen && mobile) {
+      const sheet = document.querySelector('.sheet.peek')?.getBoundingClientRect();
+      y1 = sheet ? Math.min(H, Math.max(H * 0.25, sheet.top - el.getBoundingClientRect().top)) : H * 0.42;
+    }
     const w = x1 - x0, h = y1 - y0;
     // on a phone keep cards readable (the tree can be dragged) rather than shrinking it to fit;
     // a very tall tree (many generations) or the guests' overview is shown whole
     const rows = new Set(layout.nodes.map((n) => n.y)).size;
-    const minScale = overview || rows > 8 ? 0.04 : mobile ? 0.8 : 0.6;
+    // the joined view (two trees) may shrink a little more, so both stay in sight
+    const minScale = overview || rows > 8 ? 0.04 : joinedWith ? (mobile ? 0.6 : 0.45) : mobile ? 0.8 : 0.6;
     const k = Math.min(1, (w - pad * 2) / (maxX - minX), (h - pad * 2) / (maxY - minY));
     let tf;
     if (k >= minScale) {
       tf = zoomIdentity.translate(x0 + w / 2 - ((minX + maxX) / 2) * k, y0 + h / 2 - ((minY + maxY) / 2) * k).scale(k);
     } else {
-      tf = zoomIdentity.translate(x0 + w / 2, y0 + h / 2).scale(minScale);
+      // too big to fit: center on the focus person (always at 0,0), or in the joined view between the viewer and the picked person
+      const picked = joinedWith ? layout.nodes.find((n) => n.id === joinedWith) : undefined;
+      let [mx, my] = picked ? [picked.x / 2, picked.y / 2] : [0, 0];
+      if (picked) {
+        // where the whole picture fits, center it; where it doesn't, don't leave empty space at an edge
+        const fitAxis = (m: number, lo: number, hi: number, size: number) => {
+          const half = (size / 2 - pad) / minScale;
+          return hi - lo <= half * 2 ? (lo + hi) / 2 : Math.min(Math.max(m, lo + half), hi - half);
+        };
+        mx = fitAxis(mx, minX, maxX, w);
+        my = fitAxis(my, minY, maxY, h);
+      }
+      tf = zoomIdentity.translate(x0 + w / 2 - mx * minScale, y0 + h / 2 - my * minScale).scale(minScale);
     }
     // animate programmatic moves only (never while the user drags)
     setAnimating(true);
@@ -96,7 +124,12 @@ export function TreeView({
     select(el).call(zoomRef.current.transform, tf);
   };
   useEffect(() => { if (!keepView) fit(); }, [panelOpen]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(fit, [layout, overview]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!keepView) return fit();
+    // wide view: picking someone also opens the panel; fit once the tree's area has its new size
+    const id = window.setTimeout(() => fitRef.current(), 90);
+    return () => window.clearTimeout(id);
+  }, [layout, overview]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Wide view: move the tree (same zoom) just enough for the picked card to be on screen and not under the panel. */
   const reveal = () => {
