@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Decision, Finding, LifeEvent, Person } from '../types';
 import type { FamilyGraph } from '../lib/graph';
 import type { RelationFinder } from '../lib/relation';
-import { displayName, factLabel, formatDate, type Lang, type MsgKey } from '../lib/i18n';
+import { displayName, factLabel, formatDate, formatWhen, type Lang, type MsgKey } from '../lib/i18n';
+import { bandOf, bandOfFinding, scoreOf, scoreParts } from '../lib/score';
+import { useReviewInfo } from '../lib/reviewInfo';
 import { useLang } from '../lib/LangContext';
 import { Avatar } from './Avatar';
-import { docKind } from '../lib/ops';
+import { docKind, sourceCopyHref as copyHref } from '../lib/ops';
 import { Icon } from './Icons';
 import { hashParams, listOf, oneOf, pick, recall, remember, setHash } from '../lib/urlState';
 
@@ -112,17 +114,57 @@ interface CardProps {
   label?: string;
 }
 
-/** One research finding: what is proposed, the source, approve / reject / undo. */
+/** The "who / when" name of whoever proposed or decided: automatic research, a user, or this browser. */
+function useWho() {
+  const { t } = useLang();
+  const { nameOf } = useReviewInfo();
+  return (by: string | undefined) =>
+    by === 'research' || by === undefined ? t('byResearch') : by === 'local' ? t('thisBrowser') : nameOf(by) ?? by;
+}
+
+/** One research finding: what is proposed, its score and source, who proposed / decided it, approve / reject / undo. */
 export function FindingCard({ f, state, waiting, onDecide, selected, onToggle, focused, label }: CardProps) {
   const { lang, t } = useLang();
+  const { records, onAttachCopy, onVerify } = useReviewInfo();
+  const [attaching, setAttaching] = useState(false);
+  const who = useWho();
+  const [why, setWhy] = useState(false);
+  const score = scoreOf(f);
+  const band = bandOf(score);
+  const rec = state !== 'pending' ? records[f.id] : undefined;
+  const copy = f.sourceCopy?.url ? f.sourceCopy : undefined;
+  const hasSource = Boolean(f.sourceUrl || f.sourceTitle || copy);
+  // a copy can be attached by hand when the page could not be saved automatically (e.g. sites that block robots)
+  const canAttach = !copy && onAttachCopy && state !== 'rejected' && f.field !== 'photo' && f.field !== 'document' && Boolean(f.sourceUrl);
   return (
-    <article id={`finding-${f.id}`} className={`finding level-${f.confidence}${focused ? ' focused' : ''}${state !== 'pending' ? ' decided' : ''}`}>
+    <article id={`finding-${f.id}`} className={`finding level-${band}${focused ? ' focused' : ''}${state !== 'pending' ? ' decided' : ''}`}>
       <div className="finding-top">
         {onToggle && <input type="checkbox" className="finding-check" checked={Boolean(selected)} onChange={onToggle} aria-label={t('select')} />}
         <span className="finding-field">{label ? `${label} · ` : ''}{fieldLabel(f, t)}</span>
-        <span className={`conf conf-${f.confidence}`}>{t(`conf_${f.confidence}` as MsgKey)}</span>
+        <button className={`score score-${band}`} onClick={() => setWhy(!why)} aria-expanded={why} title={t('scoreWhy', { n: String(score) })}>
+          {score}%
+        </button>
         <span className="finding-batch" title={t('researchRound')}>{batchOf(f)}</span>
       </div>
+      {why && (
+        <div className="score-why">
+          <p className="muted">{t('scoreIntro')}</p>
+          <ul>
+            {scoreParts(f).map((p) => (
+              <li key={p.key} className={p.points < 0 ? 'minus' : ''}>
+                <span>{t(`sc_${p.key}` as MsgKey)}</span>
+                <b dir="ltr">{p.key === 'legacy' ? `${p.points}%` : `${p.points > 0 ? '+' : ''}${p.points}`}</b>
+              </li>
+            ))}
+          </ul>
+          {f.evidence?.checkedBy && (
+            <p className="muted">{t('checkedByAt', { name: who(f.evidence.checkedBy), when: formatWhen(f.evidence.checkedAt, lang) })}</p>
+          )}
+          {state === 'pending' && onVerify && f.evidence && !f.evidence.checkedBy && !(f.evidence.stated && f.evidence.name) && (
+            <button className="btn tonal small" onClick={() => onVerify(f)}>✓ {t('verifyInSource')}</button>
+          )}
+        </div>
+      )}
       <div className="finding-values">
         {f.type === 'field' && f.field !== 'photo' && f.field !== 'document' && f.current !== undefined && f.current !== null && (
           <div><span className="lbl">{t('current')}</span>{renderValue(f, f.current, t, lang)}</div>
@@ -130,13 +172,57 @@ export function FindingCard({ f, state, waiting, onDecide, selected, onToggle, f
         <div><span className="lbl">{t('proposed')}</span>{renderValue(f, f.value, t, lang)}</div>
       </div>
       {f.note && <p className="finding-note">{f.note}</p>}
-      {f.sourceUrl ? (
-        <a className="finding-src" href={f.sourceUrl} target="_blank" rel="noreferrer noopener">
-          {t('source')}: {f.sourceTitle || hostOf(f.sourceUrl)} ↗
-        </a>
-      ) : (
-        f.sourceTitle && <span className="finding-src plain">{t('source')}: {f.sourceTitle}</span>
+      {hasSource && (
+        <div className="source-box">
+          <div className="source-title">
+            <Icon name="doc" size={18} />
+            <span>{f.sourceTitle || (f.sourceUrl ? hostOf(f.sourceUrl) : t('source'))}</span>
+          </div>
+          {f.sourceQuote && (
+            <blockquote className="source-quote"><span className="lbl">{t('inSource')}</span>{f.sourceQuote}</blockquote>
+          )}
+          {(f.sourceUrl || copy || canAttach) && (
+            <div className="source-links">
+              {f.sourceUrl && (
+                <a className="btn ghost small" href={f.sourceUrl} target="_blank" rel="noreferrer noopener">
+                  {t('openSource')} · {hostOf(f.sourceUrl).replace(/^www\./, '')} ↗
+                </a>
+              )}
+              {copy && (
+                <a className="btn ghost small" href={copyHref(copy.url)} target="_blank" rel="noreferrer noopener">📄 {t('savedCopy')}</a>
+              )}
+              {canAttach && (
+                <label className={`btn ghost small${attaching ? ' busy' : ''}`}>
+                  📎 {t('attachCopy')}
+                  <input
+                    type="file"
+                    accept="application/pdf,image/*"
+                    hidden
+                    disabled={attaching}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      setAttaching(true);
+                      try {
+                        await onAttachCopy!(f, file);
+                      } catch (err) {
+                        alert(String((err as Error)?.message ?? err));
+                      }
+                      setAttaching(false);
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+          )}
+          {copy && state === 'pending' && <p className="source-hint">{t('copyOnApprove')}</p>}
+        </div>
       )}
+      <p className="finding-who">
+        {t('suggestedByAt', { name: who(f.foundBy), when: formatWhen(f.foundAt, lang) || '—' })}
+        {f.addedBy && <> · {t('uploadedByAt', { name: who(f.addedBy), when: formatWhen(f.addedAt, lang) })}</>}
+      </p>
       <div className="finding-actions">
         {state === 'pending' ? (
           <>
@@ -145,7 +231,11 @@ export function FindingCard({ f, state, waiting, onDecide, selected, onToggle, f
           </>
         ) : (
           <>
-            <span className={`stamp ${state}`}>{t(state === 'approved' ? 'approvedTab' : 'rejectedTab')}</span>
+            <span className={`stamp ${state}`}>
+              {rec?.by || rec?.at
+                ? t(state === 'approved' ? 'approvedByAt' : 'rejectedByAt', { name: rec.by ? who(rec.by) : t('anAdmin'), when: formatWhen(rec.at, lang) || '—' })
+                : t(state === 'approved' ? 'approvedTab' : 'rejectedTab')}
+            </span>
             <button className="btn ghost" onClick={() => onDecide(f, undefined)}>↺ {t('undo')}</button>
           </>
         )}
@@ -172,7 +262,6 @@ interface Props {
 }
 
 type Sort = 'near' | 'conf' | 'name' | 'count' | 'order';
-const CONF_ORDER = { high: 0, medium: 1, low: 2 };
 
 export function ReviewPage({ graph, findings, decisions, resolveId, relations, onDecide, onDecideMany, onShowPerson, embedded }: Props) {
   const { lang, t } = useLang();
@@ -235,7 +324,7 @@ export function ReviewPage({ graph, findings, decisions, resolveId, relations, o
     const list = findings.filter((f) => {
       if (stateOf(f) !== tab) return false;
       if (kinds.size && !kinds.has(kindOf(f))) return false;
-      if (confs.size && !confs.has(f.confidence)) return false;
+      if (confs.size && !confs.has(bandOfFinding(f))) return false;
       if (batch !== 'all' && batchOf(f) !== batch) return false;
       if (side !== 'all' && about(f).side !== side) return false;
       if (needle) {
@@ -256,7 +345,7 @@ export function ReviewPage({ graph, findings, decisions, resolveId, relations, o
     const pos = new Map(findings.map((f, i) => [f.id, i]));
     const cmp: Record<Sort, (a: Finding, b: Finding) => number> = {
       near: (a, b) => info.get(a.id)!.distance - info.get(b.id)!.distance,
-      conf: (a, b) => CONF_ORDER[a.confidence] - CONF_ORDER[b.confidence],
+      conf: (a, b) => scoreOf(b) - scoreOf(a),
       name: (a, b) => nameOf(a).localeCompare(nameOf(b), lang),
       count: (a, b) => perPerson.get(b.personId)! - perPerson.get(a.personId)!,
       order: () => 0,
@@ -281,7 +370,7 @@ export function ReviewPage({ graph, findings, decisions, resolveId, relations, o
     return n;
   };
   const selectedList = visible.filter((f) => selected.has(f.id));
-  const highs = visible.filter((f) => f.confidence === 'high');
+  const highs = visible.filter((f) => bandOfFinding(f) === 'high');
 
   // keyboard: J/K move, A approve, R reject, X select, U undo
   useEffect(() => {

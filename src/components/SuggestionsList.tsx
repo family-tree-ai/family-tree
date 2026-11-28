@@ -4,7 +4,7 @@ import type { FamilyGraph } from '../lib/graph';
 import type { Profile } from '../lib/supabase';
 import type { Suggestion } from '../data/cloudStore';
 import { changedKeys } from '../lib/diff';
-import { displayName, factLabel, formatDate, isRtl, type MsgKey } from '../lib/i18n';
+import { displayName, factLabel, formatDate, formatWhen, isRtl, type MsgKey } from '../lib/i18n';
 import { useLang } from '../lib/LangContext';
 
 interface Props {
@@ -100,7 +100,7 @@ export function SuggestionsList({ graph, suggestions, profiles, onDecide, onShow
               <div>
                 <h2>{s.summary || t('suggestEdit')}</h2>
                 <span className="muted small">
-                  {t('suggestedBy', { name: who?.display_name || who?.email || '?' })} · {new Date(s.created_at).toLocaleString(lang)}
+                  {t('suggestedByAt', { name: who?.display_name || who?.email || '?', when: formatWhen(s.created_at, lang) })}
                 </span>
               </div>
             </header>
@@ -133,7 +133,12 @@ export function SuggestionsList({ graph, suggestions, profiles, onDecide, onShow
                   <button className="btn reject" onClick={() => onDecide(s, 'rejected')}>✕ {t('reject')}</button>
                 </>
               ) : (
-                <span className={`change-tag ${s.status === 'approved' ? 'new' : 'deleted'}`}>{t(s.status === 'approved' ? 'approvedTab' : 'rejectedTab')}</span>
+                <span className={`stamp ${s.status}`}>
+                  {t(s.status === 'approved' ? 'approvedByAt' : 'rejectedByAt', {
+                    name: (s.decided_by && (profiles[s.decided_by]?.display_name || profiles[s.decided_by]?.email)) || t('anAdmin'),
+                    when: formatWhen(s.decided_at ?? undefined, lang) || '—',
+                  })}
+                </span>
               )}
             </div>
           </section>

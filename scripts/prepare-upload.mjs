@@ -11,7 +11,7 @@ const INCLUDE = [
   'README.md', 'SETUP.md', '.gitignore', '.env.example',
   '.github', 'public', 'scripts', 'src', 'supabase',
 ];
-const PRIVATE = [/\.local\./, /\.ged$/i, /^\.env(?!\.example$)/, /^node_modules$/, /^dist$/, /^notes\.local$/];
+const PRIVATE = [/\.local(\.|$)/, /\.ged$/i, /^\.env(?!\.example$)/, /^node_modules$/, /^dist$/, /^notes\.local$/];
 
 fs.rmSync(out, { recursive: true, force: true });
 let count = 0;

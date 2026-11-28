@@ -174,3 +174,31 @@ export function withoutWords(first: string, words: string): string {
 export function blankPerson(): Person {
   return { id: newId('P'), firstName: '', lastName: '', sex: 'U', deceased: false };
 }
+
+/** Where a saved source copy can be opened: research files point at src/data/sources.local/ (dev server only). */
+export const sourceCopyHref = (url: string) => (url.startsWith('local:') ? `/src/data/sources.local/${url.slice(6)}` : url);
+
+/**
+ * An approved finding's saved source page (PDF) becomes one of the person's documents,
+ * unless they already have that file or a document from the same page.
+ */
+export function withSourceCopy(data: FamilyData, personId: string | undefined, f: Finding): FamilyData {
+  const c = f.sourceCopy;
+  const p = personId ? data.people[personId] : undefined;
+  if (!c?.url || !p) return data;
+  const url = sourceCopyHref(c.url);
+  const docs = p.documents ?? [];
+  if (docs.some((d) => d.url === url || (f.sourceUrl && d.sourceUrl === f.sourceUrl))) return data;
+  const doc: PersonDoc = {
+    id: `src-${f.id}`,
+    url,
+    name: c.name ?? 'source.pdf',
+    kind: docKind(c.name ?? url),
+    title: c.title ?? f.sourceTitle,
+    sourceUrl: f.sourceUrl,
+    addedAt: new Date().toISOString(),
+    fromSource: true,
+  };
+  if (doc.kind === 'file') doc.kind = 'pdf';
+  return { ...data, people: { ...data.people, [p.id]: { ...p, documents: [...docs, doc] } } };
+}

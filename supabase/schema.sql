@@ -64,6 +64,15 @@ create table if not exists public.finding_decisions (
   decided_at timestamptz not null default now()
 );
 
+-- who added each finding / made each decision, and when (added 28.11; safe to run again)
+-- (added without a default first, so findings uploaded earlier stay "unknown" instead of getting today's date)
+alter table public.findings add column if not exists added_by uuid references auth.users on delete set null;
+alter table public.findings add column if not exists added_at timestamptz;
+alter table public.findings alter column added_by set default auth.uid();
+alter table public.findings alter column added_at set default now();
+alter table public.finding_decisions add column if not exists decided_by uuid default auth.uid() references auth.users on delete set null;
+alter table public.suggestions add column if not exists decided_by uuid references auth.users on delete set null;
+
 -- ---------- who am I --------------------------------------------------
 
 create or replace function public.is_admin() returns boolean
@@ -311,7 +320,10 @@ language sql stable security definer set search_path = public as $$
     'people', coalesce((
       select jsonb_object_agg(id,
         case when coalesce((data ->> 'deceased')::boolean, false)
-          then data || jsonb_build_object('id', id)
+          -- saved research source pages may name living people: guests don't get them
+          then data || jsonb_build_object('id', id, 'documents', coalesce((
+            select jsonb_agg(d) from jsonb_array_elements(coalesce(data -> 'documents', '[]'::jsonb)) d
+            where not coalesce((d ->> 'fromSource')::boolean, false)), '[]'::jsonb))
           else jsonb_strip_nulls(jsonb_build_object(
             'id', id,
             'firstName', coalesce(data ->> 'firstName', ''),

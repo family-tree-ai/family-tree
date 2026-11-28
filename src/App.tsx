@@ -3,7 +3,7 @@ import type { Decision, DecisionRecord, FamilyData, Finding, Person, Side } from
 import { FamilyGraph } from './lib/graph';
 import { RelationFinder } from './lib/relation';
 import {
-  addRelative, applyFinding, blankPerson, deletePerson, deleteUnion, updateUnion, upsertPerson,
+  addRelative, applyFinding, blankPerson, deletePerson, deleteUnion, updateUnion, upsertPerson, withSourceCopy,
   type RelativeKind, type UnionDetails,
 } from './lib/ops';
 import { applyChange, diffData, isEmptyChange } from './lib/diff';
@@ -34,6 +34,7 @@ import { PersonReview, personSuggestions } from './components/PersonReview';
 import { MAP_KEYS } from './components/MapView';
 import { useIsMobile } from './lib/useMobile';
 import { Icon } from './components/Icons';
+import { ReviewInfoContext, type ReviewInfo } from './lib/reviewInfo';
 
 const initialsOf = (name?: string | null) =>
   (name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -328,6 +329,8 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
    * Returns the ids of people the approvals created.
    */
   const decideMany = (list: Finding[], d: Decision | undefined): string[] => {
+    const by = cloud ? cloud.profile.user_id : 'local';
+    const at = new Date().toISOString();
     let next = data;
     const rec: Record<string, DecisionRecord> = { ...decisions };
     const changed: Finding[] = [];
@@ -361,9 +364,11 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       if (d === 'approved') {
         try {
           const before = base.people[f.personId];
-          const applied = applyFinding(base, f);
-          const createdIds = Object.keys(applied.people).filter((id) => !base.people[id]);
-          rec[f.id] = { d, personBefore: f.type === 'field' ? before : undefined, createdIds };
+          const found = applyFinding(base, f);
+          const createdIds = Object.keys(found.people).filter((id) => !base.people[id]);
+          // the saved source page goes into the documents of the person it is about
+          const applied = withSourceCopy(found, f.type === 'newPerson' ? createdIds[0] : f.personId, f);
+          rec[f.id] = { d, personBefore: f.type === 'field' ? before : undefined, createdIds, by, at };
           created.push(...createdIds);
           next = applied;
         } catch {
@@ -372,7 +377,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
         }
       } else {
         delete rec[f.id];
-        if (d === 'rejected') rec[f.id] = { d };
+        if (d === 'rejected') rec[f.id] = { d, by, at };
         next = base;
       }
       changed.push(finding);
@@ -414,8 +419,27 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
     return inTree || inOther ? undefined : url;
   };
 
-  /** A rejected scan or photo shouldn't take space: delete its file. */
+  /** A rejected finding's saved source page that nothing else uses (the tree or another finding that isn't rejected). */
+  const droppableCopy = (finding: Finding, tree: FamilyData, rec: Record<string, DecisionRecord>) => {
+    const url = finding.sourceCopy?.url;
+    if (!url || !url.includes('/storage/v1/object/public/') || rec[finding.id]?.d !== 'rejected') return undefined;
+    const inTree = Object.values(tree.people).some((p) => p.documents?.some((doc) => doc.url === url));
+    const inOther = findings.some((x) => x.id !== finding.id && rec[x.id]?.d !== 'rejected' && x.sourceCopy?.url === url);
+    return inTree || inOther ? undefined : url;
+  };
+
+  /** A rejected scan or photo shouldn't take space: delete its file (and its saved source page). */
   const dropRejectedFile = async (finding: Finding, tree: FamilyData, rec: Record<string, DecisionRecord>, quiet = false) => {
+    if (droppableCopy(finding, tree, rec)) {
+      try {
+        const stored = await cloudStore.dropSourceCopy(finding);
+        setFindings((cur) => cur.map((x) => (x.id === stored.id ? stored : x)));
+        finding = stored;
+      } catch (e) {
+        if (quiet) throw e;
+        console.warn('source copy not deleted', e);
+      }
+    }
     const url = droppableFile(finding, tree, rec);
     if (!url) return;
     try {
@@ -438,8 +462,8 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
         await cloudStore.save(next);
         setData(next);
       }
-      await cloudStore.setSuggestionStatus(s.id, status);
-      setSuggestions((list) => list.map((x) => (x.id === s.id ? { ...x, status, decided_at: new Date().toISOString() } : x)));
+      const who = await cloudStore.setSuggestionStatus(s.id, status);
+      setSuggestions((list) => list.map((x) => (x.id === s.id ? { ...x, status, ...who } : x)));
     } catch (e) {
       alert(`${t('saveFailed')}: ${e instanceof Error ? e.message : e}`);
     }
@@ -465,6 +489,68 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
     showToast(t('researchUploaded', { n: String(newLocalFindings.length) }));
     setAdminTab('research');
   };
+  /**
+   * Findings the cloud already has that the research files on this computer have improved
+   * (a detailed score, a quote, a saved source page, a corrected value). Open ones are replaced in full;
+   * decided ones only get the score and source details, so what was approved stays as it was.
+   */
+  // (worked out only while the tools tab is open)
+  const improvedFindings = (() => {
+    if (!cloud || !isAdmin || cloudTreeEmpty || view !== 'admin' || adminTab !== 'import') return [];
+    // the database keeps an object's keys in its own order: compare with the keys sorted
+    const stable = (v: unknown): string => (Array.isArray(v) ? `[${v.map(stable).join(',')}]`
+      : v && typeof v === 'object' ? `{${Object.keys(v).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined)
+        .map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`).join(',')}}`
+        : JSON.stringify(v));
+    const strip = (f: Finding) => stable({ ...f, addedBy: undefined, addedAt: undefined });
+    const local = new Map(LOCAL_FINDINGS.map((f) => [f.id, f]));
+    const out: Finding[] = [];
+    for (const c of findings) {
+      const l = local.get(c.id);
+      if (!l) continue;
+      const rec = decisions[c.id];
+      const storedCopy = c.sourceCopy?.url && !c.sourceCopy.url.startsWith('local:') ? c.sourceCopy : undefined;
+      // a rejected finding doesn't need a copy of its page
+      const copy = storedCopy ?? (rec?.d === 'rejected' ? c.sourceCopy : l.sourceCopy);
+      const keepFile = c.field === 'photo' || c.field === 'document'; // already stored: never upload it again
+      const merged: Finding = rec
+        ? { ...c, confidence: l.confidence, evidence: l.evidence, sourceTitle: l.sourceTitle, sourceUrl: l.sourceUrl, sourceQuote: l.sourceQuote,
+            sourceCopy: copy, foundBy: l.foundBy, foundAt: l.foundAt }
+        : { ...l, value: keepFile ? c.value : l.value, sourceCopy: copy, _pos: (c as Finding & { _pos?: number })._pos } as Finding;
+      for (const k of Object.keys(merged) as (keyof Finding)[]) if (merged[k] === undefined) delete merged[k];
+      if (strip(merged) !== strip(c)) out.push(merged);
+    }
+    return out;
+  })();
+  const updateImprovedFindings = async () => {
+    await cloudStore.updateFindings(improvedFindings);
+    setFindings(await cloudStore.loadFindings());
+    showToast(t('findingsUpdated', { n: String(improvedFindings.length) }));
+  };
+  /** findings approved before source copies existed: their saved page, for the person it is about */
+  const copyTargets = (() => {
+    if (!cloud || !isAdmin) return [];
+    const out: { f: Finding; personId: string }[] = [];
+    let probe = data;
+    for (const f of findings) {
+      const rec = decisions[f.id];
+      if (rec?.d !== 'approved' || !f.sourceCopy?.url || f.sourceCopy.url.startsWith('local:')) continue;
+      const personId = f.type === 'newPerson' ? rec.createdIds?.[0] : resolvePersonId(f.personId);
+      const next = withSourceCopy(probe, personId, f);
+      if (next !== probe && personId) {
+        out.push({ f, personId });
+        probe = next;
+      }
+    }
+    return out;
+  })();
+  const attachSourceCopies = async () => {
+    let next = data;
+    for (const { f, personId } of copyTargets) next = withSourceCopy(next, personId, f);
+    await cloudStore.save(next);
+    setData(next);
+    showToast(t('copiesAttached', { n: String(copyTargets.length) }));
+  };
   // files of findings rejected earlier (before files were deleted on rejection, or when deleting failed)
   const leftoverFiles = cloud && isAdmin ? findings.filter((f) => droppableFile(f, data, decisions)) : [];
   const cleanupLeftovers = async () => {
@@ -489,8 +575,38 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   const profileMap = Object.fromEntries(profiles.map((p) => [p.user_id, p]));
+  /** a finding changed by hand (a copy attached, checked in the source): keep it, and in the cloud save it */
+  const updateFinding = async (next: Finding) => {
+    if (cloud) await cloudStore.updateFindings([next]);
+    setFindings((cur) => cur.map((x) => (x.id === next.id ? next : x)));
+  };
+  const reviewInfo: ReviewInfo = {
+    records: decisions,
+    onAttachCopy: isAdmin ? async (f, file) => {
+      const url = cloud
+        ? await cloudStore.uploadFile('sources', file, file.name)
+        : await new Promise<string>((ok, fail) => {
+          const r = new FileReader();
+          r.onload = () => ok(String(r.result));
+          r.onerror = () => fail(r.error);
+          r.readAsDataURL(file);
+        });
+      await updateFinding({ ...f, sourceCopy: { url, name: file.name } });
+      showToast(t('copyAttached'));
+    } : undefined,
+    onVerify: isAdmin ? (f) => {
+      if (!f.evidence) return;
+      const next = { ...f, evidence: { ...f.evidence, checkedBy: cloud ? cloud.profile.user_id : 'local', checkedAt: new Date().toISOString() } };
+      updateFinding(next).catch((e) => alert(`${t('saveFailed')}: ${e?.message ?? e}`));
+    } : undefined,
+    nameOf: (uid) => {
+      const p = uid ? profileMap[uid] ?? (uid === cloud?.profile.user_id ? cloud.profile : undefined) : undefined;
+      return p ? p.display_name || p.email || undefined : undefined;
+    },
+  };
 
   const research = (
+    <ReviewInfoContext.Provider value={reviewInfo}>
     <ReviewPage
       graph={graph}
       findings={findings}
@@ -502,9 +618,11 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       onShowPerson={openPerson}
       embedded
     />
+    </ReviewInfoContext.Provider>
   );
 
   const researchTree = (
+    <ReviewInfoContext.Provider value={reviewInfo}>
     <ResearchTree
       data={data}
       graph={graph}
@@ -516,6 +634,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       onDecideMany={decideMany}
       onShowPerson={openPerson}
     />
+    </ReviewInfoContext.Provider>
   );
 
   // ---------- chrome: navigation, account menu, person panel ----------
@@ -552,6 +671,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
     return {
       count: mine.filter((f) => !decisions[f.id]).length + sugs.filter((s) => s.status === 'pending').length,
       content: (
+        <ReviewInfoContext.Provider value={reviewInfo}>
         <PersonReview
           graph={graph}
           findings={mine}
@@ -563,6 +683,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
           onDecideSuggestion={decideSuggestion}
           onShowPerson={openPerson}
         />
+        </ReviewInfoContext.Provider>
       ),
     };
   })();
@@ -662,6 +783,10 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                             leftoverFiles={leftoverFiles.length}
                             onCleanup={cleanupLeftovers}
                             onBackup={downloadBackup}
+                            updateFindings={improvedFindings.length}
+                            onUpdateFindings={updateImprovedFindings}
+                            attachCopies={copyTargets.length}
+                            onAttachCopies={attachSourceCopies}
                             importPanel={canImport && localData ? (
                               <ImportPanel
                                 counts={{

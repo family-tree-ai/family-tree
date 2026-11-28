@@ -4,6 +4,7 @@ import type { Profile } from '../lib/supabase';
 import type { Suggestion } from '../data/cloudStore';
 import { useLang } from '../lib/LangContext';
 import { FindingCard } from './ReviewPage';
+import { scoreOf } from '../lib/score';
 import { SuggestionsList } from './SuggestionsList';
 
 /** Family members' suggestions that touch this person (their card, or a relationship they are part of). */
@@ -25,12 +26,11 @@ interface Props {
   onShowPerson: (id: string) => void;
 }
 
-const CONF_ORDER = { high: 0, medium: 1, low: 2 };
 
 /** Admins: the "suggestions" tab of the person panel. */
 export function PersonReview({ graph, findings, decisions, resolveId, onDecide, suggestions, profiles, onDecideSuggestion, onShowPerson }: Props) {
   const { t } = useLang();
-  const pending = findings.filter((f) => !decisions[f.id]).sort((a, b) => CONF_ORDER[a.confidence] - CONF_ORDER[b.confidence]);
+  const pending = findings.filter((f) => !decisions[f.id]).sort((a, b) => scoreOf(b) - scoreOf(a));
   const decided = findings.filter((f) => decisions[f.id]);
   if (!findings.length && !suggestions.length) return <p className="muted empty-line">{t('noSuggestionsForPerson')}</p>;
   return (

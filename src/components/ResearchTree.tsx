@@ -8,6 +8,7 @@ import { useLang } from '../lib/LangContext';
 import { TreeView } from './TreeView';
 import { FilterChips } from './MobileChrome';
 import { FindingCard } from './ReviewPage';
+import { bandOfFinding, scoreOf } from '../lib/score';
 import { Avatar } from './Avatar';
 import { Icon } from './Icons';
 import { flag, gens, hashParams, onHistoryMove, oneOf, pick, pushHash, recall, remember, setHash, showGens } from '../lib/urlState';
@@ -29,7 +30,6 @@ interface Props {
   onShowPerson: (id: string) => void;
 }
 
-const CONF_ORDER = { high: 0, medium: 1, low: 2 };
 
 /**
  * The research tree: the family tree with every pending suggestion on its person.
@@ -134,9 +134,9 @@ export function ResearchTree({ data, graph, findings, decisions, resolveId, rela
   const ghostFinding = selId ? findings.find((f) => f.id === preview.ghostOf.get(selId)) : undefined;
   const own = selId ? byTarget.get(selId) ?? [] : [];
   const list = ghostFinding ? [ghostFinding, ...own] : own;
-  const pending = list.filter((f) => !decisions[f.id]).sort((a, b) => CONF_ORDER[a.confidence] - CONF_ORDER[b.confidence]);
+  const pending = list.filter((f) => !decisions[f.id]).sort((a, b) => scoreOf(b) - scoreOf(a));
   const decided = list.filter((f) => decisions[f.id]);
-  const highs = pending.filter((f) => f.confidence === 'high' && resolveId(f.personId));
+  const highs = pending.filter((f) => bandOfFinding(f) === 'high' && resolveId(f.personId));
   const totalPending = findings.filter((f) => !decisions[f.id]).length;
 
   /** picking a person is a step in the browser's history (Back returns to the previous one) */

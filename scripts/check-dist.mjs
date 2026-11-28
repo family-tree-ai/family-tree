@@ -30,16 +30,18 @@ if (fs.existsSync(dataDir)) {
 }
 
 const files = [];
+const leaks = [];
 const walk = (dir) => {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) walk(p);
     else if (/\.(js|css|html|json|txt|map)$/.test(e.name)) files.push(p);
+    // saved source pages (src/data/sources.local) must never be copied into the site
+    else if (/\.pdf$/i.test(e.name)) leaks.push(`${path.relative(root, p)}: a PDF file`);
   }
 };
 if (fs.existsSync(dist)) walk(dist);
 
-const leaks = [];
 for (const f of files) {
   const text = fs.readFileSync(f, 'utf8');
   for (const n of needles) if (text.includes(n)) leaks.push(`${path.relative(root, f)}: ${n}`);

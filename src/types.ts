@@ -53,6 +53,8 @@ export interface PersonDoc {
   /** where it was found (archive page) */
   sourceUrl?: string;
   addedAt?: string;
+  /** a saved copy of a research source page; never shown to guests (it may name living people) */
+  fromSource?: boolean;
 }
 
 /** A couple (or single parent) and their children. */
@@ -87,10 +89,52 @@ export interface Finding {
   relation?: 'parent' | 'child' | 'partner' | 'sibling';
   value: unknown;
   current?: unknown;
+  /** older findings: a rough level; newer ones are scored from `evidence` (see lib/score.ts) */
   confidence: 'high' | 'medium' | 'low';
+  /** what the source is and how well it fits: the percentage is worked out from this */
+  evidence?: Evidence;
   sourceTitle?: string;
   sourceUrl?: string;
+  /** the words in the source that say it (copied from the page or document) */
+  sourceQuote?: string;
+  /** a saved copy of the source page (PDF), added to the person's documents when the finding is approved.
+   *  In research files `url` is "local:<file>" (src/data/sources.local/); in the cloud it is a Storage address. */
+  sourceCopy?: { url: string; name?: string; title?: string };
   note?: string;
+  /** who proposed it ("research" = automatic web research) and when (YYYY-MM-DD) */
+  foundBy?: string;
+  foundAt?: string;
+  /** cloud: the admin who uploaded it and when */
+  addedBy?: string;
+  addedAt?: string;
+}
+
+/**
+ * The facts a finding's percentage is calculated from (lib/score.ts):
+ * what kind of source it is, whether the source really is about this person, whether it says what is proposed.
+ */
+export interface Evidence {
+  /** record = civil / religious / official register; grave = headstone or burial register;
+   *  publication = book, newspaper, memorial site; family = family document or testimony;
+   *  tree = a family tree compiled by someone (Geni, Geneanet, MyHeritage); inference = deduced, not written anywhere */
+  kind: 'record' | 'grave' | 'publication' | 'family' | 'tree' | 'inference';
+  /** what in the source identifies the person and agrees with the tree */
+  name?: boolean;
+  dates?: boolean;
+  place?: boolean;
+  /** relatives the source names who match the tree (parents, partner, children) */
+  relatives?: number;
+  /** the proposed value itself was found written in the source */
+  stated?: boolean;
+  /** other independent sources that say the same */
+  corroborated?: number;
+  /** hard to read, or the source itself is unsure ("?", "about", "probably") */
+  unclear?: boolean;
+  /** disagrees with what the tree already says */
+  conflicts?: boolean;
+  /** an admin opened the source and confirmed it names the person and says what is proposed */
+  checkedBy?: string;
+  checkedAt?: string;
 }
 
 export type Decision = 'approved' | 'rejected';
@@ -100,4 +144,7 @@ export interface DecisionRecord {
   d: Decision;
   personBefore?: Person;
   createdIds?: string[];
+  /** who decided (user id; "local" in the browser-only prototype) and when (ISO time) */
+  by?: string;
+  at?: string;
 }

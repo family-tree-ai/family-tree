@@ -57,12 +57,47 @@ interface ToolsProps {
   leftoverFiles: number;
   onCleanup: () => Promise<void>;
   onBackup: () => void;
+  /** findings the cloud has that the research files on this computer improved (score, quote, source copy) */
+  updateFindings?: number;
+  onUpdateFindings?: () => Promise<void>;
+  /** approved findings whose saved source copy is not among the person's documents yet */
+  attachCopies?: number;
+  onAttachCopies?: () => Promise<void>;
   /** the one-time full import, shown only while the cloud tree is still empty */
   importPanel?: ReactNode;
 }
 
 /** Admin tools: upload new research, download a backup, and (once) move the prototype's data. */
-export function AdminTools({ newFindings, onUploadFindings, leftoverFiles, onCleanup, onBackup, importPanel }: ToolsProps) {
+/** One tool: a title, what it will do, and a button that runs it (errors are shown under it). */
+function ToolCard({ title, text, button, run, primary }: { title: string; text: string; button: string; run: () => Promise<void>; primary?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  return (
+    <section className="review-group">
+      <h2>{title}</h2>
+      <p>{text}</p>
+      <button
+        className={`btn${primary ? ' primary' : ''}`}
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setErr('');
+          try {
+            await run();
+          } catch (e) {
+            setErr(String((e as Error)?.message ?? e));
+          }
+          setBusy(false);
+        }}
+      >
+        {button}
+      </button>
+      {err && <p className="error" dir="auto">{err}</p>}
+    </section>
+  );
+}
+
+export function AdminTools({ newFindings, onUploadFindings, leftoverFiles, onCleanup, onBackup, updateFindings, onUpdateFindings, attachCopies, onAttachCopies, importPanel }: ToolsProps) {
   const { t } = useLang();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -115,6 +150,12 @@ export function AdminTools({ newFindings, onUploadFindings, leftoverFiles, onCle
           </button>
           {msg && <p className="muted" dir="ltr">{msg}</p>}
         </section>
+      )}
+      {Boolean(updateFindings) && onUpdateFindings && (
+        <ToolCard title={t('updateFindings')} text={t('updateFindingsHint', { n: String(updateFindings) })} button={`${t('updateFindings')} (${updateFindings})`} run={onUpdateFindings} primary />
+      )}
+      {Boolean(attachCopies) && onAttachCopies && (
+        <ToolCard title={t('attachCopies')} text={t('attachCopiesHint', { n: String(attachCopies) })} button={`${t('attachCopies')} (${attachCopies})`} run={onAttachCopies} />
       )}
       <section className="review-group">
         <h2>{t('backupTitle')}</h2>

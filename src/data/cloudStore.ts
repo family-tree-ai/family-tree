@@ -9,6 +9,7 @@ export interface Suggestion {
   summary: string | null;
   change: Change;
   status: 'pending' | 'approved' | 'rejected';
+  decided_by?: string | null;
   decided_at: string | null;
 }
 
@@ -52,6 +53,21 @@ async function selectAll<T>(table: string, columns = '*'): Promise<T[]> {
 
 async function dataUrlToBlob(url: string): Promise<Blob> {
   return (await fetch(url)).blob();
+}
+
+/** A source copy that still has to go to Storage: "local:<file>" (src/data/sources.local/, dev server) or inline data. */
+function pendingCopy(f: Finding): string | undefined {
+  const url = f.sourceCopy?.url;
+  return url && (url.startsWith('local:') || url.startsWith('data:')) ? url : undefined;
+}
+
+/** Read a table with extra columns that older databases may not have yet (schema.sql adds them); fall back without them. */
+async function selectWithOptional<T>(table: string, columns: string, optional: string): Promise<T[]> {
+  try {
+    return await selectAll<T>(table, `${columns}, ${optional}`);
+  } catch {
+    return selectAll<T>(table, columns);
+  }
 }
 
 /** The inline (data:) picture of a photo or document finding, if it has one. */
@@ -153,17 +169,30 @@ export class CloudStore {
 
   /** Research files keep pictures inline (data: URLs); move them to Storage before the findings go to the cloud. */
   private async storeInlineFiles(findings: Finding[], onProgress?: (msg: string) => void): Promise<Finding[]> {
-    const inline = findings.filter((f) => inlineUrl(f) !== undefined);
+    const inline = findings.filter((f) => inlineUrl(f) !== undefined || pendingCopy(f) !== undefined);
     let done = 0;
     const out: Finding[] = [];
     const stored = new Map<string, string>(); // the same scan attached to several people is uploaded once
-    for (const f of findings) {
+    for (let f of findings) {
+      // the saved source page (PDF): one file per page, shared by every finding from it
+      const copy = pendingCopy(f);
+      if (copy) {
+        onProgress?.(`📄 ${++done}/${inline.length}`);
+        let target = stored.get(copy);
+        if (!target) {
+          const res = await fetch(copy.startsWith('local:') ? `/src/data/sources.local/${copy.slice(6)}` : copy);
+          if (!res.ok) throw new Error(`source copy missing: ${copy}`);
+          target = await this.uploadFile('sources', await res.blob(), f.sourceCopy!.name ?? 'source.pdf');
+          stored.set(copy, target);
+        }
+        f = { ...f, sourceCopy: { ...f.sourceCopy!, url: target } };
+      }
       const url = inlineUrl(f);
       if (url === undefined) {
         out.push(f);
         continue;
       }
-      onProgress?.(`📄 ${++done}/${inline.length}`);
+      if (!copy) onProgress?.(`📄 ${++done}/${inline.length}`);
       const blob = await dataUrlToBlob(url);
       if (f.field === 'photo') {
         const target = stored.get(url) ?? (await this.uploadPhoto(f.personId.replace(/[^\w-]/g, '_'), blob));
@@ -190,26 +219,63 @@ export class CloudStore {
     return must(await sb().from('suggestions').select('*').order('created_at', { ascending: false }).limit(500)) as Suggestion[];
   }
 
-  async setSuggestionStatus(id: string, status: Suggestion['status']): Promise<void> {
-    const uid = await this.userId();
-    must(await sb().from('suggestions').update({ status, decided_by: uid, decided_at: new Date().toISOString() }).eq('id', id));
+  /** Returns who decided and when, as stored. */
+  async setSuggestionStatus(id: string, status: Suggestion['status']): Promise<{ decided_by: string | null; decided_at: string }> {
+    const uid = (await this.userId()) ?? null;
+    const at = new Date().toISOString();
+    must(await sb().from('suggestions').update({ status, decided_by: uid, decided_at: at }).eq('id', id));
+    return { decided_by: uid, decided_at: at };
   }
 
   // ---------- research ----------
 
   async loadFindings(): Promise<Finding[]> {
-    const rows = await selectAll<{ id: string; data: Finding & { _pos?: number } }>('findings', 'id, data');
-    return rows.map((r) => r.data).sort((a, b) => (a._pos ?? 0) - (b._pos ?? 0));
+    const rows = await selectWithOptional<{ id: string; data: Finding & { _pos?: number }; added_by?: string | null; added_at?: string | null }>(
+      'findings', 'id, data', 'added_by, added_at');
+    return rows
+      .map((r) => ({ ...r.data, addedBy: r.added_by ?? undefined, addedAt: r.added_at ?? undefined }))
+      .sort((a, b) => (a._pos ?? 0) - (b._pos ?? 0));
   }
 
+  /** Each decision with who made it and when (older records keep those only in the table's columns). */
   async loadDecisions(): Promise<Record<string, DecisionRecord>> {
-    const rows = await selectAll<{ finding_id: string; record: DecisionRecord }>('finding_decisions', 'finding_id, record');
-    return Object.fromEntries(rows.map((r) => [r.finding_id, r.record]));
+    const rows = await selectWithOptional<{ finding_id: string; record: DecisionRecord; decided_by?: string | null; decided_at?: string | null }>(
+      'finding_decisions', 'finding_id, record', 'decided_by, decided_at');
+    return Object.fromEntries(rows.map((r) => [r.finding_id, {
+      ...r.record, by: r.record.by ?? r.decided_by ?? undefined, at: r.record.at ?? r.decided_at ?? undefined,
+    }]));
   }
 
   async saveDecision(findingId: string, record: DecisionRecord | null): Promise<void> {
-    if (record) must(await sb().from('finding_decisions').upsert({ finding_id: findingId, record, decided_at: new Date().toISOString() }));
-    else must(await sb().from('finding_decisions').delete().eq('finding_id', findingId));
+    if (record) {
+      const row = { finding_id: findingId, record, decided_at: record.at ?? new Date().toISOString(), decided_by: record.by ?? (await this.userId()) };
+      must(await sb().from('finding_decisions').upsert(row));
+    } else must(await sb().from('finding_decisions').delete().eq('finding_id', findingId));
+  }
+
+  /** Replaces findings already in the cloud with improved versions (same place in the list). Files still on this computer are stored first. */
+  async updateFindings(findings: Finding[], onProgress?: (msg: string) => void): Promise<void> {
+    const ready = await this.storeInlineFiles(findings, onProgress);
+    const rows = ready.map((f) => {
+      const { addedBy: _b, addedAt: _a, ...data } = f;
+      return { id: f.id, data };
+    });
+    for (const part of chunks(rows, 200)) must(await sb().from('findings').upsert(part));
+  }
+
+  /** A rejected finding's saved source page: delete the file and keep the finding without it. */
+  async dropSourceCopy(f: Finding): Promise<Finding> {
+    const url = f.sourceCopy?.url ?? '';
+    const marker = '/storage/v1/object/public/photos/';
+    const at = url.indexOf(marker);
+    if (at >= 0) {
+      const removed = must(await sb().storage.from('photos').remove([decodeURIComponent(url.slice(at + marker.length).split('?')[0])]));
+      if (!removed?.length) throw new Error('file not deleted (storage policy missing?)');
+    }
+    const { data } = must(await sb().from('findings').select('data').eq('id', f.id).single()) as unknown as { data: Finding };
+    const next = { ...data, sourceCopy: data.sourceCopy ? { ...data.sourceCopy, url: '' } : undefined } as Finding;
+    must(await sb().from('findings').update({ data: next }).eq('id', f.id));
+    return { ...next, addedBy: f.addedBy, addedAt: f.addedAt };
   }
 
   // ---------- users ----------
