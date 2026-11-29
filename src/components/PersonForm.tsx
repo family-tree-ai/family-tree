@@ -8,6 +8,7 @@ import { compressImage } from '../lib/image';
 import { useLang } from '../lib/LangContext';
 import { Avatar } from './Avatar';
 import { Icon } from './Icons';
+import { NATIVE_LANGS, nativeLangDir, nativeLangLabel } from '../lib/nativeLangs';
 
 /** A form section: always open on a computer; on a phone it folds to one line with a summary. */
 function Section({ title, summary, open, onToggle, children }: { title: string; summary: string; open: boolean; onToggle: () => void; children: ReactNode }) {
@@ -38,6 +39,8 @@ const ADD_LABEL: Record<RelativeKind, MsgKey> = { parent: 'addParent', partner: 
 
 type SurnameKey = 'lastName' | 'lastNameHe' | 'marriedName' | 'marriedNameHe';
 const SURNAME_KEYS: SurnameKey[] = ['lastName', 'lastNameHe', 'marriedName', 'marriedNameHe'];
+/** the native name's fields (they keep their old "He" keys) */
+const NATIVE_KEYS = ['firstNameHe', 'lastNameHe', 'middleNameHe', 'marriedNameHe', 'nicknameHe'] as const;
 type Surnames = Partial<Record<SurnameKey, string>>;
 
 /** the family surname (birth surname) of a person, in both scripts */
@@ -104,6 +107,9 @@ export function PersonForm({ graph, initial, adding, onSave, onCancel, uploadPho
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // "no native name": its fields are hidden, and emptied when saving (switching back before saving keeps them)
+  const [noNative, setNoNative] = useState(false);
+  const nativeLang = p.nativeLang || 'he';
   const [details, setDetails] = useState<UnionDetails>({ kind: 'married' });
   // phone: sections fold away (on a computer they are always open)
   const [openSecs, setOpenSecs] = useState<Set<string>>(() => new Set(adding || initial.firstName === '' ? ['names', 'sex', 'birth'] : ['names']));
@@ -139,12 +145,15 @@ export function PersonForm({ graph, initial, adding, onSave, onCancel, uploadPho
   const submit = () => {
     // unfold every section so the field at fault is visible on a phone
     const fail = (msg: string) => { setError(msg); setOpenSecs(new Set(['names', 'sex', 'birth', 'death', 'bio'])); };
-    if (!p.firstName.trim() && !p.firstNameHe?.trim()) return fail(t('needName'));
+    if (!p.firstName.trim() && (noNative || !p.firstNameHe?.trim())) return fail(t('needName'));
     for (const ev of [p.birth, p.death, p.burial]) if (ev?.date && !DATE_RE.test(ev.date)) return fail(t('dateHint'));
     if (adding?.kind === 'partner' && !validUnion(details)) return fail(t('dateHint'));
     // a fact with nothing written in it is dropped
     const kept = (p.facts ?? []).map((f) => ({ label: f.label.trim(), value: f.value.trim() })).filter((f) => f.label || f.value);
-    onSave({ ...p, facts: kept.length ? kept : undefined }, unionId || undefined, adding?.kind === 'partner' ? details : undefined);
+    const out: Person = { ...p, facts: kept.length ? kept : undefined };
+    if (noNative) for (const k of NATIVE_KEYS) delete out[k];
+    if (noNative || out.nativeLang === 'he') delete out.nativeLang;
+    onSave(out, unionId || undefined, adding?.kind === 'partner' ? details : undefined);
   };
 
   const onFile = async (file: File | undefined) => {
@@ -160,9 +169,9 @@ export function PersonForm({ graph, initial, adding, onSave, onCancel, uploadPho
     }
   };
 
-  const text = (key: keyof Person & MsgKey, dir?: 'ltr' | 'rtl') => (
+  const text = (key: keyof Person & MsgKey, dir?: 'ltr' | 'rtl', label?: string) => (
     <label className="field">
-      <span>{t(key)}</span>
+      <span>{label ?? t(key)}</span>
       <input
         dir={dir}
         value={(p[key] as string) ?? ''}
@@ -249,17 +258,38 @@ export function PersonForm({ graph, initial, adding, onSave, onCancel, uploadPho
 
         {sec('names', t('namesSection'), '', <>
           <p className="hint">{t('namesHint')}</p>
-          <div className="grid2">
-            {text('firstNameHe', 'rtl')}
-            {text('lastNameHe', 'rtl')}
-            {text('firstName', 'ltr')}
-            {text('lastName', 'ltr')}
-            {text('middleNameHe', 'rtl')}
-            {text('middleName', 'ltr')}
-            {text('nicknameHe', 'rtl')}
-            {text('nickname', 'ltr')}
-            {text('marriedNameHe', 'rtl')}
-            {text('marriedName', 'ltr')}
+          <div className="name-group">
+            <h4>{t('latinName')}</h4>
+            <p className="hint">{t('latinNameHint')}</p>
+            <div className="grid2">
+              {text('firstName', 'ltr', t('nmFirst'))}
+              {text('lastName', 'ltr', t('nmLast'))}
+              {text('middleName', 'ltr', t('nmMiddle'))}
+              {text('marriedName', 'ltr', t('nmMarried'))}
+              {text('nickname', 'ltr', t('nmNick'))}
+            </div>
+          </div>
+          <div className="name-group">
+            <div className="name-group-head">
+              <div>
+                <h4>{t('nativeName')}</h4>
+                <p className="hint">{t('nativeNameHint')}</p>
+              </div>
+              <select dir="ltr" value={noNative ? '' : nativeLang} aria-label={t('nativeLang')} title={t('nativeLang')}
+                onChange={(e) => { const v = e.target.value; setNoNative(!v); if (v) set('nativeLang', v); }}>
+                <option value="">{t('noNativeName')}</option>
+                {NATIVE_LANGS.map(([code]) => <option key={code} value={code}>{nativeLangLabel(code)}</option>)}
+              </select>
+            </div>
+            {noNative ? <p className="hint">{t('noNativeNameHint')}</p> : (
+              <div className="grid2">
+                {text('firstNameHe', nativeLangDir(nativeLang), t('nmFirst'))}
+                {text('lastNameHe', nativeLangDir(nativeLang), t('nmLast'))}
+                {text('middleNameHe', nativeLangDir(nativeLang), t('nmMiddle'))}
+                {text('marriedNameHe', nativeLangDir(nativeLang), t('nmMarried'))}
+                {text('nicknameHe', nativeLangDir(nativeLang), t('nmNick'))}
+              </div>
+            )}
           </div>
         </>)}
 

@@ -6,6 +6,7 @@ import { compressImage } from '../lib/image';
 import { docKind, newId } from '../lib/ops';
 import { swipeHandlers } from '../lib/useMobile';
 import { Icon } from './Icons';
+import { TrText } from '../lib/translate';
 
 const MAX_FILE = 20 * 1024 * 1024;
 
@@ -221,7 +222,7 @@ export function DocumentsGallery({ person, editMode, startIndex, startAdding, up
                 </form>
               ) : (
                 <>
-                  <b>{current.title || current.name}</b>
+                  <b>{current.title ? <TrText text={current.title} /> : current.name}</b>
                   {canEdit && (
                     <button className="icon-btn" onClick={() => setRenaming(current.title ?? '')} aria-label={t('renameDoc')} title={t('renameDoc')}>
                       <Icon name="pencil" size={18} />
@@ -252,7 +253,7 @@ export function DocumentsGallery({ person, editMode, startIndex, startAdding, up
                 {docs.map((d, i) => (
                   <figure key={d.id}>
                     <Thumb doc={d} onClick={() => setViewing(i)} />
-                    <figcaption title={d.title || d.name}>{d.title || d.name}</figcaption>
+                    <figcaption title={d.title || d.name}>{d.title ? <TrText text={d.title} mark="none" /> : d.name}</figcaption>
                     <a className="doc-dl" href={downloadHref(d)} download={d.name} title={t('download')} aria-label={t('download')}>⬇</a>
                   </figure>
                 ))}

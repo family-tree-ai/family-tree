@@ -9,6 +9,7 @@ import {
 import { applyChange, diffData, isEmptyChange } from './lib/diff';
 import { displayName, isRtl, relationLabel, translate, type Lang, type MsgKey } from './lib/i18n';
 import { LangContext } from './lib/LangContext';
+import { TranslateProvider, translationSupported } from './lib/translate';
 import { initialLang, prefs } from './lib/prefs';
 import type { Profile, Role } from './lib/supabase';
 import { LocalStore } from './data/store';
@@ -70,6 +71,9 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [data, setData] = useState<FamilyData | null>(null);
   const [loadError, setLoadError] = useState('');
   const [lang, setLang] = useState<Lang>(initialLang);
+  // translate free text into the viewer's language in the browser (on by default; this browser's choice)
+  const [autoTranslate, setAutoTranslate] = useState(() => recall<{ on: boolean }>('translate').on ?? true);
+  useEffect(() => remember('translate', { on: autoTranslate }), [autoTranslate]);
   const [viewerId, setViewerId] = useState<string>(isGuest ? '' : cloud?.profile.person_id ?? prefs.get('viewer') ?? '');
   const [focusId, setFocusId] = useState('');
   const [selectedId, setSelectedId] = useState<string>();
@@ -673,6 +677,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       onMyCard={viewerId && graph.get(viewerId) ? () => openPerson(viewerId) : undefined}
       onExport={canExport ? () => setExporting(true) : undefined}
       onLang={setLang}
+      autoTranslate={translationSupported() ? { on: autoTranslate, set: setAutoTranslate } : undefined}
       onSignOut={isGuest ? undefined : cloud?.signOut}
     />
   );
@@ -703,11 +708,17 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   })();
   // wide view: the chain between the tree's middle person (you) and the person picked
   const chain = keepView && selected && focusId && selected.id !== focusId ? graph.chain(focusId, selected.id) : undefined;
-  const connection = chain && chain.length > 1 ? chain.map((id) => ({
+  const step = (id: string) => ({
     id,
     name: displayName(graph.get(id)!, lang),
     label: id === viewerId ? t('youSelf') : relationLabel(relations?.get(id), lang),
-  })) : undefined;
+  });
+  // at the top of the chain both partners of the couple are shown together
+  const chainTops = chain && chain.length > 2 ? graph.chainTops(chain) : undefined;
+  const connection = chain && chain.length > 1 ? chain.map((id) => {
+    const mate = chainTops?.get(id);
+    return { ...step(id), partner: mate ? step(mate) : undefined };
+  }) : undefined;
   const personPanel = selected && (
     <PersonPanel
       connection={connection}
@@ -729,6 +740,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
 
   return (
     <LangContext.Provider value={{ lang, t }}>
+    <TranslateProvider enabled={autoTranslate}>
       <div className="app">
         <header className="topbar">
           {!mobile && <div className="brand" onClick={() => setView('tree')}>
@@ -914,7 +926,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
             <button
               className="btn ghost small"
               onClick={async () => {
-                if (!confirm('Reset all local changes to the imported MyHeritage data?')) return;
+                if (!confirm('Reset all local changes to the imported data?')) return;
                 setData(await localStore.reset());
                 setDecisions({});
               }}
@@ -990,6 +1002,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
           />
         )}
       </div>
+    </TranslateProvider>
     </LangContext.Provider>
   );
 }

@@ -13,7 +13,11 @@ export interface Person {
   /** Names as written in the original records (usually Latin letters). lastName = birth surname. */
   firstName: string;
   lastName: string;
-  /** Hebrew spelling, filled in by family members */
+  /**
+   * The native name: how the name is written in the person's own language and script, in `nativeLang`.
+   * The keys keep their old "He" ending: these fields always held the Hebrew name, so a person without
+   * `nativeLang` has a Hebrew native name. The same goes for middleNameHe, nicknameHe and marriedNameHe.
+   */
   firstNameHe?: string;
   lastNameHe?: string;
   /** Middle name(s): further given names after the first name (e.g. "Caroline" in "Denise Caroline") */
@@ -22,9 +26,11 @@ export interface Person {
   /** What the family called them ("Momi", "Simi", "Alice") */
   nickname?: string;
   nicknameHe?: string;
-  /** Surname after marriage (MyHeritage _MARNM); lastName stays the birth surname */
+  /** Surname after marriage (GEDCOM _MARNM); lastName stays the birth surname */
   marriedName?: string;
   marriedNameHe?: string;
+  /** language of the native name (a code from NATIVE_LANGS, e.g. "ru"); missing = Hebrew */
+  nativeLang?: string;
   sex: Sex;
   birth?: LifeEvent;
   death?: LifeEvent & { cause?: string };
@@ -36,7 +42,7 @@ export interface Person {
   documents?: PersonDoc[];
   bio?: string;
   facts?: { label: string; value: string }[];
-  /** Id from the source system (MyHeritage _UID), used for re-imports */
+  /** Id from the source system (GEDCOM _UID), used for re-imports */
   externalId?: string;
 }
 
@@ -116,7 +122,7 @@ export interface Finding {
 export interface Evidence {
   /** record = civil / religious / official register; grave = headstone or burial register;
    *  publication = book, newspaper, memorial site; family = family document or testimony;
-   *  tree = a family tree compiled by someone (Geni, Geneanet, MyHeritage); inference = deduced, not written anywhere */
+   *  tree = a family tree compiled by someone (Geni, Geneanet); inference = deduced, not written anywhere */
   kind: 'record' | 'grave' | 'publication' | 'family' | 'tree' | 'inference';
   /** what in the source identifies the person and agrees with the tree */
   name?: boolean;

@@ -179,6 +179,23 @@ export class FamilyGraph {
     return out;
   }
 
+  /**
+   * The top of a chain: where it goes up to a parent and back down to another child of theirs, the couple
+   * at that top are both common ancestors, so the other partner belongs with them. Maps each such top
+   * person to that partner (only when both children were born to that same couple).
+   */
+  chainTops(chain: string[]): Map<string, string> {
+    const out = new Map<string, string>();
+    const on = new Set(chain);
+    for (let i = 1; i < chain.length - 1; i++) {
+      const [down1, top, down2] = [chain[i - 1], chain[i], chain[i + 1]];
+      const u = this.unionsOf(top).find((x) => x.children.includes(down1) && x.children.includes(down2));
+      const mate = u?.partners.find((p) => p !== top && this.people[p]);
+      if (mate && !on.has(mate)) out.set(top, mate);
+    }
+    return out;
+  }
+
   /** All ancestors of `id` (not including id). */
   ancestors(id: string): Set<string> {
     const out = new Set<string>();

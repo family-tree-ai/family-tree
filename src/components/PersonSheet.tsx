@@ -2,13 +2,15 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { LifeEvent, Person, Union } from '../types';
 import type { RelativeKind } from '../lib/ops';
 import {
-  displayName, factLabel, formatDate, fullName, nicknameOf, hebrewDate, isRtl, lifeSpan, nameParts, relationLabel, type MsgKey,
+  displayName, factLabel, nativeLangOf, otherName, formatDate, fullName, nicknameOf, hebrewDate, isRtl, lifeSpan, nameParts, relationLabel, type MsgKey,
 } from '../lib/i18n';
 import { useLang } from '../lib/LangContext';
 import { swipeHandlers } from '../lib/useMobile';
 import { Avatar } from './Avatar';
 import { Thumb } from './Documents';
 import { Icon } from './Icons';
+import { TrText, TranslateBar } from '../lib/translate';
+import { nativeLangDir, nativeLangLabel } from '../lib/nativeLangs';
 import type { Props } from './PersonPanel';
 import { hashParams, onHistoryMove, oneOf, setHash } from '../lib/urlState';
 
@@ -83,9 +85,9 @@ export function MobileSheet({
   const rel = relations?.get(person.id);
   const shown = fullName(person, lang);
   const { née } = nameParts(person, lang);
-  const otherScript = lang === 'he'
-    ? [person.firstName, person.marriedName || person.lastName].filter(Boolean).join(' ')
-    : [person.firstNameHe, person.marriedNameHe || person.lastNameHe].filter(Boolean).join(' ');
+  // the other name (native or Latin), shown under the one in use with its language
+  const other = otherName(person, lang);
+  const otherScript = other.text !== shown ? other.text : '';
   const span = lifeSpan(person, lang);
   const parents = graph.parents(person.id);
   const children = graph.children(person.id);
@@ -98,7 +100,7 @@ export function MobileSheet({
   const chevron = isRtl(lang) ? 'back' : 'forward';
   const editLabel = t(editMode === 'suggest' ? 'suggestEdit' : 'edit');
   const nick = nicknameOf(person, lang);
-  const subline = [nick ? `"${nick}"` : '', otherScript && otherScript !== shown ? otherScript : '', span].filter(Boolean).join(' · ');
+  const subline = [nick ? `"${nick}"` : '', span].filter(Boolean).join(' · ');
 
   const swipe = side ? {} : swipeHandlers((dir) => {
     if (dir === 'up') setExpanded(true);
@@ -128,6 +130,12 @@ export function MobileSheet({
       <Avatar person={person} size={big ? 96 : 64} />
       <div className="sheet-hero-text">
         <h2>{shown}</h2>
+        {otherScript && (
+          <div className="other-name">
+            <span dir={other.native ? nativeLangDir(nativeLangOf(person)) : 'ltr'}>{otherScript}</span>
+            <span className="name-lang">{other.native ? nativeLangLabel(nativeLangOf(person)) : t('latinChip')}</span>
+          </div>
+        )}
         {subline && <div className="muted">{subline}</div>}
         {rel && <span className={`rel-chip${rel.kind.k === 'self' ? ' me' : ''}`}>{relationLabel(rel, lang)}</span>}
       </div>
@@ -145,6 +153,13 @@ export function MobileSheet({
               ? <b>{c.name}</b>
               : <button className="link-btn" onClick={() => onOpen(c.id)}>{c.name}</button>}
             {c.label && <small> ({c.label})</small>}
+            {/* the couple at the top of the chain: the partner on a line of their own, under the same dot */}
+            {c.partner && (
+              <div className="chain-mate">
+                <button className="link-btn" onClick={() => onOpen(c.partner!.id)}>{c.partner.name}</button>
+                {c.partner.label && <small> ({c.partner.label})</small>}
+              </div>
+            )}
           </li>
         ))}
       </ol>
@@ -195,7 +210,7 @@ export function MobileSheet({
   }
 
   // ---------- expanded (phone) / side panel (computer) ----------
-  const event = (key: MsgKey, icon: string, ev: LifeEvent | undefined, extra?: string) => {
+  const event = (key: MsgKey, icon: string, ev: LifeEvent | undefined, extra?: ReactNode) => {
     const date = formatDate(ev, lang);
     const heb = hebrewDate(ev);
     if (!date && !ev?.place && !extra) return null;
@@ -204,7 +219,7 @@ export function MobileSheet({
         <Icon name={icon} />
         <div>
           <b>{t(key)}{date ? ` · ${date}` : ''}</b>
-          <small>{[heb, ev?.place, extra].filter(Boolean).join(' · ')}</small>
+          <small>{[heb, ev?.place].filter(Boolean).join(' · ')}{extra && (heb || ev?.place) ? ' · ' : ''}{extra}</small>
         </div>
       </div>
     );
@@ -261,22 +276,25 @@ export function MobileSheet({
           )}
         </div>
 
+        {(shownTab === 'details' || shownTab === 'docs') && (
+          <TranslateBar texts={[person.bio, person.death?.cause, ...(person.facts ?? []).map((f) => f.value), ...docs.map((d) => d.title)]} />
+        )}
         {shownTab === 'details' && (
           <>
             <section className="info-card">
               {née && <div className="info-item"><Icon name="badge" /><div><b>{t('née')} {née}</b></div></div>}
               {event('born', 'cake', person.birth)}
               {person.deceased && event('died', 'local_florist', person.death,
-                person.death?.cause ? `${t('cause')}: ${person.death.cause}` : !person.death ? t('deceased') : undefined)}
+                person.death?.cause ? <>{t('cause')}: <TrText text={person.death.cause} /></> : !person.death ? t('deceased') : undefined)}
               {event('buried', 'location_on', person.burial)}
               {person.facts?.map((f, i) => (
-                <div className="info-item" key={i}><Icon name="info" /><div><b>{factLabel(lang, f.label)}</b><small>{f.value}</small></div></div>
+                <div className="info-item" key={i}><Icon name="info" /><div><b><TrText text={factLabel(lang, f.label)} mark="none" /></b><small><TrText text={f.value} /></small></div></div>
               ))}
               {!née && !person.birth && !person.death && !person.burial && !person.facts?.length && !person.deceased && (
                 <p className="muted empty-line">{t('noDetails')}</p>
               )}
             </section>
-            {person.bio && <section className="info-card"><h3>{t('bio')}</h3><p className="bio">{person.bio}</p></section>}
+            {person.bio && <section className="info-card"><h3>{t('bio')}</h3><p className="bio"><TrText text={person.bio} mark="line" /></p></section>}
           </>
         )}
         {shownTab === 'family' && (

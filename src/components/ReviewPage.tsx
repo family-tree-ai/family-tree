@@ -9,6 +9,7 @@ import { useLang } from '../lib/LangContext';
 import { Avatar } from './Avatar';
 import { docKind, sourceCopyHref as copyHref } from '../lib/ops';
 import { Icon } from './Icons';
+import { TrBelow, TrText } from '../lib/translate';
 import { hashParams, listOf, oneOf, pick, recall, remember, setHash } from '../lib/urlState';
 
 /** address keys of the research list (cleared by App when the list is not shown) */
@@ -171,7 +172,7 @@ export function FindingCard({ f, state, waiting, onDecide, selected, onToggle, f
         )}
         <div><span className="lbl">{t('proposed')}</span>{renderValue(f, f.value, t, lang)}</div>
       </div>
-      {f.note && <p className="finding-note">{f.note}</p>}
+      {f.note && <p className="finding-note"><TrText text={f.note} mark="line" /></p>}
       {hasSource && (
         <div className="source-box">
           <div className="source-title">
@@ -179,7 +180,7 @@ export function FindingCard({ f, state, waiting, onDecide, selected, onToggle, f
             <span>{f.sourceTitle || (f.sourceUrl ? hostOf(f.sourceUrl) : t('source'))}</span>
           </div>
           {f.sourceQuote && (
-            <blockquote className="source-quote"><span className="lbl">{t('inSource')}</span>{f.sourceQuote}</blockquote>
+            <blockquote className="source-quote"><span className="lbl">{t('inSource')}</span>{f.sourceQuote}<TrBelow text={f.sourceQuote} /></blockquote>
           )}
           {(f.sourceUrl || copy || canAttach) && (
             <div className="source-links">

@@ -18,11 +18,13 @@ interface MenuProps {
   onExport?: () => void;
   admin?: { label: string; onClick: () => void };
   onLang: (l: Lang) => void;
+  /** "translate content automatically" (only offered where the browser can translate) */
+  autoTranslate?: { on: boolean; set: (v: boolean) => void };
   onSignOut?: () => void;
 }
 
 /** The avatar at the end of the search bar and its account card. */
-export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge, onMyCard, onExport, admin, onLang, onSignOut }: MenuProps) {
+export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge, onMyCard, onExport, admin, onLang, autoTranslate, onSignOut }: MenuProps) {
   const { lang, t } = useLang();
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -84,6 +86,12 @@ export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge
                 ))}
               </span>
             </div>
+            {autoTranslate && (
+              <label className="m-menu-item static m-translate" title={t('autoTranslateHint')}>
+                <span className="m-translate-text"><span>{t('autoTranslate')}</span><small className="muted">{t('autoTranslateHint')}</small></span>
+                <input type="checkbox" role="switch" className="switch" checked={autoTranslate.on} onChange={(e) => autoTranslate.set(e.target.checked)} />
+              </label>
+            )}
             {onSignOut && (
               <button className="m-menu-item" onClick={run(onSignOut)}><Icon name="signOut" /><span>{t('signOut')}</span></button>
             )}

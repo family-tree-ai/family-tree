@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /**
- * Private family files (*.local.json: the MyHeritage import, research, places) exist only on
+ * Private family files (*.local.json: the GEDCOM import, research, places) exist only on
  * this computer. In a production build every one of them becomes an empty module, so they
  * can never be published — the live site reads its data from Supabase behind sign-in.
  */

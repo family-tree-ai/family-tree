@@ -1,4 +1,4 @@
-// Minimal GEDCOM 5.5.1 parser tuned for MyHeritage exports.
+// Minimal GEDCOM 5.5.1 parser (handles common vendor-specific tags).
 // Produces the FamilyData shape defined in src/types.ts.
 
 const MONTHS = { JAN: '01', FEB: '02', MAR: '03', APR: '04', MAY: '05', JUN: '06', JUL: '07', AUG: '08', SEP: '09', OCT: '10', NOV: '11', DEC: '12' };
@@ -104,7 +104,7 @@ export function parseGedcom(text) {
     }
     for (const ev of children(indi, 'EVEN')) {
       const type = val(ev, 'TYPE');
-      if (!type || type === 'MARR' || type.startsWith('MYHERITAGE:')) continue;
+      if (!type || type === 'MARR' || type.includes(':')) continue;
       const label = type === 'Language spoken' ? 'languages' : type;
       if (ev.value) facts.push({ label, value: ev.value });
     }
@@ -119,7 +119,7 @@ export function parseGedcom(text) {
   for (const fam of children(root, 'FAM')) {
     const partners = [ref(val(fam, 'HUSB')), ref(val(fam, 'WIFE'))].filter((id) => id && people[id]);
     const kids = children(fam, 'CHIL').map((c) => ref(c.value)).filter((id) => people[id]);
-    const isPartners = children(fam, 'EVEN').some((e) => val(e, 'TYPE') === 'MYHERITAGE:REL_PARTNERS');
+    const isPartners = children(fam, 'EVEN').some((e) => /:REL_PARTNERS$/.test(val(e, 'TYPE') ?? ''));
     const union = { id: fam.xref, partners, children: kids, kind: isPartners ? 'partners' : 'married' };
     const marriage = event(child(fam, 'MARR'));
     if (marriage) union.marriage = marriage;

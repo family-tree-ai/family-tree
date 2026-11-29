@@ -24,7 +24,7 @@ export interface Props {
   /** admins: a "suggestions" tab with what waits for approval about this person */
   review?: { count: number; content: ReactNode };
   /** wide view: the chain from the viewer to this person, each with how they are related to the viewer */
-  connection?: { id: string; name: string; label: string }[];
+  connection?: { id: string; name: string; label: string; partner?: { id: string; name: string; label: string } }[];
 }
 
 /** The selected person: a sheet over the tree on a phone, a panel beside the tree on a computer. */

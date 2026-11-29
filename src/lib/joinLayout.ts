@@ -44,7 +44,9 @@ export function layoutExtended(graph: FamilyGraph, base: Layout, extra: Iterable
   const placed = (list: { id: string }[]) => list.filter((p) => pos.has(p.id)).map((p) => pos.get(p.id)!);
   const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
-  let todo = [...new Set(extra)].filter((id) => !pos.has(id) && graph.get(id));
+  // the couple at the top of the chain are marked together, so the top person's partner is drawn too
+  const tops = graph.chainTops(chain);
+  let todo = [...new Set([...extra, ...tops.values()])].filter((id) => !pos.has(id) && graph.get(id));
   const wanted = new Set(todo);
   for (let pass = 0; pass < 40 && todo.length; pass++) {
     const left: string[] = [];
@@ -77,8 +79,13 @@ export function layoutExtended(graph: FamilyGraph, base: Layout, extra: Iterable
     todo = left;
   }
 
-  const onChain = new Set(chain);
+  const onChain = new Set([...chain, ...tops.values()]);
   const pairs = new Set(chain.slice(1).map((id, i) => [chain[i], id].sort().join('|')));
+  // the top couple: the line between them, and from the partner down to both children on the chain
+  for (const [top, mate] of tops) {
+    const i = chain.indexOf(top);
+    for (const o of [top, chain[i - 1], chain[i + 1]]) pairs.add([mate, o].sort().join('|'));
+  }
   const isPair = (a: string, b: string) => pairs.has([a, b].sort().join('|'));
   const nodes: LayoutNode[] = [...pos.entries()].map(([id, p]) => ({
     key: id, id, x: p.x, y: p.y, role: p.y < 0 ? 'ancestor' : p.y > 0 ? 'descendant' : 'sibling',
@@ -136,7 +143,7 @@ export function layoutExtended(graph: FamilyGraph, base: Layout, extra: Iterable
       const via = b.parents.find((p) => isPair(p, c));
       links.push({ key: `d:${b.uid}:${c}`, kind: 'parent', path: Boolean(via), points: [[b.sx, b.sy], [b.sx, mid], [k.x, mid], [k.x, k.y - CARD_H / 2]] });
       // the chain goes through one parent: mark the half of the couple's line from that parent to the middle
-      if (via && b.both) {
+      if (via && b.both && !isPair(b.parents[0], b.parents[1])) {
         const p = pos.get(via)!;
         links.push({ key: `h:${b.uid}:${c}`, kind: 'partner', path: true, points: [[p.x + (p.x < b.sx ? CARD_W / 2 : -CARD_W / 2), p.y], [b.sx, b.sy]] });
       }

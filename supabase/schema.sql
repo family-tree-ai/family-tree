@@ -295,6 +295,7 @@ language sql stable security definer set search_path = public as $$
           'nicknameHe', data ->> 'nicknameHe',
           'marriedName', data ->> 'marriedName',
           'marriedNameHe', data ->> 'marriedNameHe',
+          'nativeLang', data ->> 'nativeLang',
           'sex', coalesce(data ->> 'sex', 'U'),
           'deceased', false)))
         from public.people), '{}'::jsonb),
@@ -336,6 +337,7 @@ language sql stable security definer set search_path = public as $$
             'nicknameHe', data ->> 'nicknameHe',
             'marriedName', data ->> 'marriedName',
             'marriedNameHe', data ->> 'marriedNameHe',
+            'nativeLang', data ->> 'nativeLang',
             'sex', coalesce(data ->> 'sex', 'U'),
             'deceased', false))
         end)

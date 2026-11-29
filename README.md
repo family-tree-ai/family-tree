@@ -9,9 +9,9 @@ npm install        # פעם ראשונה בלבד
 npm run dev        # ואז לפתוח http://localhost:5173
 ```
 
-## ייבוא מ-MyHeritage
+## ייבוא מקובץ GEDCOM
 
-1. ב-MyHeritage: עץ משפחה ← ניהול עצים ← ייצוא ל-GEDCOM
+1. לייצא את העץ לקובץ GEDCOM מתוכנת או מאתר הגנאלוגיה
 2. לשים את קובץ ה-`.ged` בתיקייה הזו
 3. להריץ `npm run import:gedcom`
 

@@ -1,7 +1,8 @@
 import type { DecisionRecord, FamilyData, Finding, LifeEvent, Person, PersonDoc, Union } from '../types';
 import type { FamilyGraph } from './graph';
 import { D_H, D_W, layoutEveryone } from './fullLayout';
-import { displayName, factLabel, formatDate, fullName, isRtl, lifeSpan, nicknameOf, type Lang, type MsgKey } from './i18n';
+import { displayName, factLabel, formatDate, fullName, isRtl, lifeSpan, nativeLangOf, nicknameOf, otherName, type Lang, type MsgKey } from './i18n';
+import { NATIVE_LANGS } from './nativeLangs';
 import { makeZip, type ZipEntry } from './zip';
 
 /**
@@ -226,6 +227,7 @@ function gedcom(data: FamilyData, limited: (p: Person) => boolean): string {
     if (p.firstNameHe || p.lastNameHe) {
       line(1, 'NAME', `${given(p.firstNameHe, p.middleNameHe)} /${p.lastNameHe ?? ''}/`.trim());
       line(2, 'TYPE', 'aka');
+      line(2, '_LANG', NATIVE_LANGS.find((l) => l[0] === nativeLangOf(p))?.[1] ?? nativeLangOf(p));
     }
     if (p.marriedName) {
       line(1, 'NAME', `${p.firstName} /${p.marriedName}/`.trim());
@@ -393,8 +395,7 @@ export async function buildExport(
     let body = opts.index ? `<a href="../../index.html">${isRtl(lang) ? '→' : '←'} ${esc(appTitle)}</a>` : '';
     const photo = !lim && p.photo ? docFile.get(`${p.id}|${p.photo}`) : undefined;
     const shownName = fullName(p, lang);
-    const otherParts = lang === 'he' ? [p.firstName, p.marriedName || p.lastName] : [p.firstNameHe, p.marriedNameHe || p.lastNameHe];
-    const other = otherParts.filter(Boolean).join(' ');
+    const other = otherName(p, lang).text;
     const nick = nicknameOf(p, lang);
     body += `<h1>${esc(shownName)}</h1><div class="sub">${esc([nick ? `"${nick}"` : '', other !== shownName ? other : '', lim ? '' : lifeSpan(p, lang)].filter(Boolean).join(' · '))}</div>`;
     if (lim) {
@@ -441,7 +442,7 @@ export async function buildExport(
       ? {
         id: p.id, firstName: p.firstName, middleName: p.middleName, lastName: p.lastName, firstNameHe: p.firstNameHe, middleNameHe: p.middleNameHe,
         lastNameHe: p.lastNameHe, marriedName: p.marriedName, marriedNameHe: p.marriedNameHe, nickname: p.nickname, nicknameHe: p.nicknameHe,
-        sex: p.sex, deceased: false,
+        nativeLang: p.nativeLang, sex: p.sex, deceased: false,
       }
       : p;
   }

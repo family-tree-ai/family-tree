@@ -49,11 +49,24 @@ const he = {
   addingAs: 'מוסיפים: {rel} של {name}',
   firstName: 'שם פרטי (לועזית)',
   lastName: 'שם משפחה מלידה (לועזית)',
-  firstNameHe: 'שם פרטי (עברית)',
-  lastNameHe: 'שם משפחה מלידה (עברית)',
+  firstNameHe: 'שם פרטי (שם מקורי)',
+  lastNameHe: 'שם משפחה מלידה (שם מקורי)',
   marriedName: 'שם משפחה אחרי נישואים (לועזית)',
-  marriedNameHe: 'שם משפחה אחרי נישואים (עברית)',
-  namesHint: 'מספיק למלא שם באחת השפות',
+  marriedNameHe: 'שם משפחה אחרי נישואים (שם מקורי)',
+  namesHint: 'מספיק למלא אחד מהשמות',
+  latinName: 'שם לועזי',
+  latinNameHint: 'באותיות לטיניות, כמו ברשומות ובדרכון',
+  nativeName: 'שם מקורי',
+  nativeNameHint: 'איך השם נכתב בשפה ובכתב של האדם עצמו',
+  nativeLang: 'שפת השם המקורי',
+  noNativeName: 'אין שם מקורי',
+  noNativeNameHint: 'העץ יציג את השם הלועזי לכל הצופים.',
+  latinChip: 'לועזי',
+  nmFirst: 'שם פרטי',
+  nmLast: 'שם משפחה (מלידה)',
+  nmMiddle: 'שם אמצעי',
+  nmMarried: 'שם משפחה אחרי נישואים',
+  nmNick: 'כינוי',
   sex: 'מין',
   male: 'זכר',
   female: 'נקבה',
@@ -274,7 +287,7 @@ const he = {
   exportResearch: "ממצאי מחקר שאושרו, עם המקורות",
   exportMore: "עוד",
   exportIndex: "דף פתיחה לגלישה בלי אינטרנט (index.html)",
-  exportGedcom: "קובץ GEDCOM (ל-MyHeritage ולתוכנות גנאלוגיה אחרות)",
+  exportGedcom: "קובץ GEDCOM (לתוכנות ולאתרי גנאלוגיה)",
   exportLiving: "כולל פרטים של אנשים חיים",
   exportLivingHint: "כבוי: לאנשים חיים יופיעו רק שם וקשרים",
   exportGo: "הורדת ZIP",
@@ -331,9 +344,9 @@ const he = {
   decidedEarlier: "החלטות קודמות",
   exportShort: "ייצוא",
   middleName: "שם אמצעי (לועזית)",
-  middleNameHe: "שם אמצעי (עברית)",
+  middleNameHe: "שם אמצעי (שם מקורי)",
   nickname: "כינוי (לועזית)",
-  nicknameHe: "כינוי (עברית)",
+  nicknameHe: "כינוי (שם מקורי)",
   suggestionsTab: "הצעות",
   noSuggestionsForPerson: "אין הצעות לאדם הזה.",
   researchFindingsTitle: "ממצאי מחקר",
@@ -344,7 +357,7 @@ const he = {
   sc_kind_grave: "מצבה או רישום קבורה",
   sc_kind_publication: "פרסום (ספר, עיתון, אתר הנצחה)",
   sc_kind_family: "מסמך משפחתי או עדות",
-  sc_kind_tree: "עץ משפחה שמישהו בנה (Geni, Geneanet, MyHeritage)",
+  sc_kind_tree: "עץ משפחה שמישהו בנה (Geni, Geneanet)",
   sc_kind_inference: "הסקה: לא כתוב באף מקור",
   sc_name: "השם במקור תואם",
   sc_dates: "התאריכים במקור תואמים",
@@ -388,6 +401,20 @@ const he = {
   docRenamed: "שינוי כותרת של מסמך: {name}",
   connectionTitle: "הקשר אליך",
   youSelf: "את/ה",
+  trFrom: "תורגם אוטומטית מ{lang}",
+  trOriginalIn: "מקור, ב{lang}",
+  trShowOriginal: "הצג מקור",
+  trShowTranslation: "הצג תרגום",
+  trOffer: "חלק מהתוכן כתוב בשפה אחרת.",
+  trOfferBtn: "תרגום ל{lang}",
+  trDownloading: "מוריד את כלי התרגום (רק בפעם הראשונה)...",
+  trSome: "חלק מהתוכן תורגם אוטומטית.",
+  trAllOriginal: "הצג הכול במקור",
+  trShowingOriginal: "מוצג במקור.",
+  trShowTranslated: "הצג מתורגם",
+  trTranslation: "תרגום:",
+  autoTranslate: "תרגום אוטומטי של תוכן",
+  autoTranslateHint: "סיפורי חיים, פרטים ומסמכים שנכתבו בשפה אחרת יוצגו בשפה שלך. התרגום נעשה במחשב שלך, שום טקסט לא נשלח החוצה.",
   dimOthers: "עמעום שאר העץ",
   dimOthersHint: "מחליש את מי שלא בשרשרת שבינך לבין האדם שנבחר, כדי שהקשר יבלוט",
   addedFromTree: "נוסף מהעץ של {name}",
@@ -434,11 +461,24 @@ const en: Record<MsgKey, string> = {
   addingAs: 'Adding: {rel} of {name}',
   firstName: 'First name (Latin)',
   lastName: 'Birth surname (Latin)',
-  firstNameHe: 'First name (Hebrew)',
-  lastNameHe: 'Birth surname (Hebrew)',
+  firstNameHe: 'First name (native)',
+  lastNameHe: 'Birth surname (native)',
   marriedName: 'Married surname (Latin)',
-  marriedNameHe: 'Married surname (Hebrew)',
-  namesHint: 'A name in one script is enough',
+  marriedNameHe: 'Married surname (native)',
+  namesHint: 'One of the names is enough',
+  latinName: 'Latin name',
+  latinNameHint: 'In Latin letters, as in records and passports',
+  nativeName: 'Native name',
+  nativeNameHint: 'How the name is written in the person’s own language and script',
+  nativeLang: 'Language of the native name',
+  noNativeName: 'No native name',
+  noNativeNameHint: 'The tree will show the Latin name to everyone.',
+  latinChip: 'Latin',
+  nmFirst: 'First name',
+  nmLast: 'Surname (at birth)',
+  nmMiddle: 'Middle name',
+  nmMarried: 'Married surname',
+  nmNick: 'Nickname',
   sex: 'Sex',
   male: 'Male',
   female: 'Female',
@@ -659,7 +699,7 @@ const en: Record<MsgKey, string> = {
   exportResearch: "Approved research findings, with sources",
   exportMore: "More",
   exportIndex: "A start page to browse offline (index.html)",
-  exportGedcom: "GEDCOM file (for MyHeritage and other genealogy software)",
+  exportGedcom: "GEDCOM file (for genealogy software and sites)",
   exportLiving: "Include details of living people",
   exportLivingHint: "Off: living people get only their name and family links",
   exportGo: "Download ZIP",
@@ -716,9 +756,9 @@ const en: Record<MsgKey, string> = {
   decidedEarlier: "Earlier decisions",
   exportShort: "Export",
   middleName: "Middle name (Latin)",
-  middleNameHe: "Middle name (Hebrew)",
+  middleNameHe: "Middle name (native)",
   nickname: "Nickname (Latin)",
-  nicknameHe: "Nickname (Hebrew)",
+  nicknameHe: "Nickname (native)",
   suggestionsTab: "Suggestions",
   noSuggestionsForPerson: "No suggestions for this person.",
   researchFindingsTitle: "Research findings",
@@ -729,7 +769,7 @@ const en: Record<MsgKey, string> = {
   sc_kind_grave: "Headstone or burial register",
   sc_kind_publication: "Publication (book, newspaper, memorial site)",
   sc_kind_family: "Family document or testimony",
-  sc_kind_tree: "A family tree someone compiled (Geni, Geneanet, MyHeritage)",
+  sc_kind_tree: "A family tree someone compiled (Geni, Geneanet)",
   sc_kind_inference: "Inference: not written in any source",
   sc_name: "The name in the source matches",
   sc_dates: "The dates in the source match",
@@ -773,6 +813,20 @@ const en: Record<MsgKey, string> = {
   docRenamed: "Document renamed: {name}",
   connectionTitle: "How you are related",
   youSelf: "you",
+  trFrom: "Translated automatically from {lang}",
+  trOriginalIn: "Original, in {lang}",
+  trShowOriginal: "Show original",
+  trShowTranslation: "Show translation",
+  trOffer: "Some of this is written in another language.",
+  trOfferBtn: "Translate to {lang}",
+  trDownloading: "Downloading the translator (first time only)...",
+  trSome: "Some content was translated automatically.",
+  trAllOriginal: "Show all original",
+  trShowingOriginal: "Showing the original.",
+  trShowTranslated: "Show translated",
+  trTranslation: "Translation:",
+  autoTranslate: "Translate content automatically",
+  autoTranslateHint: "Life stories, details and documents written in another language are shown in yours. Translation happens on your computer; no text is sent anywhere.",
   dimOthers: "Fade the rest",
   dimOthersHint: "Fades everyone not on the chain between you and the person picked, so the connection stands out",
   addedFromTree: "Added from {name}'s tree",
@@ -818,11 +872,24 @@ const fr: Record<MsgKey, string> = {
   addingAs: 'Ajout : {rel} de {name}',
   firstName: 'Prénom (latin)',
   lastName: 'Nom de naissance (latin)',
-  firstNameHe: 'Prénom (hébreu)',
-  lastNameHe: 'Nom de naissance (hébreu)',
+  firstNameHe: 'Prénom (nom d’origine)',
+  lastNameHe: 'Nom de naissance (nom d’origine)',
   marriedName: "Nom d'épouse/époux (latin)",
-  marriedNameHe: "Nom d'épouse/époux (hébreu)",
-  namesHint: 'Un nom dans une seule écriture suffit',
+  marriedNameHe: "Nom d'épouse/époux (nom d’origine)",
+  namesHint: 'Un des deux noms suffit',
+  latinName: 'Nom en lettres latines',
+  latinNameHint: 'En lettres latines, comme dans les actes et les passeports',
+  nativeName: 'Nom d’origine',
+  nativeNameHint: 'Le nom tel qu’il s’écrit dans la langue et l’écriture de la personne',
+  nativeLang: 'Langue du nom d’origine',
+  noNativeName: 'Pas de nom d’origine',
+  noNativeNameHint: 'L’arbre affichera le nom en lettres latines à tous.',
+  latinChip: 'latin',
+  nmFirst: 'Prénom',
+  nmLast: 'Nom (de naissance)',
+  nmMiddle: 'Deuxième prénom',
+  nmMarried: 'Nom d’épouse/époux',
+  nmNick: 'Surnom',
   sex: 'Sexe',
   male: 'Homme',
   female: 'Femme',
@@ -1043,7 +1110,7 @@ const fr: Record<MsgKey, string> = {
   exportResearch: "Résultats de recherche approuvés, avec leurs sources",
   exportMore: "Plus",
   exportIndex: "Une page d’accueil pour naviguer hors ligne (index.html)",
-  exportGedcom: "Fichier GEDCOM (pour MyHeritage et d’autres logiciels)",
+  exportGedcom: "Fichier GEDCOM (pour les logiciels et sites de généalogie)",
   exportLiving: "Inclure les détails des personnes vivantes",
   exportLivingHint: "Désactivé : seuls le nom et les liens familiaux des personnes vivantes",
   exportGo: "Télécharger le ZIP",
@@ -1100,9 +1167,9 @@ const fr: Record<MsgKey, string> = {
   decidedEarlier: "Décisions précédentes",
   exportShort: "Exporter",
   middleName: "Deuxième prénom (latin)",
-  middleNameHe: "Deuxième prénom (hébreu)",
+  middleNameHe: "Deuxième prénom (nom d’origine)",
   nickname: "Surnom (latin)",
-  nicknameHe: "Surnom (hébreu)",
+  nicknameHe: "Surnom (nom d’origine)",
   suggestionsTab: "Propositions",
   noSuggestionsForPerson: "Aucune proposition pour cette personne.",
   researchFindingsTitle: "Résultats de recherche",
@@ -1113,7 +1180,7 @@ const fr: Record<MsgKey, string> = {
   sc_kind_grave: "Tombe ou registre d’inhumation",
   sc_kind_publication: "Publication (livre, journal, site mémoriel)",
   sc_kind_family: "Document familial ou témoignage",
-  sc_kind_tree: "Arbre établi par quelqu’un (Geni, Geneanet, MyHeritage)",
+  sc_kind_tree: "Arbre établi par quelqu’un (Geni, Geneanet)",
   sc_kind_inference: "Déduction : écrit dans aucune source",
   sc_name: "Le nom dans la source correspond",
   sc_dates: "Les dates dans la source correspondent",
@@ -1157,6 +1224,20 @@ const fr: Record<MsgKey, string> = {
   docRenamed: "Document renommé : {name}",
   connectionTitle: "Votre lien",
   youSelf: "vous",
+  trFrom: "Traduit automatiquement (original en {lang})",
+  trOriginalIn: "Original, en {lang}",
+  trShowOriginal: "Voir l’original",
+  trShowTranslation: "Voir la traduction",
+  trOffer: "Une partie du contenu est écrite dans une autre langue.",
+  trOfferBtn: "Traduire en {lang}",
+  trDownloading: "Téléchargement du traducteur (la première fois seulement)...",
+  trSome: "Une partie du contenu a été traduite automatiquement.",
+  trAllOriginal: "Tout voir en original",
+  trShowingOriginal: "Affiché en original.",
+  trShowTranslated: "Voir traduit",
+  trTranslation: "Traduction :",
+  autoTranslate: "Traduire le contenu automatiquement",
+  autoTranslateHint: "Les récits de vie, détails et documents écrits dans une autre langue s’affichent dans la vôtre. La traduction se fait sur votre ordinateur ; aucun texte n’est envoyé.",
   dimOthers: "Estomper le reste",
   dimOthersHint: "Estompe ceux qui ne sont pas sur la chaîne entre vous et la personne choisie, pour faire ressortir le lien",
   addedFromTree: "Ajouté depuis l’arbre de {name}",
@@ -1177,8 +1258,18 @@ export function factLabel(lang: Lang, label: string): string {
 
 /* ---------------- Names ---------------- */
 
+/** The native name's language ("*He" fields; Hebrew unless set). */
+export const nativeLangOf = (p: Person) => p.nativeLang || 'he';
+
+/**
+ * Which name the viewer sees: the native name when it is in the viewer's language (or there is no Latin
+ * name), otherwise the Latin one. Each part falls back to the other name when it is missing.
+ */
+export const prefersNative = (p: Person, lang: Lang) => nativeLangOf(p) === lang || !(p.firstName || p.lastName);
+
 export function nameParts(p: Person, lang: Lang) {
-  const pick = (latin?: string, heb?: string) => (lang === 'he' ? heb || latin : latin || heb) || '';
+  const nat = prefersNative(p, lang);
+  const pick = (latin?: string, native?: string) => (nat ? native || latin : latin || native) || '';
   const first = pick(p.firstName, p.firstNameHe);
   const birthLast = pick(p.lastName, p.lastNameHe);
   const marriedLast = pick(p.marriedName, p.marriedNameHe);
@@ -1192,19 +1283,26 @@ export function displayName(p: Person, lang: Lang): string {
 
 /** The middle name in the script that matches the shown first name. */
 export function middleOf(p: Person, lang: Lang): string {
-  const hebFirst = lang === 'he' ? Boolean(p.firstNameHe) : !p.firstName && Boolean(p.firstNameHe);
+  const hebFirst = prefersNative(p, lang) ? Boolean(p.firstNameHe) : !p.firstName && Boolean(p.firstNameHe);
   return (hebFirst ? p.middleNameHe || (p.firstNameHe ? '' : p.middleName) : p.middleName) || '';
 }
 
 /** The nickname in the language shown (falling back to the other script). */
 export function nicknameOf(p: Person, lang: Lang): string {
-  return (lang === 'he' ? p.nicknameHe || p.nickname : p.nickname || p.nicknameHe) || '';
+  return (prefersNative(p, lang) ? p.nicknameHe || p.nickname : p.nickname || p.nicknameHe) || '';
 }
 
 /** First, middle and last name (cards keep the short displayName). */
 export function fullName(p: Person, lang: Lang): string {
   const { first, last } = nameParts(p, lang);
   return [first, middleOf(p, lang), last].filter(Boolean).join(' ') || '?';
+}
+
+/** The other name, shown under the one in use: { text, native } (native = it is the native name). */
+export function otherName(p: Person, lang: Lang): { text: string; native: boolean } {
+  const native = !prefersNative(p, lang);
+  const text = (native ? [p.firstNameHe, p.marriedNameHe || p.lastNameHe] : [p.firstName, p.marriedName || p.lastName]).filter(Boolean).join(' ');
+  return { text, native };
 }
 
 /** Every spelling of the name, for search. */
