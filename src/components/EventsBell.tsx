@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FamilyData, Person } from '../types';
 import type { Relation } from '../lib/relation';
-import { DEFAULT_EVENT_PREFS, isClose, upcomingEvents, type EventPrefs, type FamilyEvent } from '../lib/events';
+import { DEFAULT_EVENT_PREFS, generationOf, isClose, upcomingEvents, type EventPrefs, type FamilyEvent } from '../lib/events';
 import { displayName, hebrewDayMonth, isRtl, relationLabel, type MsgKey } from '../lib/i18n';
 import { useLang } from '../lib/LangContext';
 import { recall, remember } from '../lib/urlState';
@@ -33,6 +33,7 @@ export function useFamilyEvents(data: FamilyData, relations: Relations | undefin
   const day = todayKey();
   const events = useMemo(() => upcomingEvents(data, prefs, {
     include: prefs.who === 'close' && relations ? (p: Person) => isClose(relations.get(p.id)) : undefined,
+    generation: relations ? (p: Person) => generationOf(relations.get(p.id)) : undefined,
   }), [data, prefs, relations, day]); // eslint-disable-line react-hooks/exhaustive-deps
   return { events, prefs, setPrefs };
 }

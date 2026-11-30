@@ -4,7 +4,8 @@ import type { Relation } from './relation';
 /**
  * Upcoming family events for the bell: birthdays of living people, memorial days (by the Hebrew
  * calendar by default, as is customary), wedding anniversaries of couples who are both alive and not
- * divorced, and birthdays of people who died, only in round years. Only full dates (day and month)
+ * divorced, and birthdays of people who died: every year from the great-grandparents' generation down
+ * (all generations below included), older ones only in round years. Only full dates (day and month)
  * count. Everything is worked out in the browser from the tree; nothing is stored.
  */
 
@@ -29,7 +30,7 @@ export interface EventPrefs {
   birth: boolean;
   memorial: boolean;
   wedding: boolean;
-  /** birthdays of people who died, in round years */
+  /** birthdays of people who died (every year down from DEAD_EVERY_YEAR_UP, round years above it) */
   deadRound: boolean;
   memCal: 'hebrew' | 'greg';
   range: 7 | 30 | 90;
@@ -37,6 +38,9 @@ export interface EventPrefs {
 }
 
 export const DEFAULT_EVENT_PREFS: EventPrefs = { birth: true, memorial: true, wedding: true, deadRound: true, memCal: 'hebrew', range: 30, who: 'all' };
+
+/** generations above the viewer whose late members still get a birthday every year (3 = great-grandparents) */
+export const DEAD_EVERY_YEAR_UP = 3;
 
 const DAY = 86400000;
 /** midnight UTC of the local calendar day, so day differences are whole numbers */
@@ -102,7 +106,20 @@ export function isClose(rel: Relation | undefined): boolean {
   return true;
 }
 
-export function upcomingEvents(data: FamilyData, prefs: EventPrefs, opts: { now?: Date; include?: (p: Person) => boolean } = {}): FamilyEvent[] {
+/** How many generations above the viewer (negative = below); undefined when not related. */
+export function generationOf(rel: Relation | undefined): number | undefined {
+  if (!rel) return undefined;
+  const k = rel.kind;
+  switch (k.k) {
+    case 'blood': return k.a - k.b;
+    case 'ofPartner': case 'partnerOf': return k.inner.a - k.inner.b;
+    case 'parentInLaw': case 'stepParent': case 'auntUncleByMarriage': return 1;
+    case 'childInLaw': case 'stepChild': return -1;
+    default: return 0;
+  }
+}
+
+export function upcomingEvents(data: FamilyData, prefs: EventPrefs, opts: { now?: Date; include?: (p: Person) => boolean; generation?: (p: Person) => number | undefined } = {}): FamilyEvent[] {
   const today = dayOf(opts.now ?? new Date());
   const last = today + prefs.range * DAY;
   const out: FamilyEvent[] = [];
@@ -120,7 +137,10 @@ export function upcomingEvents(data: FamilyData, prefs: EventPrefs, opts: { now?
       const next = nextGregorian(born[1], born[2], today);
       const n = next.getUTCFullYear() - born[0];
       if (!p.deceased && prefs.birth) add('birth', [p.id], next, n, false, n % 10 === 0);
-      else if (p.deceased && prefs.deadRound && n % 10 === 0) add('birth', [p.id], next, n, true, true);
+      else if (p.deceased && prefs.deadRound) {
+        const g = opts.generation?.(p);
+        if ((g !== undefined && g <= DEAD_EVERY_YEAR_UP) || n % 10 === 0) add('birth', [p.id], next, n, true, n % 10 === 0);
+      }
     }
     const died = fullDate(p.death);
     if (p.deceased && died && prefs.memorial) {
