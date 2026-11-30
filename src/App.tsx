@@ -30,6 +30,7 @@ import { DocumentsGallery } from './components/Documents';
 import { ExportDialog } from './components/ExportDialog';
 import { RTREE_KEYS, ResearchTree } from './components/ResearchTree';
 import { ALL_GENS, AccountMenu, FilterChips, NavBar, type NavItem } from './components/MobileChrome';
+import { EventsBell, TodayStrip, useFamilyEvents } from './components/EventsBell';
 import { flag, gens, hashParams, onHistoryMove, oneOf, pick, pushHash, recall, remember, setHash, showGens } from './lib/urlState';
 import { PersonReview, personSuggestions } from './components/PersonReview';
 import { MAP_KEYS } from './components/MapView';
@@ -60,6 +61,8 @@ type FormState =
  * `cloud` is set in cloud mode (signed in with Google, data in Supabase).
  * Without it the app runs as the old browser-only prototype.
  */
+const NO_DATA: FamilyData = { people: {}, unions: {} };
+
 export default function App({ cloud }: { cloud?: CloudSession }) {
   const role: Role | undefined = cloud?.profile.role;
   const [devAdmin, setDevAdmin] = useState(prefs.get('admin') !== 'false');
@@ -249,6 +252,8 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
 
   const graph = useMemo(() => (data ? new FamilyGraph(data) : null), [data]);
   const relations = useMemo(() => (graph && viewerId ? new RelationFinder(graph, viewerId) : undefined), [graph, viewerId]);
+  // upcoming birthdays, memorial days and anniversaries (the bell and the "today" strip share these)
+  const familyEvents = useFamilyEvents(data ?? NO_DATA, relations);
 
   /**
    * Every change goes through here. Admins (and the local prototype) change the tree directly;
@@ -666,6 +671,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
     ...(viewerId && graph.get(viewerId) ? [{ key: 'me', label: t('me'), icon: 'person', onClick: () => openPerson(viewerId) }] : []),
     ...(canExport ? [{ key: 'export', label: t('exportShort'), icon: 'download', active: exporting, onClick: () => setExporting(true) }] : []),
   ];
+  const eventsBell = !namesOnly && <EventsBell data={data} relations={relations} ev={familyEvents} mobile={mobile} onOpen={openPerson} />;
   const accountMenu = (
     <AccountMenu
       avatarUrl={cloud?.profile.avatar_url}
@@ -750,9 +756,10 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
           <div className="searchbar">
             <Icon name="search" className="searchbar-icon" />
             <SearchBox graph={graph} onPick={openPerson} />
+            {mobile && eventsBell}
             {mobile && accountMenu}
           </div>
-          {!mobile && <div className="top-actions">{accountMenu}</div>}
+          {!mobile && <div className="top-actions">{eventsBell}{accountMenu}</div>}
         </header>
 
         {isGuest && (
@@ -770,6 +777,8 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
             )}
           </div>
         )}
+
+        {!namesOnly && view === 'tree' && <TodayStrip data={data} relations={relations} ev={familyEvents} onOpen={openPerson} />}
 
         <div className="app-body">
           {!namesOnly && !mobile && <NavBar variant="rail" items={navItems} />}

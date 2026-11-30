@@ -36,6 +36,9 @@ const NAMES: Record<string, string> = {
   camera: 'photo_camera',
   badge: 'badge',
   fit: 'fit_screen',
+  bell: 'notifications',
+  settings: 'settings',
+  heart: 'favorite',
 };
 
 export function Icon({ name, size = 24, className, filled }: { name: string; size?: number; className?: string; filled?: boolean }) {
