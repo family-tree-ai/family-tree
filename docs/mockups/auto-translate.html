@@ -1,0 +1,214 @@
+<title>תרגום תוכן אוטומטי</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: the family's own app, shown working
+   IDEA the real person panel and review card, the same text switching between its original language and the viewer's
+   PICTURE the live person panel itself, large, translating as the controls change
+   COLOUR the app's white surfaces, green for selection, a quiet blue-violet marker for machine translation
+   TYPE Noto Sans Hebrew + Noto Sans, as in the app
+   LAYOUT laptop: demo controls across, panel wide with review + settings beside it; phone: controls, panel, cards stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11140e);--back:light-dark(#f1f4ed,#0c0f09);--ink:light-dark(#191d16,#e1e4d9);--ink2:light-dark(#4b5046,#c3c8bb);--line:light-dark(#c9cec1,#43483e);--card:light-dark(#f7f8f3,#1d211a);--green:light-dark(#3d6a2e,#a2d58c);--greenSoft:light-dark(#d7e8cc,#3b4b34);--tr:light-dark(#4f5bb0,#aab4ff);--trSoft:light-dark(#eceefb,#262a45);--male:light-dark(#5f86b5,#7fa6d6);--female:light-dark(#b8607f,#d98aa6);--gold:light-dark(#b07d10,#e9c16c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--back);color:var(--ink);font:16px/1.55 'Noto Sans Hebrew','Noto Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+.lede{margin:0 0 18px;color:var(--ink2);max-width:72ch}
+.demo{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:16px}
+.demo b{font-size:14px;color:var(--ink2);font-weight:600}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font:inherit;font-size:14px;font-weight:500;height:34px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--greenSoft);border-color:transparent}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+.side{display:grid;gap:16px}
+.app{background:var(--bg);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.hero{display:flex;gap:14px;align-items:center;padding:20px 20px 8px}
+.big{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:22px;background:var(--male)}
+.hero h2{margin:0;font-size:24px;line-height:1.15}
+.tag{display:inline-block;background:var(--greenSoft);border-radius:8px;padding:1px 10px;font-size:13px;margin-top:4px}
+.meta{font-size:14px;color:var(--ink2);margin-top:2px}
+.offer{margin:8px 20px 4px;padding:10px 14px;border-radius:12px;background:var(--trSoft);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px}
+.offer .btn{background:var(--tr);color:#fff;border-color:transparent;height:32px}
+.bar{flex-basis:100%;height:6px;border-radius:3px;background:color-mix(in srgb,var(--tr) 20%,transparent);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--tr);transition:width .2s linear}
+.all{margin:6px 20px 0;font-size:13px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lnk{font:inherit;font-size:13px;border:0;background:none;color:var(--tr);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:2px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:10px 0 0;padding:0 12px}
+.tabs span{padding:10px 12px;font-size:14px;font-weight:600;color:var(--ink2)}
+.tabs span.on{color:var(--green);box-shadow:inset 0 -3px 0 var(--green)}
+.sec{padding:14px 20px 4px}
+.sec h3{margin:0 0 8px;font-size:15px;font-weight:600;color:var(--ink2)}
+.box{background:var(--card);border-radius:14px;padding:12px 14px}
+.bio{margin:0;font-size:16px;line-height:1.65}
+.mark{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:8px;font-size:13px;color:var(--tr)}
+.mark svg,.ic svg{width:16px;height:16px;flex:none}
+.facts{display:grid;gap:2px}
+.fact{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);font-size:15px}
+.fact:last-child{border-bottom:0}
+.fact dt{color:var(--ink2)}
+.fact dd{margin:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ic{display:inline-flex;color:var(--tr)}
+.keep{font-size:12px;color:var(--ink2);border:1px dashed var(--line);border-radius:6px;padding:0 6px}
+.docs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:18px}
+.doc{background:var(--card);border-radius:12px;overflow:hidden;font-size:14px}
+.thumb{height:64px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--line) 50%,transparent) 0 6px,transparent 6px 12px)}
+.doc div{padding:8px 10px;display:flex;gap:6px;align-items:flex-start}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:16px}
+.card h3{margin:0 0 4px;font-size:16px}
+.small{font-size:13px;color:var(--ink2);margin:0}
+.score{display:inline-block;font-size:13px;font-weight:600;background:var(--greenSoft);border-radius:8px;padding:1px 8px}
+.quote{margin:10px 0 0;padding:10px 12px;border-inline-start:3px solid var(--gold);background:var(--card);border-radius:8px;font-size:15px}
+.quote .q{direction:ltr;text-align:left;font-family:'Noto Sans',sans-serif}
+.qtr{margin-top:6px;font-size:14px;color:var(--ink2)}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0}
+.row+.row{border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+select{font:inherit;font-size:15px;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);padding:0 8px}
+.sw{position:relative;flex:none;width:46px;height:28px;border-radius:14px;border:0;background:var(--line);cursor:pointer}
+.sw::after{content:"";position:absolute;top:4px;inset-inline-start:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
+.sw[aria-checked=true]{background:var(--green)}
+.sw[aria-checked=true]::after{inset-inline-start:22px}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.notes div{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:15px}
+.notes b{display:block;margin-bottom:4px}
+.foot{font-size:13px;color:var(--ink2);margin:14px 0 0}
+[dir=ltr] .app,[dir=ltr].app{font-family:'Noto Sans','Noto Sans Hebrew',sans-serif}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.notes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.docs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fact{grid-template-columns:7em minmax(0,1fr)}.hero{padding:16px 16px 6px}.sec{padding:12px 16px 4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="band">
+  <h1>תרגום תוכן אוטומטי</h1>
+  <p class="lede">טקסט שנכתב בשפה אחרת מוצג בשפה שבחרת בהגדרות, עם סימון קטן ואפשרות לראות את המקור. שמות ומקומות נשארים כמו שנכתבו. אפשר לשנות כאן את שפת הצופה ואת סוג הדפדפן ולראות מה קורה.</p>
+
+  <div class="demo" dir="rtl">
+    <b>שפת הצופה</b>
+    <span class="seg" id="langSeg"><button data-v="he">עברית</button><button data-v="en">English</button></span>
+    <b>דפדפן</b>
+    <span class="seg" id="brSeg"><button data-v="ready">Chrome, כבר תרגם בעבר</button><button data-v="first">Chrome, פעם ראשונה</button><button data-v="none">אייפון / Firefox</button></span>
+  </div>
+
+  <div class="grid">
+    <section class="app" id="panel"></section>
+    <div class="side">
+      <section class="card" id="finding"></section>
+      <section class="card" id="settings"></section>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div><b>מה מתורגם</b>סיפור חיים, ערכים ב"פרטים נוספים", שמות מסמכים, הערות בהצעות לאישור. כל שדה מזוהה לפי השפה שבה נכתב, כך שבאותה חלונית יכולים להיות שדות מצרפתית, מאנגלית ומעברית.</div>
+    <div><b>מה לא</b>שמות אנשים, מקומות ותאריכים. ציטוט מהמקור בהצעה נשאר כמו שהוא כי הוא הראיה, והתרגום מופיע מתחתיו.</div>
+    <div><b>בטוח לנתונים</b>התרגום נעשה בתוך הדפדפן, שום טקסט לא נשלח החוצה. בעריכה תמיד מופיע המקור, ותרגום אף פעם לא נשמר. דפדפן שלא תומך פשוט מציג את המקור.</div>
+  </div>
+  <p class="foot">כל התוכן בהדמיה הוא דוגמה. התרגומים כאן כתובים מראש, באתר הם ייעשו בדפדפן.</p>
+</div>
+
+<script>
+{
+const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.9 15.1 10.4 12.6l.03-.03A17.5 17.5 0 0 0 14.1 6H17V4h-7V2H8v2H1v2h11.2a15.8 15.8 0 0 1-3.2 5.3A15.6 15.6 0 0 1 6.7 8H4.7a17.6 17.6 0 0 0 2.98 4.56L2.6 17.6 4 19l5-5 3.1 3.1.8-2ZM18.5 10h-2L12 22h2l1.1-3h4.8l1.1 3h2l-4.5-12Zm-2.6 7 1.6-4.3 1.6 4.3h-3.2Z"/></svg>';
+const UI = {
+  he: {dir:'rtl', aunt:'סבא רבא', born:'נ׳ 1921, Oran, Algérie · נפ׳ 1998, Marseille', offer:'חלק מהתוכן כתוב בשפה אחרת.', offerBtn:'תרגום לעברית', loading:'מוריד את כלי התרגום (רק בפעם הראשונה)...', allTr:'חלק מהתוכן תורגם אוטומטית.', allShowOrig:'הצג הכול במקור', allOrig:'מוצג במקור.', allShowTr:'הצג מתורגם',
+    tabs:['פרטים','משפחה','מסמכים','הצעות'], bio:'סיפור חיים', facts:'פרטים נוספים', docs:'מסמכים', from:'תורגם אוטומטית מ{l}', showOrig:'הצג מקור', showTr:'הצג תרגום', origIn:'מקור, ב{l}', place:'מקום', keep:'לא מתורגם',
+    fName:{occ:'מקצוע',lang:'שפות',rel:'דת'}, find:'הצעה לאישור', findSub:'הוסף אב: Joseph Dubois', quoteTr:'תרגום: ', set:'הגדרות שפה', setLang:'שפת האתר', setAuto:'תרגום אוטומטי של תוכן', setHint:'עובד ב-Chrome במחשב. התרגום נעשה במחשב שלך, שום טקסט לא נשלח החוצה.', setNone:'הדפדפן הזה לא תומך בתרגום, התוכן מוצג במקור.',
+    L:{fr:'צרפתית',en:'אנגלית',he:'עברית'}},
+  en: {dir:'ltr', aunt:'Great-grandfather', born:'b. 1921, Oran, Algérie · d. 1998, Marseille', offer:'Some of this is written in another language.', offerBtn:'Translate to English', loading:'Downloading the translator (first time only)...', allTr:'Some content was translated automatically.', allShowOrig:'Show all original', allOrig:'Showing the original.', allShowTr:'Show translated',
+    tabs:['Details','Family','Documents','Suggestions'], bio:'Life story', facts:'More details', docs:'Documents', from:'Translated automatically from {l}', showOrig:'Show original', showTr:'Show translation', origIn:'Original, in {l}', place:'Place', keep:'not translated',
+    fName:{occ:'Occupation',lang:'Languages',rel:'Religion'}, find:'Suggestion to review', findSub:'Add father: Joseph Dubois', quoteTr:'Translation: ', set:'Language settings', setLang:'Site language', setAuto:'Translate content automatically', setHint:'Works in Chrome on a computer. Translation happens on your computer; no text is sent anywhere.', setNone:'This browser can’t translate, so content is shown in the original.',
+    L:{fr:'French',en:'English',he:'Hebrew'}},
+};
+const C = {
+  bio:{o:'fr', fr:"Marcel est né à Oran dans une famille de commerçants. Après la guerre, il ouvre un atelier de couture rue d'Arzew, où travaillent aussi ses deux frères. En 1962, la famille quitte l'Algérie et s'installe à Marseille.",
+    he:"מרסל נולד באוראן למשפחת סוחרים. אחרי המלחמה פתח סדנת תפירה ברחוב ד'ארזב, שבה עבדו גם שני אחיו. ב-1962 עזבה המשפחה את אלג'יריה והתיישבה במרסיי.",
+    en:"Marcel was born in Oran into a family of merchants. After the war he opened a tailoring workshop on rue d'Arzew, where his two brothers also worked. In 1962 the family left Algeria and settled in Marseille."},
+  occ:{o:'fr', fr:'Tailleur', he:'חייט', en:'Tailor'},
+  lang:{o:'fr', fr:'Français, arabe, judéo-espagnol', he:'צרפתית, ערבית, לדינו', en:'French, Arabic, Judeo-Spanish'},
+  rel:{o:'he', he:'יהודי', en:'Jewish', fr:'Juif'},
+  d1:{o:'fr', fr:'Acte de naissance', he:'תעודת לידה', en:'Birth certificate'},
+  d2:{o:'en', en:'Wedding photo, 1948', he:'תמונת חתונה, 1948', fr:'Photo de mariage, 1948'},
+  d3:{o:'he', he:'מודעת אבל', en:'Death notice', fr:'Avis de décès'},
+  note:{o:'fr', fr:"D'après l'acte de mariage de Marcel, son père s'appelait Joseph Dubois, négociant à Oran.", he:'לפי תעודת הנישואין של מרסל, שם אביו היה Joseph Dubois, סוחר באוראן.', en:"According to Marcel's marriage record, his father was Joseph Dubois, a merchant in Oran."},
+  quote:{o:'fr', fr:'« fils de Joseph Dubois, négociant, et de Rachel Attal »', he:'"בן ליוסף דובואה, סוחר, ולרחל אטל"', en:'"son of Joseph Dubois, merchant, and of Rachel Attal"'},
+};
+const S = {lang:'he', br:'ready', downloaded:false, auto:true, allOrig:false, orig:new Set(), pct:0};
+const can = () => S.auto && S.br !== 'none' && (S.br === 'ready' || S.downloaded);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dirOf = (l) => l === 'he' ? 'rtl' : 'ltr';
+/** what to show for one field: the viewer's language if it was written in another and translation is on */
+const show = (k) => {
+  const c = C[k];
+  const tr = can() && c.o !== S.lang && !S.allOrig && !S.orig.has(k);
+  const lang = tr ? S.lang : c.o;
+  return {text:c[lang], lang, tr, foreign:c.o !== S.lang, canTr:can() && c.o !== S.lang};
+};
+const txt = (k) => { const v = show(k); return `<span dir="${dirOf(v.lang)}" lang="${v.lang}">${esc(v.text)}</span>`; };
+const anyForeign = () => Object.values(C).some((c) => c.o !== S.lang);
+
+function render() {
+  const u = UI[S.lang];
+  const fmt = (s, l) => s.replace('{l}', u.L[l]);
+  const tinyIcon = (k) => { const v = show(k); return v.tr ? `<span class="ic" title="${esc(fmt(u.from, C[k].o))}">${ICON}</span>` : ''; };
+  const bio = show('bio');
+  const bioMark = bio.tr ? `<div class="mark">${ICON}<span>${fmt(u.from, C.bio.o)}</span>·<button class="lnk" data-orig="bio">${u.showOrig}</button></div>`
+    : bio.canTr && !S.allOrig ? `<div class="mark">${ICON}<span>${fmt(u.origIn, C.bio.o)}</span>·<button class="lnk" data-orig="bio">${u.showTr}</button></div>` : '';
+  let top = '';
+  if (S.auto && S.br === 'first' && !S.downloaded && anyForeign()) {
+    top = `<div class="offer">${ICON.replace('<svg', '<svg style="width:18px;height:18px;color:var(--tr)"')}<span>${S.pct ? u.loading : u.offer}</span>${S.pct ? '' : `<button class="btn" id="dl">${u.offerBtn}</button>`}${S.pct ? `<div class="bar"><i style="width:${S.pct}%"></i></div>` : ''}</div>`;
+  } else if (can() && anyForeign()) {
+    top = `<div class="all">${ICON.replace('<svg', '<svg style="width:16px;height:16px;color:var(--tr)"')}<span>${S.allOrig ? u.allOrig : u.allTr}</span><button class="lnk" id="allBtn">${S.allOrig ? u.allShowTr : u.allShowOrig}</button></div>`;
+  }
+  const panel = document.getElementById('panel');
+  panel.dir = u.dir;
+  panel.innerHTML = `
+    <div class="hero"><div class="big">MD</div><div><h2 dir="ltr" style="text-align:start">Marcel Dubois</h2><span class="tag">${u.aunt}</span><div class="meta">${u.born}</div></div></div>
+    ${top}
+    <div class="tabs">${u.tabs.map((t, i) => `<span class="${i === 0 ? 'on' : ''}">${t}</span>`).join('')}</div>
+    <div class="sec"><h3>${u.bio}</h3><div class="box"><p class="bio">${txt('bio')}</p>${bioMark}</div></div>
+    <div class="sec"><h3>${u.facts}</h3><dl class="box facts">
+      ${['occ', 'lang', 'rel'].map((k) => `<div class="fact"><dt>${u.fName[k]}</dt><dd>${txt(k)}${tinyIcon(k)}</dd></div>`).join('')}
+      <div class="fact"><dt>${u.place}</dt><dd><span dir="ltr">Oran, Algérie</span><span class="keep">${u.keep}</span></dd></div>
+    </dl></div>
+    <div class="sec"><h3>${u.docs}</h3><div class="docs">
+      ${['d1', 'd2', 'd3'].map((k) => `<div class="doc"><div class="thumb"></div><div>${txt(k)}${tinyIcon(k)}</div></div>`).join('')}
+    </div></div>`;
+
+  const n = show('note'); const q = C.quote;
+  const qTr = can() && q.o !== S.lang && !S.allOrig;
+  const f = document.getElementById('finding');
+  f.dir = u.dir;
+  f.innerHTML = `<h3>${u.find}</h3><p class="small">${u.findSub} · <span class="score">86%</span></p>
+    <p style="margin:10px 0 0">${txt('note')}</p>
+    ${n.tr ? `<div class="mark">${ICON}<span>${fmt(u.from, C.note.o)}</span>·<button class="lnk" data-orig="note">${u.showOrig}</button></div>` : n.canTr && !S.allOrig ? `<div class="mark">${ICON}<button class="lnk" data-orig="note">${u.showTr}</button></div>` : ''}
+    <div class="quote"><div class="q">${esc(q.fr)}</div>${qTr ? `<div class="qtr"><span class="ic" style="vertical-align:-3px">${ICON}</span> ${u.quoteTr}<span dir="${dirOf(S.lang)}">${esc(q[S.lang])}</span></div>` : ''}</div>`;
+
+  const st = document.getElementById('settings');
+  st.dir = u.dir;
+  st.innerHTML = `<h3>${u.set}</h3>
+    <div class="row"><label for="langSel">${u.setLang}</label><select id="langSel"><option value="he"${S.lang === 'he' ? ' selected' : ''}>עברית</option><option value="en"${S.lang === 'en' ? ' selected' : ''}>English</option><option value="fr" disabled>Français</option></select></div>
+    ${S.br === 'none' ? `<p class="small" style="padding-top:8px;border-top:1px solid var(--line)">${u.setNone}</p>` : `<div class="row"><div><div>${u.setAuto}</div><p class="small">${u.setHint}</p></div><button class="sw" id="auto" role="switch" aria-checked="${S.auto}" aria-label="${u.setAuto}"></button></div>`}`;
+
+  document.querySelectorAll('#langSeg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === S.lang));
+  document.querySelectorAll('#brSeg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === S.br));
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.closest('#langSeg')) { S.lang = b.dataset.v; S.orig.clear(); S.allOrig = false; }
+  else if (b.closest('#brSeg')) { S.br = b.dataset.v; S.downloaded = false; S.pct = 0; S.orig.clear(); S.allOrig = false; }
+  else if (b.dataset.orig) { const k = b.dataset.orig; S.orig.has(k) ? S.orig.delete(k) : S.orig.add(k); }
+  else if (b.id === 'allBtn') { S.allOrig = !S.allOrig; S.orig.clear(); }
+  else if (b.id === 'auto') { S.auto = !S.auto; }
+  else if (b.id === 'dl') {
+    S.pct = 4; render();
+    const tick = setInterval(() => { S.pct = Math.min(100, S.pct + 12); if (S.pct >= 100) { clearInterval(tick); S.downloaded = true; S.pct = 0; } render(); }, 180);
+    return;
+  } else return;
+  render();
+});
+document.addEventListener('change', (e) => { if (e.target.id === 'langSel') { S.lang = e.target.value; S.orig.clear(); S.allOrig = false; render(); } });
+render();
+}
+</script>

@@ -1,0 +1,258 @@
+<title>אירועים קרובים</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, warm and quiet: a family calendar of birthdays and memorial days
+   IDEA the real app: a bell in the top bar opens "upcoming events", like a family calendar page, with Hebrew dates for memorial days
+   PICTURE the live app frame with the panel open over the tree; a phone frame showing the same list
+   COLOUR the app's classic colours: cream ground, white cards with blue / pink edges, gold for today and badges, green for selection, a quiet grey-violet for memorial days
+   TYPE Noto Sans Hebrew, as in the app
+   LAYOUT laptop: desktop frame wide + phone frame beside it; notes below; phone: phone frame first, desktop after */
+:root{color-scheme:light dark;--back:light-dark(#efeae0,#0d0f0b);--bg:light-dark(#f8f4ea,#14170f);--card:light-dark(#ffffff,#1d211a);--soft:light-dark(#f3efe5,#23281f);--ink:light-dark(#1d2018,#e2e5da);--ink2:light-dark(#585d50,#b9beb0);--line:light-dark(#ddd7c9,#3c4136);--green:light-dark(#3d6a2e,#9fd286);--greenSoft:light-dark(#dfeccf,#2f3f28);--gold:light-dark(#b07d10,#efc56c);--goldSoft:light-dark(#f8ecce,#43361a);--male:light-dark(#5f86b5,#7fa6d6);--female:light-dark(#b8607f,#d98aa6);--mem:light-dark(#6b6688,#b9b4d8);--memSoft:light-dark(#ecebf3,#2a2838)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--back);color:var(--ink);font:16px/1.5 'Noto Sans Hebrew',system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding-block:clamp(20px,3vw,36px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+.lede{margin:0 0 20px;color:var(--ink2);max-width:72ch}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:22px;align-items:start}
+.cap{font-size:14px;font-weight:600;color:var(--ink2);margin:0 0 8px}
+/* desktop frame */
+.desk{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg)}
+.topbar{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;white-space:nowrap}
+.brand i{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 50% 40%,var(--green) 0 40%,var(--greenSoft) 41%)}
+.search{flex:1;height:42px;border-radius:21px;background:var(--soft);display:flex;align-items:center;padding:0 16px;color:var(--ink2);font-size:15px}
+.bell{position:relative;width:42px;height:42px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer}
+.bell[aria-expanded=true]{background:var(--greenSoft)}
+.bell svg{width:24px;height:24px}
+.badge{position:absolute;top:4px;left:4px;min-width:18px;height:18px;border-radius:9px;background:var(--gold);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.me{width:36px;height:36px;border-radius:50%;background:var(--male);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.body{display:grid;grid-template-columns:72px minmax(0,1fr);min-height:560px;position:relative}
+.rail{border-left:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:14px;font-size:12px;color:var(--ink2)}
+.rail span{display:grid;justify-items:center;gap:3px}.rail span i{width:34px;height:22px;border-radius:11px;background:var(--soft)}
+.rail span.on{color:var(--ink);font-weight:600}.rail span.on i{background:var(--greenSoft)}
+.tree{position:relative;padding:14px;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:18px 18px}
+.today{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--goldSoft);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:14px;padding:10px 14px;font-size:15px;max-width:520px}
+.today b{font-weight:700}
+.today .x{margin-inline-start:auto;border:0;background:none;font-size:20px;line-height:1;color:var(--ink2);cursor:pointer}
+.lbtn{border:0;background:none;color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:2px}
+.cards{position:relative;height:380px;margin-top:16px}
+.tc{position:absolute;width:150px;height:56px;display:flex;align-items:center;gap:8px;padding:0 8px;background:var(--card);border:1px solid var(--line);border-right:4px solid var(--male);border-radius:12px;font-size:12px;line-height:1.25;transition:box-shadow .2s}
+.tc.F{border-right-color:var(--female)}
+.tc .a{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700;background:var(--male)}
+.tc.F .a{background:var(--female)}
+.tc b{display:block;font-size:13px}
+.tc.hl{box-shadow:0 0 0 3px var(--green)}
+.tc.dead{opacity:.85}
+/* the panel */
+.panel{position:absolute;top:8px;left:12px;width:min(380px,calc(100% - 24px));max-height:540px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 28px rgb(0 0 0/.16);z-index:3}
+.phead{display:flex;align-items:center;gap:8px;padding:14px 16px 6px}
+.phead h2{margin:0;font-size:18px;flex:1}
+.ib{width:36px;height:36px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--ink2)}
+.ib:hover{background:var(--soft)}
+.ib svg{width:20px;height:20px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 16px 8px}
+.chip{height:32px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:13px;font-weight:500;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--greenSoft);border-color:transparent}
+.grp{padding:8px 16px 2px;font-size:13px;font-weight:600;color:var(--ink2)}
+.ev{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 16px;border:0;background:none;width:100%;text-align:right;cursor:pointer}
+.ev:hover{background:var(--soft)}
+.ev .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;background:var(--male);position:relative}
+.ev .av.F{background:var(--female)}
+.ev .av.dead{filter:saturate(.45)}
+.ev .kind{position:absolute;bottom:-3px;left:-3px;width:18px;height:18px;border-radius:50%;background:var(--card);display:grid;place-items:center}
+.ev .kind svg{width:13px;height:13px}
+.ev .t{display:grid;line-height:1.3}
+.ev .t b{font-size:15px;font-weight:600}
+.ev .t span{font-size:13px;color:var(--ink2)}
+.rel{white-space:nowrap;display:inline-block;font-size:12px;font-weight:600;background:var(--soft);border-radius:6px;padding:0 6px;margin-inline-start:4px;color:var(--ink)}
+.when{text-align:left;display:grid;line-height:1.3;white-space:nowrap}
+.when b{font-size:13px}
+.when b.now{color:var(--gold)}
+.when span{font-size:12px;color:var(--ink2)}
+.round{white-space:nowrap;font-size:11px;font-weight:700;color:var(--gold);background:var(--goldSoft);border-radius:6px;padding:0 6px;margin-inline-start:4px}
+.mem .t b{color:var(--ink)}
+.pfoot{display:flex;justify-content:space-between;gap:10px;padding:10px 16px 14px;font-size:13px;color:var(--ink2);border-top:1px solid var(--line);margin-top:6px}
+.empty{padding:22px 16px;color:var(--ink2);font-size:14px;text-align:center}
+/* settings */
+.set{padding:4px 16px 14px}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.srow small{display:block;color:var(--ink2);font-size:12px}
+.sw{position:relative;flex:none;width:42px;height:26px;border-radius:13px;border:0;background:var(--line);cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:right .2s}
+.sw[aria-checked=true]{background:var(--green)}.sw[aria-checked=true]::after{right:19px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{height:30px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--greenSoft);border-color:transparent}
+.slabel{font-size:14px;font-weight:600;margin:12px 0 6px}
+/* phone */
+.phone{width:100%;max-width:370px;margin:0 auto;border:10px solid #1f2320;border-radius:38px;overflow:hidden;background:var(--card);box-shadow:0 2px 10px rgb(0 0 0/.12)}
+.status{display:flex;justify-content:space-between;padding:8px 20px 4px;font-size:12px;font-weight:600;direction:ltr}
+.ptop{display:flex;align-items:center;gap:6px;padding:4px 8px 6px;border-bottom:1px solid var(--line)}
+.ptop h2{margin:0;font-size:18px;flex:1}
+.plist{max-height:560px;overflow:auto}
+.pnav{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding:8px 0 10px;font-size:11px;color:var(--ink2)}
+.pnav span{display:grid;justify-items:center;gap:3px}.pnav i{width:40px;height:24px;border-radius:12px;background:var(--soft)}
+.pnav .on{color:var(--ink);font-weight:600}.pnav .on i{background:var(--greenSoft)}
+/* notes */
+.notes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:26px}
+.notes div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:15px}
+.notes b{display:block;margin-bottom:4px}
+.foot{font-size:13px;color:var(--ink2);margin:14px 0 0}
+@media(max-width:1100px){.stage{grid-template-columns:minmax(0,1fr)}.phonecol{order:-1}.notes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.body{grid-template-columns:minmax(0,1fr)}.rail{display:none}.search{display:none}.notes{grid-template-columns:minmax(0,1fr)}.cards{transform:scale(.7);transform-origin:top right;height:270px;width:143%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap" dir="rtl">
+  <h1>אירועים קרובים</h1>
+  <p class="lede">פעמון בסרגל העליון, ליד התמונה שלך, עם מספר האירועים בשבוע הקרוב. לחיצה פותחת רשימה של ימי הולדת, ימי זיכרון וימי נישואין בחודש הקרוב. יום זיכרון מחושב לפי הלוח העברי, כמו שנוהגים. אפשר ללחוץ על הפעמון, על הסינון, על גלגל השיניים ועל אירוע.</p>
+
+  <div class="stage">
+    <div>
+      <p class="cap">במחשב: הפעמון פותח חלונית מעל העץ</p>
+      <div class="desk">
+        <div class="topbar">
+          <span class="brand"><i></i>אילן היוחסין שלנו</span>
+          <span class="search">חיפוש לפי שם...</span>
+          <button class="bell" id="bell" aria-expanded="true" aria-label="אירועים קרובים"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg><span class="badge" id="badge">3</span></button>
+          <span class="me">יא</span>
+        </div>
+        <div class="body">
+          <div class="rail"><span class="on"><i></i>עץ</span><span><i></i>מפה</span><span><i></i>ממצאים</span><span><i></i>אני</span></div>
+          <div class="tree">
+            <div class="today" id="today"><span><b>היום</b> · יום הולדת 68 לאבי כהן (אבא)</span><button class="lbtn" data-open="avi">פתיחה</button><button class="x" id="todayX" aria-label="הסתרה להיום">×</button></div>
+            <div class="cards" id="cards"></div>
+            <div class="panel" id="panel"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="phonecol">
+      <p class="cap">בטלפון: הפעמון פותח מסך מלא</p>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="ptop"><button class="ib" aria-label="חזרה"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.6 5.6 7.2 7l5 5-5 5 1.4 1.4L15 12z"/></svg></button><h2>אירועים קרובים</h2><button class="ib" aria-label="הגדרות"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5ZM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7Z"/></svg></button></div>
+        <div class="plist" id="plist"></div>
+        <div class="pnav"><span><i></i>עץ</span><span><i></i>מפה</span><span class="on"><i></i>אירועים</span><span><i></i>אני</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div><b>מאיפה התאריכים</b>מתאריכי הלידה, הפטירה והנישואין שכבר בעץ. רק תאריך מלא (יום וחודש) נכנס. הכול מחושב בדפדפן, שום דבר חדש לא נשמר.</div>
+    <div><b>יום זיכרון לפי הלוח העברי</b>התאריך העברי של הפטירה, בשנה הנוכחית. כתוב גם שהאזכרה מתחילה בערב הקודם. בהגדרות אפשר לעבור ללוח הלועזי.</div>
+    <div><b>מה נכנס</b>ימי הולדת של אנשים חיים, ימי זיכרון, ימי נישואין של זוגות שלא התגרשו, ויום הולדת של מי שנפטר רק בשנים עגולות (100, 120...). שנים עגולות מסומנות בזהב.</div>
+    <div><b>פרטיות</b>ימי הולדת של אנשים חיים מוצגים רק לבני משפחה מחוברים. אורח רואה רק ימי זיכרון. המספר על הפעמון: אירועים בשבוע הקרוב שעוד לא ראית.</div>
+  </div>
+  <p class="foot">האנשים והתאריכים בהדמיה הם דוגמה. התאריכים מחושבים מהיום, כך שהרשימה תמיד "קרובה".</p>
+</div>
+
+<script>
+{
+const ICON = {
+  birth: '<svg viewBox="0 0 24 24" fill="var(--gold)"><path d="M12 6a2 2 0 0 0 2-2c0-.4-.1-.7-.3-1L12 0l-1.7 3c-.2.3-.3.6-.3 1a2 2 0 0 0 2 2Zm6 3h-5V7h-2v2H6a3 3 0 0 0-3 3v1.5c0 1.1.9 2 2 2 .5 0 1-.2 1.4-.6L8.5 13l2.1 2c.8.7 2 .7 2.8 0l2.1-2 2.1 1.9c.4.4.9.6 1.4.6 1.1 0 2-.9 2-2V12a3 3 0 0 0-3-3ZM5 17v5h14v-5c-.9 0-1.8-.3-2.4-1L15.5 15 14.4 16a3.5 3.5 0 0 1-4.8 0L8.5 15 7.4 16c-.6.7-1.5 1-2.4 1Z"/></svg>',
+  memorial: '<svg viewBox="0 0 24 24" fill="var(--mem)"><path d="M12 2c1.5 2 2.5 3.4 2.5 4.8a2.5 2.5 0 0 1-5 0C9.5 5.4 10.5 4 12 2Zm-2 9h4v11h-4z"/></svg>',
+  wedding: '<svg viewBox="0 0 24 24" fill="var(--female)"><path d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5A5.4 5.4 0 0 1 7.5 3c1.7 0 3.4.8 4.5 2.1A6 6 0 0 1 16.5 3 5.4 5.4 0 0 1 22 8.5c0 3.8-3.4 6.9-8.6 11.5L12 21.4Z"/></svg>',
+};
+const Y = new Date().getFullYear();
+// sample events, placed by days from today so the list is always "upcoming"
+const EV = [
+  {id: 'avi', d: 0, kind: 'birth', name: 'אבי כהן', rel: 'אבא', sex: 'M', n: 68},
+  {id: 'rachel', d: 2, kind: 'memorial', name: 'רחל אטל', rel: 'סבתא רבא', sex: 'F', n: 37, dead: true},
+  {id: 'parents', d: 5, kind: 'wedding', name: 'שרה ואבי כהן', rel: 'הורים', sex: 'F', n: 40},
+  {id: 'noa', d: 9, kind: 'birth', name: 'נועה כהן', rel: 'אחות', sex: 'F', n: 36},
+  {id: 'moshe', d: 13, kind: 'birth', name: 'משה אטל', rel: 'סבא רבא', sex: 'M', n: 100, dead: true},
+  {id: 'esther', d: 18, kind: 'memorial', name: 'אסתר בנישו', rel: 'סבתא רבא רבא', sex: 'F', n: 76, dead: true},
+  {id: 'agam', d: 24, kind: 'birth', name: 'אגם כהן', rel: 'בת', sex: 'F', n: 8},
+  {id: 'elie', d: 41, kind: 'memorial', name: 'אלי חדאד', rel: 'סבא', sex: 'M', n: 51, dead: true},
+];
+const S = {filter: 'all', settings: false, birth: true, memorial: true, wedding: true, deadRound: true, memCal: 'hebrew', range: 30, who: 'all', today: true, open: true};
+const fmt = (o, loc) => { try { return new Intl.DateTimeFormat(loc, o); } catch { return new Intl.DateTimeFormat('he', o); } };
+const hebParts = fmt({day: 'numeric', month: 'long'}, 'he-u-ca-hebrew');
+// day of the Hebrew month in letters (כ״ב), as the app already writes Hebrew dates
+const gem = (n) => { const u = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'], t = ['', 'י', 'כ', 'ל']; const s = n === 15 ? 'טו' : n === 16 ? 'טז' : t[Math.floor(n / 10)] + u[n % 10]; return s.length > 1 ? s.slice(0, -1) + '״' + s.slice(-1) : s + '׳'; };
+const heb = {format: (d) => { const ps = hebParts.formatToParts(d); const day = +(ps.find((x) => x.type === 'day')?.value ?? 0); const month = ps.find((x) => x.type === 'month')?.value ?? ''; return day ? `${gem(day)} ${month.startsWith('ב') ? month : 'ב' + month}` : hebParts.format(d); }};
+const wd = fmt({weekday: 'short'}, 'he');
+const dateOf = (d) => { const t = new Date(); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() + d); return t; };
+const rel = (d) => (d === 0 ? 'היום' : d === 1 ? 'מחר' : d === 2 ? 'מחרתיים' : `בעוד ${d} ימים`);
+const initials = (n) => n.split(' ').filter((w) => w !== 'ו').map((w) => w[0]).slice(0, 2).join('');
+const round = (e) => (e.kind === 'birth' && !e.dead ? e.n % 10 === 0 : e.n % 10 === 0 || e.n === 18);
+function line(e) {
+  if (e.kind === 'birth') return e.dead ? `${e.n} שנה להולדת${e.sex === 'F' ? 'ה' : 'ו'}` : `יום הולדת ${e.n}`;
+  if (e.kind === 'wedding') return `${e.n} שנה לנישואין`;
+  return `יום השנה ה-${e.n} לפטירת${e.sex === 'F' ? 'ה' : 'ו'}${S.memCal === 'hebrew' ? ' · מתחיל בערב הקודם' : ''}`;
+}
+function shown() {
+  return EV.filter((e) => e.d <= S.range && S[e.kind] && (e.kind !== 'birth' || !e.dead || (S.deadRound && e.n % 10 === 0))
+    && (S.filter === 'all' || S.filter === e.kind) && (S.who === 'all' || !/רבא רבא/.test(e.rel)));
+}
+function item(e) {
+  const dt = dateOf(e.d);
+  const g = `${wd.format(dt)} ${dt.getDate()}.${dt.getMonth() + 1}`;
+  const hd = heb.format(dt);
+  const sub = e.kind === 'memorial' && S.memCal === 'hebrew' ? `${hd} · ${g}` : e.kind === 'memorial' ? g : `${g} · ${hd}`;
+  return `<button class="ev${e.kind === 'memorial' ? ' mem' : ''}" data-open="${e.id}">
+    <span class="av ${e.sex}${e.dead ? ' dead' : ''}">${initials(e.name)}<span class="kind">${ICON[e.kind]}</span></span>
+    <span class="t"><b>${e.name}<span class="rel">${e.rel}</span></b><span>${line(e)}${round(e) && e.kind !== 'memorial' ? '<span class="round">שנה עגולה</span>' : ''}</span></span>
+    <span class="when"><b class="${e.d === 0 ? 'now' : ''}">${rel(e.d)}</b><span>${sub}</span></span></button>`;
+}
+function list() {
+  const ev = shown();
+  if (!ev.length) return '<div class="empty">אין אירועים בטווח שבחרת.</div>';
+  const groups = [['היום', (e) => e.d === 0], ['השבוע', (e) => e.d > 0 && e.d <= 7], ['בהמשך החודש', (e) => e.d > 7 && e.d <= 31], ['אחר כך', (e) => e.d > 31]];
+  return groups.map(([t, f]) => { const g = ev.filter(f); return g.length ? `<div class="grp">${t}</div>${g.map(item).join('')}` : ''; }).join('');
+}
+const CHIPS = [['all', 'הכול'], ['birth', 'ימי הולדת'], ['memorial', 'ימי זיכרון'], ['wedding', 'ימי נישואין']];
+const GEAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5ZM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7Z"/></svg>';
+const BACK = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.6 5.6 7.2 7l5 5-5 5 1.4 1.4L15 12z"/></svg>';
+const sw = (k, label, hint) => `<div class="srow"><span>${label}${hint ? `<small>${hint}</small>` : ''}</span><button class="sw" role="switch" data-sw="${k}" aria-checked="${S[k]}" aria-label="${label}"></button></div>`;
+const seg = (k, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-seg="${k}" data-v="${v}" aria-pressed="${String(S[k]) === String(v)}">${t}</button>`).join('')}</div>`;
+function settings() {
+  return `<div class="set">
+    ${sw('birth', 'ימי הולדת', 'של אנשים חיים')}${sw('memorial', 'ימי זיכרון', 'יום השנה לפטירה')}${sw('wedding', 'ימי נישואין', 'של זוגות שלא התגרשו')}${sw('deadRound', 'ימי הולדת של מי שנפטר', 'רק בשנים עגולות')}
+    <div class="slabel">יום זיכרון לפי</div>${seg('memCal', [['hebrew', 'הלוח העברי'], ['greg', 'הלוח הלועזי']])}
+    <div class="slabel">מי נכלל</div>${seg('who', [['all', 'כל העץ'], ['close', 'עד סבים רבא']])}
+    <div class="slabel">כמה זמן קדימה</div>${seg('range', [[7, 'שבוע'], [30, 'חודש'], [90, '3 חודשים']])}
+  </div>`;
+}
+function panelHtml() {
+  if (S.settings) return `<div class="phead"><button class="ib" data-act="back" aria-label="חזרה">${BACK}</button><h2>מה להציג</h2></div>${settings()}`;
+  return `<div class="phead"><h2>אירועים קרובים</h2><button class="ib" data-act="gear" aria-label="הגדרות">${GEAR}</button></div>
+    <div class="chips">${CHIPS.map(([v, t]) => `<button class="chip" data-chip="${v}" aria-pressed="${S.filter === v}">${t}</button>`).join('')}</div>
+    ${list()}<div class="pfoot"><span>${S.range === 7 ? 'השבוע הקרוב' : S.range === 30 ? '30 הימים הקרובים' : '3 החודשים הקרובים'}</span><button class="lbtn" data-act="gear">הגדרות</button></div>`;
+}
+// a few cards of the tree behind the panel
+const CARDS = [['moshe', 'משה אטל', '1926–1990', 'M', 470, 0, 1], ['rachel', 'רחל אטל', '1902–1989', 'F', 300, 0, 1], ['elie', 'אלי חדאד', '1940–1975', 'M', 130, 0, 1],
+  ['avi', 'אבי כהן', `נ׳ ${Y - 68}`, 'M', 470, 100], ['sarah', 'שרה כהן', `נ׳ ${Y - 66}`, 'F', 300, 100], ['me', 'יניב כהן', 'אני', 'M', 470, 200], ['noa', 'נועה כהן', `נ׳ ${Y - 36}`, 'F', 300, 200], ['agam', 'אגם כהן', `נ׳ ${Y - 8}`, 'F', 470, 300]];
+let hl = '';
+function render() {
+  document.getElementById('panel').hidden = !S.open;
+  document.getElementById('bell').setAttribute('aria-expanded', String(S.open));
+  document.getElementById('panel').innerHTML = panelHtml();
+  document.getElementById('plist').innerHTML = `<div class="chips" style="padding-top:10px">${CHIPS.map(([v, t]) => `<button class="chip" data-chip="${v}" aria-pressed="${S.filter === v}">${t}</button>`).join('')}</div>${list()}`;
+  document.getElementById('today').hidden = !S.today;
+  document.getElementById('badge').textContent = shown().filter((e) => e.d <= 7).length || '';
+  document.getElementById('badge').hidden = !shown().some((e) => e.d <= 7);
+  document.getElementById('cards').innerHTML = CARDS.map(([id, n, d, s, x, y, dead]) => `<div class="tc ${s}${dead ? ' dead' : ''}${hl === id || (hl === 'parents' && (id === 'avi' || id === 'sarah')) ? ' hl' : ''}" style="right:${x - 120}px;top:${y}px"><span class="a">${initials(n)}</span><span><b>${n}</b>${d}</span></div>`).join('');
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if (t.id === 'bell') S.open = !S.open;
+  else if (t.id === 'todayX') S.today = false;
+  else if (t.dataset.chip) S.filter = t.dataset.chip;
+  else if (t.dataset.act === 'gear') S.settings = true;
+  else if (t.dataset.act === 'back') S.settings = false;
+  else if (t.dataset.sw) S[t.dataset.sw] = !S[t.dataset.sw];
+  else if (t.dataset.seg) { const k = t.dataset.seg; S[k] = k === 'range' ? +t.dataset.v : t.dataset.v; }
+  else if (t.dataset.open) { hl = t.dataset.open; if (t.closest('.panel')) S.open = false; }
+  else return;
+  render();
+});
+render();
+}
+</script>

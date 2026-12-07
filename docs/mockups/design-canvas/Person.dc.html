@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Person page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Noto+Sans+Hebrew:wght@400;500;700&amp;family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ms{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;user-select:none}
+.fill{font-variation-settings:'FILL' 1}
+button,a{font:inherit;color:inherit}
+.ib{width:48px;height:48px;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;color:#43483e;cursor:pointer;text-decoration:none}
+.qa{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:500;color:#191d16;text-decoration:none;width:72px}
+.qa span.c{width:56px;height:56px;border-radius:50%;background:#d7e8cc;color:#121f0e;display:grid;place-items:center}
+.tab{flex:1;height:48px;border:0;background:transparent;font-size:14px;font-weight:500;color:#43483e;cursor:pointer;position:relative}
+.tab.on{color:#3d6a2e}
+.tab.on::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:56px;height:3px;border-radius:3px 3px 0 0;background:#3d6a2e}
+.card{background:#f2f5ea;border-radius:16px;overflow:hidden}
+.it{display:flex;gap:16px;padding:14px 16px;align-items:flex-start}
+.it .ms{color:#43483e}
+.it b{display:block;font-size:16px;font-weight:400}
+.it small{display:block;font-size:14px;color:#43483e;line-height:1.45}
+.hd{font-size:14px;font-weight:500;color:#3d6a2e;margin:16px 16px 6px}
+.li{display:flex;align-items:center;gap:16px;min-height:56px;padding:6px 16px;text-decoration:none;color:#191d16}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:500;flex:none}
+.av.m{background:#d3e4ff;color:#001c38}.av.f{background:#ffd9e2;color:#3e0021}
+.doc{aspect-ratio:1;border-radius:12px;background:#e1e4d9;display:grid;place-items:center;color:#73796d;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #f8faf0; color: #191d16; font-family: Roboto, 'Noto Sans Hebrew', sans-serif; display: flex; flex-direction: column">
+  <header style="flex: none; height: 64px; display: flex; align-items: center; padding: 0 4px">
+    <a class="ib" href="Home.dc.html" aria-label="חזרה"><span class="ms" aria-hidden="true">arrow_forward</span></a>
+    <span style="flex: 1"></span>
+    <a class="ib" href="Edit.dc.html" aria-label="עריכה"><span class="ms" aria-hidden="true">edit</span></a>
+    <button class="ib" onClick="{{toggleMenu}}" aria-label="עוד"><span class="ms" aria-hidden="true">more_vert</span></button>
+  </header>
+
+  <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column">
+    <div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 0 16px 12px">
+      <span style="width: 112px; height: 112px; border-radius: 50%; background: #d3e4ff; color: #001c38; display: grid; place-items: center; font-size: 48px">י</span>
+      <h1 style="margin: 12px 0 0; font-size: 28px; font-weight: 400">יוסף לוי</h1>
+      <span style="font-size: 14px; color: #43483e">Yosef Levi · 1931–2010</span>
+      <span style="margin-top: 6px; height: 28px; padding: 0 12px; border-radius: 8px; background: #d7e8cc; color: #121f0e; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px"><span class="ms" style="font-size: 16px" aria-hidden="true">family_restroom</span>סבא</span>
+    </div>
+    <div style="display: flex; justify-content: center; gap: 4px; padding: 4px 0 8px">
+      <a class="qa" href="Home.dc.html"><span class="c"><span class="ms" aria-hidden="true">account_tree</span></span>בעץ</a>
+      <a class="qa" href="Documents.dc.html"><span class="c"><span class="ms" aria-hidden="true">photo_library</span></span>מסמכים</a>
+      <a class="qa" href="AddRelative.dc.html"><span class="c"><span class="ms" aria-hidden="true">person_add</span></span>הוספת קרוב</a>
+      <a class="qa" href="Edit.dc.html"><span class="c"><span class="ms" aria-hidden="true">edit</span></span>עריכה</a>
+    </div>
+    <div role="tablist" style="display: flex; border-bottom: 1px solid #c3c8bb; flex: none">
+      <button role="tab" class="{{t1}}" onClick="{{show1}}">פרטים</button>
+      <button role="tab" class="{{t2}}" onClick="{{show2}}">משפחה</button>
+      <button role="tab" class="{{t3}}" onClick="{{show3}}">מסמכים · 4</button>
+    </div>
+
+    <div style="flex: 1; overflow: hidden; padding: 12px 16px">
+      <sc-if value="{{is1}}" hint-placeholder-val="{{ true }}">
+        <div class="card">
+          <div class="it"><span class="ms" aria-hidden="true">cake</span><div><b>12 בפברואר 1931</b><small>כ״ה בשבט תרצ״א · קזבלנקה, מרוקו</small></div></div>
+          <div class="it"><span class="ms" aria-hidden="true">local_florist</span><div><b>נפטר 3 בפברואר 2010</b><small>י״ט בשבט תש״ע · חיפה</small></div></div>
+          <div class="it"><span class="ms" aria-hidden="true">location_on</span><div><b>קבור בבית העלמין תל רגב</b><small>חלקה ב, שורה 4</small></div></div>
+          <div class="it"><span class="ms" aria-hidden="true">flight_land</span><div><b>עלייה לארץ</b><small>1950</small></div></div>
+        </div>
+        <p class="hd" style="margin-inline: 4px">סיפור חיים</p>
+        <p style="margin: 0 4px; font-size: 14px; line-height: 1.6; color: #43483e">[סיפור החיים כפי שהוזן בעץ]</p>
+      </sc-if>
+      <sc-if value="{{is2}}" hint-placeholder-val="{{ false }}">
+        <div class="card">
+          <p class="hd">בת זוג</p>
+          <div class="li"><a href="Person.dc.html" style="display: flex; align-items: center; gap: 16px; flex: 1; text-decoration: none; color: inherit"><span class="av f">ש</span><span><span style="display: block; font-size: 16px">שרה לוי</span><span style="display: block; font-size: 14px; color: #43483e">נשואים · 1955</span></span></a><button class="ib" aria-label="עריכת הקשר"><span class="ms" aria-hidden="true">edit</span></button></div>
+          <div class="li" style="opacity: .8"><a href="Person.dc.html" style="display: flex; align-items: center; gap: 16px; flex: 1; text-decoration: none; color: inherit"><span class="av f">מ</span><span><span style="display: block; font-size: 16px">מרים אזולאי</span><span style="display: block; font-size: 14px; color: #43483e">גרושים · 1952–1954</span></span></a><button class="ib" aria-label="עריכת הקשר"><span class="ms" aria-hidden="true">edit</span></button></div>
+          <p class="hd">ילדים · 2</p>
+          <a class="li" href="Person.dc.html"><span class="av m">מ</span><span style="flex: 1; font-size: 16px">משה לוי</span><span class="ms" style="color: #73796d" aria-hidden="true">chevron_left</span></a>
+          <a class="li" href="Person.dc.html"><span class="av m">ש</span><span style="flex: 1; font-size: 16px">שמעון לוי</span><span class="ms" style="color: #73796d" aria-hidden="true">chevron_left</span></a>
+        </div>
+      </sc-if>
+      <sc-if value="{{is3}}" hint-placeholder-val="{{ false }}">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+          <a class="doc" href="Documents.dc.html"><span class="ms" aria-hidden="true">description</span></a>
+          <a class="doc" href="Documents.dc.html"><span class="ms" aria-hidden="true">photo</span></a>
+          <a class="doc" href="Documents.dc.html"><span class="ms" aria-hidden="true">description</span></a>
+          <a class="doc" href="Documents.dc.html"><span class="ms" aria-hidden="true">photo</span></a>
+          <a class="doc" href="Documents.dc.html" style="background: transparent; border: 1px dashed #73796d; color: #3d6a2e"><span class="ms" aria-hidden="true">add_photo_alternate</span></a>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+
+  <sc-if value="{{menu}}" hint-placeholder-val="{{ false }}">
+    <div role="menu" style="position: absolute; top: 52px; left: 12px; width: 200px; background: #eceee4; border-radius: 4px; box-shadow: 0 2px 6px rgb(0 0 0/.18); padding: 8px 0">
+      <a role="menuitem" href="Home.dc.html" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px; text-decoration: none; color: #191d16; font-size: 14px"><span class="ms" aria-hidden="true">center_focus_strong</span>מרכז בעץ</a>
+      <button role="menuitem" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px; width: 100%; border: 0; background: transparent; font-size: 14px; color: #ba1a1a"><span class="ms" aria-hidden="true">delete</span>מחיקה מהעץ</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 1, menu: false }; }
+  renderVals() {
+    const t = this.state.tab;
+    const c = (n) => (t === n ? 'tab on' : 'tab');
+    return {
+      is1: t === 1, is2: t === 2, is3: t === 3, t1: c(1), t2: c(2), t3: c(3),
+      show1: () => this.setState({ tab: 1 }), show2: () => this.setState({ tab: 2 }), show3: () => this.setState({ tab: 3 }),
+      menu: this.state.menu, toggleMenu: () => this.setState({ menu: !this.state.menu }),
+    };
+  }
+}
+</script>
+</body>
+</html>

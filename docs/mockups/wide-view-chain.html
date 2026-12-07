@@ -1,0 +1,240 @@
+<title>תצוגה רחבה משולבת</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: the family's own app, shown working
+   IDEA the real tree screen: filter chips, cards, person panel; two trees joined, the bond between them drawn in gold
+   PICTURE the live tree itself, large, changing as people are picked
+   COLOUR white page, the app's green for selection, gold for the connecting path, blue / pink card edges
+   TYPE Noto Sans Hebrew throughout, as in the app
+   LAYOUT laptop: chips across, tree wide with the panel beside it; phone: chips, tree, panel stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11140e);--back:light-dark(#f1f4ed,#0c0f09);--ink:light-dark(#191d16,#e1e4d9);--ink2:light-dark(#4b5046,#c3c8bb);--line:light-dark(#c9cec1,#43483e);--card:light-dark(#ffffff,#1d211a);--chip:light-dark(#ffffff,#1d211a);--green:light-dark(#3d6a2e,#a2d58c);--greenSoft:light-dark(#d7e8cc,#3b4b34);--gold:light-dark(#b07d10,#e9c16c);--goldSoft:light-dark(#fbefd2,#4a3a12);--male:light-dark(#5f86b5,#7fa6d6);--female:light-dark(#b8607f,#d98aa6);--link:light-dark(#a3a897,#5d6357)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--back);color:var(--ink);font:16px/1.5 'Noto Sans Hebrew',system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+.lede{margin:0 0 18px;color:var(--ink2);max-width:70ch}
+.app{background:var(--bg);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:var(--chip);color:var(--ink);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.chip.on{background:var(--greenSoft);border-color:transparent}
+.chip.new{box-shadow:0 0 0 2px var(--gold) inset}
+.chip .ck{width:14px}
+.try{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;font-size:14px;color:var(--ink2);border-bottom:1px solid var(--line)}
+.try button{font:inherit;font-size:14px;border:0;background:none;color:var(--green);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px 2px}
+.body{display:grid;grid-template-columns:minmax(0,1fr) 300px}
+.stage{position:relative;overflow:auto;min-height:520px;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:18px 18px;direction:ltr}
+.world{position:relative;margin:24px auto;transition:width .45s,height .45s}
+.inner{position:absolute;top:0;left:0;transform-origin:0 0}
+svg.links{position:absolute;top:0;left:0;overflow:visible}
+.ln{fill:none;stroke:var(--link);stroke-width:1.6;transition:opacity .4s}
+.ln.path{stroke:var(--gold);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.card{position:absolute;width:132px;height:56px;display:flex;align-items:center;gap:8px;padding:0 10px 0 8px;direction:rtl;background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--male);border-radius:12px;box-shadow:0 1px 2px rgb(0 0 0/.12);font:inherit;color:var(--ink);text-align:right;cursor:pointer;transition:transform .45s ease,opacity .4s,box-shadow .2s}
+.card.F{border-inline-start-color:var(--female)}
+.av{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:600;background:var(--male)}
+.card.F .av{background:var(--female)}
+.tx{display:grid;line-height:1.2}
+.nm{font-size:13px;font-weight:600;white-space:nowrap}
+.rl{font-size:11px;color:var(--ink2);white-space:nowrap}
+.card.me{background:var(--greenSoft)}
+.card.path{box-shadow:0 0 0 3px var(--gold),0 3px 10px rgb(176 125 16/.25)}
+.card.sel{box-shadow:0 0 0 3px var(--green),0 0 0 6px var(--gold)}
+.card.sel.me{box-shadow:0 0 0 3px var(--green)}
+.card.dim{opacity:.38}
+.card .plus{position:absolute;top:-8px;inset-inline-end:-8px;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#fff;font-size:14px;line-height:20px;text-align:center;font-weight:700}
+.card.enter{opacity:0}
+.legend{display:flex;flex-wrap:wrap;gap:16px;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:22px;height:4px;border-radius:2px;background:var(--gold)}
+.dot{width:16px;height:16px;border-radius:50%;background:var(--gold);color:#fff;font-size:12px;line-height:16px;text-align:center;font-weight:700}
+.ring{width:18px;height:12px;border-radius:4px;box-shadow:0 0 0 2px var(--green)}
+.panel{border-inline-start:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:12px}
+.ph{display:flex;align-items:center;gap:12px}
+.big{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:20px;background:var(--male)}
+.big.F{background:var(--female)}
+.panel h2{margin:0;font-size:22px;line-height:1.15}
+.tag{display:inline-block;background:var(--greenSoft);border-radius:8px;padding:1px 10px;font-size:13px;margin-top:4px}
+.x{margin-inline-start:auto;border:0;background:none;font-size:22px;color:var(--ink2);cursor:pointer;align-self:flex-start}
+.panel h3{margin:6px 0 0;font-size:14px;color:var(--ink2);font-weight:600}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.steps li{position:relative;padding:4px 26px 4px 0;font-size:15px}
+.steps li::before{content:"";position:absolute;right:5px;top:11px;width:10px;height:10px;border-radius:50%;background:var(--gold)}
+.steps li:not(:last-child)::after{content:"";position:absolute;right:9px;top:21px;bottom:-11px;width:2px;background:var(--gold)}
+.steps small{color:var(--ink2)}
+.note{font-size:13px;color:var(--ink2);margin:0}
+.empty{color:var(--ink2);font-size:15px;margin:auto 0}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
+.notes div{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.notes b{display:block;margin-bottom:4px}
+.notes p{margin:0;font-size:15px;color:var(--ink2)}
+.sample{font-size:13px;color:var(--ink2);margin:14px 0 0}
+@media(max-width:820px){.body{grid-template-columns:1fr}.panel{border-inline-start:0;border-top:1px solid var(--line)}.notes{grid-template-columns:1fr}.stage{min-height:380px}}
+@media(prefers-reduced-motion:reduce){.card,.ln,.world{transition:none}}
+</style>
+
+<div class="band" dir="rtl">
+  <h1>תצוגה רחבה: שני עצים והקשר ביניהם</h1>
+  <p class="lede">לוחצים על אדם, והעץ שלו נפתח לצד העץ שלך. מי שנוסף מהעץ שלו מסומן ב־+, ושרשרת האנשים שמחברת ביניכם מודגשת בזהב. אפשר ללחוץ על כל כרטיס.</p>
+
+  <div class="app">
+    <div class="chips" id="chips">
+      <button class="chip on"><span class="ck">✓</span>כל המשפחה</button>
+      <button class="chip">צד אבא</button>
+      <button class="chip">צד אמא</button>
+      <button class="chip" dir="ltr">⚙ 2 ↑ · 1 ↓</button>
+      <button class="chip" id="home">◎ חזרה אליי</button>
+      <button class="chip on" id="wide"><span class="ck">✓</span>תצוגה רחבה</button>
+      <button class="chip new" id="dimBtn">עמעום שאר העץ</button>
+    </div>
+    <div class="try">לנסות:
+      <button data-p="michal">מיכל (אשתך)</button>
+      <button data-p="avraham">סבא אברהם</button>
+      <button data-p="yosef">הדוד יוסף</button>
+      <button data-p="daniel">בן הדוד דניאל</button>
+      <button data-p="yaakov">החותן יעקב</button>
+      <button data-p="tamar">תמר (אשת בן הדוד)</button>
+    </div>
+    <div class="body">
+      <div class="stage" id="stage"><div class="world" id="world"><div class="inner" id="inner"><svg class="links" id="links"></svg></div></div></div>
+      <aside class="panel" id="panel"></aside>
+    </div>
+    <div class="legend">
+      <span><i class="sw"></i>הקשר ביניכם</span>
+      <span><i class="dot">+</i>נוסף מהעץ של האדם שנבחר</span>
+      <span><i class="ring"></i>האדם שנבחר</span>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div><b>שני עצים יחד</b><p>העץ שלך נשאר. אליו מצטרפים ההורים, האחים, בני הזוג והילדים של מי שבחרת, לפי אותו מספר דורות. כל אדם מופיע פעם אחת.</p></div>
+    <div><b>שרשרת הקשר בזהב</b><p>הכרטיסים והקווים שמובילים ממך אליו מודגשים, ובחלונית מופיעה השרשרת צעד אחר צעד, עם הקשר של כל אחד אליך.</p></div>
+    <div><b>לבחירתך: עמעום</b><p>"עמעום שאר העץ" (מסומן בזהב בסרגל) מחליש את מי שלא בשרשרת, כדי שהקשר יבלוט. אפשר להשאיר אותו או לוותר עליו.</p></div>
+  </div>
+  <p class="sample">השמות והמשפחה כאן לדוגמה בלבד.</p>
+</div>
+
+<script>
+{
+const UNIT=150, ROW=108, CW=132, CH=56;
+// fictional family: x in card units (father's side to the right, as in the app in Hebrew), r = generation row
+const P={
+  yitzhak:{n:'יצחק',s:'M',x:5.3,r:0,rel:'סבא רבא'}, rivka:{n:'רבקה',s:'F',x:4.3,r:0,rel:'סבתא רבתא'},
+  avraham:{n:'אברהם',s:'M',x:4.8,r:1,rel:'סבא'}, sara:{n:'שרה',s:'F',x:3.8,r:1,rel:'סבתא'},
+  moshe:{n:'משה',s:'M',x:2.6,r:1,rel:'סבא'}, ester:{n:'אסתר',s:'F',x:1.6,r:1,rel:'סבתא'},
+  yosef:{n:'יוסף',s:'M',x:5.6,r:2,rel:'דוד'}, lea:{n:'לאה',s:'F',x:6.6,r:2,rel:'דודה'},
+  david:{n:'דוד',s:'M',x:3.4,r:2,rel:'אבא'}, rachel:{n:'רחל',s:'F',x:2.4,r:2,rel:'אמא'},
+  yaakov:{n:'יעקב',s:'M',x:0.9,r:2,rel:'חותן'}, hana:{n:'חנה',s:'F',x:-0.1,r:2,rel:'חותנת'},
+  daniel:{n:'דניאל',s:'M',x:6.1,r:3,rel:'בן דוד'}, tamar:{n:'תמר',s:'F',x:7.1,r:3,rel:'אשת בן הדוד'},
+  omer:{n:'עומר',s:'M',x:3.4,r:3,rel:'אח'}, me:{n:'יונתן',s:'M',x:2.4,r:3,rel:'אני'},
+  michal:{n:'מיכל',s:'F',x:1.4,r:3,rel:'אשה'}, roni:{n:'רוני',s:'F',x:0.2,r:3,rel:'גיסה'},
+  noa:{n:'נועה',s:'F',x:1.4,r:4,rel:'בת'}, itai:{n:'איתי',s:'M',x:2.4,r:4,rel:'בן'}, uri:{n:'אורי',s:'M',x:6.6,r:4,rel:'בן של בן הדוד'},
+};
+const U=[['yitzhak','rivka',['avraham']],['avraham','sara',['david','yosef']],['moshe','ester',['rachel']],['david','rachel',['me','omer']],
+  ['yosef','lea',['daniel']],['yaakov','hana',['michal','roni']],['me','michal',['noa','itai']],['daniel','tamar',['uri']]];
+const parents=id=>U.filter(u=>u[2].includes(id)).flatMap(u=>[u[0],u[1]]);
+const children=id=>U.filter(u=>u[0]===id||u[1]===id).flatMap(u=>u[2]);
+const partners=id=>U.filter(u=>u[0]===id||u[1]===id).map(u=>u[0]===id?u[1]:u[0]);
+const siblings=id=>[...new Set(U.filter(u=>u[2].includes(id)).flatMap(u=>u[2]))].filter(x=>x!==id);
+// the app's tree around one person: 2 generations up, partners and siblings, 1 down with the children's partners
+function hourglass(id){
+  const s=new Set([id]);let gen=[id];
+  for(let i=0;i<2;i++){gen=gen.flatMap(parents);gen.forEach(g=>s.add(g))}
+  partners(id).forEach(p=>s.add(p));siblings(id).forEach(p=>s.add(p));
+  children(id).forEach(c=>{s.add(c);partners(c).slice(0,1).forEach(p=>s.add(p))});
+  return s;
+}
+// shortest chain of family links between two people (parents, children, partners)
+function chain(a,b){
+  const prev={[a]:null},q=[a];
+  while(q.length){const c=q.shift();if(c===b)break;for(const n of[...parents(c),...children(c),...partners(c)])if(!(n in prev)){prev[n]=c;q.push(n)}}
+  if(!(b in prev))return[];const out=[];for(let c=b;c;c=prev[c])out.unshift(c);return out;
+}
+const st={sel:null,wide:true,dim:false};
+const stage=document.getElementById('stage'),world=document.getElementById('world'),inner=document.getElementById('inner'),svg=document.getElementById('links'),panel=document.getElementById('panel');
+const cards={};
+function card(id){
+  const p=P[id],b=document.createElement('button');
+  b.className='card '+p.s+' enter';b.innerHTML='<span class="av"></span><span class="tx"><span class="nm"></span><span class="rl"></span></span>';
+  b.querySelector('.av').textContent=p.n[0];b.querySelector('.nm').textContent=p.n;b.querySelector('.rl').textContent=p.rel;
+  b.onclick=()=>pick(id===st.sel?null:id);inner.appendChild(b);return b;
+}
+function render(){
+  const base=hourglass('me');
+  const shown=st.sel?(st.wide?new Set([...base,...hourglass(st.sel)]):hourglass(st.sel)):base;
+  const path=st.sel&&st.wide&&st.sel!=='me'?chain('me',st.sel):[];
+  const onPath=new Set(path);
+  // everyone in the chain is shown, even beyond the generations of either tree, so the connection is never broken
+  path.forEach(i=>shown.add(i));
+  const ids=[...shown];
+  const xs=ids.map(i=>P[i].x*UNIT),ys=ids.map(i=>P[i].r*ROW);
+  const minX=Math.min(...xs),maxX=Math.max(...xs)+CW,minY=Math.min(...ys),maxY=Math.max(...ys)+CH;
+  const W=maxX-minX,H=maxY-minY;
+  const avail=stage.clientWidth-40, s=Math.max(.62,Math.min(1,avail/W));
+  world.style.width=W*s+'px';world.style.height=H*s+'px';inner.style.transform=`scale(${s})`;
+  const pos=i=>({x:P[i].x*UNIT-minX,y:P[i].r*ROW-minY});
+  // x grows to the right, so the father's side (larger x) is on the right, as in the app in Hebrew
+  const X=i=>pos(i).x;
+  for(const id in P){
+    const on=shown.has(id);
+    if(on&&!cards[id])cards[id]=card(id);
+    const b=cards[id];if(!b)continue;
+    if(!on){b.style.opacity=0;b.style.pointerEvents='none';continue}
+    b.style.pointerEvents='';b.style.opacity='';
+    b.style.transform=`translate(${X(id)}px,${pos(id).y}px)`;
+    b.classList.toggle('me',id==='me');b.classList.toggle('sel',id===st.sel);
+    b.classList.toggle('path',onPath.has(id)&&id!==st.sel);
+    b.classList.toggle('dim',st.dim&&path.length>0&&!onPath.has(id));
+    const added=st.sel&&st.wide&&!base.has(id);
+    let plus=b.querySelector('.plus');
+    if(added&&!plus){plus=document.createElement('span');plus.className='plus';plus.textContent='+';b.appendChild(plus)}
+    if(!added&&plus)plus.remove();
+    requestAnimationFrame(()=>b.classList.remove('enter'));
+  }
+  // lines: couples side by side, children hang from the middle of the couple
+  const seg=[];const cx=i=>X(i)+CW/2,cy=i=>pos(i).y+CH/2;
+  const pathEdge=(a,b)=>path.some((p,k)=>k&&((path[k-1]===a&&p===b)||(path[k-1]===b&&p===a)));
+  for(const [a,b,kids] of U){
+    const A=shown.has(a),B=shown.has(b);if(!A&&!B)continue;
+    let mx,my;
+    if(A&&B){const l=cx(a)<cx(b)?a:b,r=l===a?b:a;mx=(cx(a)+cx(b))/2;my=cy(a);
+      seg.push({d:[[cx(l)+CW/2,my],[cx(r)-CW/2,my]],p:pathEdge(a,b)});}
+    else{const o=A?a:b;mx=cx(o);my=pos(o).y+CH}
+    for(const k of kids){if(!shown.has(k))continue;
+      const bar=pos(k).y-(ROW-CH)/2,top=pos(k).y;
+      const viaA=pathEdge(a,k),viaB=pathEdge(b,k);
+      seg.push({d:[[mx,my],[mx,bar],[cx(k),bar],[cx(k),top]],p:viaA||viaB});
+      if((viaA||viaB)&&A&&B){const par=viaA?a:b;seg.push({d:[[cx(par)+(cx(par)<mx?CW/2:-CW/2),my],[mx,my]],p:true})}
+    }
+  }
+  seg.sort((m,n)=>m.p-n.p);
+  svg.innerHTML=seg.map(g=>`<polyline class="ln${g.p?' path':''}" points="${g.d.map(p=>p.join(',')).join(' ')}"/>`).join('');
+  drawPanel(path,base);
+  document.getElementById('wide').classList.toggle('on',st.wide);
+  document.getElementById('wide').querySelector('.ck').textContent=st.wide?'✓':'';
+  document.getElementById('dimBtn').classList.toggle('on',st.dim);
+}
+function drawPanel(path,base){
+  const id=st.sel;
+  if(!id){panel.innerHTML='<p class="empty">לחצו על כרטיס בעץ, או על אחת האפשרויות למעלה.</p>';return}
+  const p=P[id];
+  const added=st.wide?new Set([...hourglass(id),...path].filter(x=>!base.has(x))).size:0;
+  let h=`<div class="ph"><div class="big ${p.s}"></div><div><h2></h2><span class="tag"></span></div><button class="x" aria-label="סגירה">×</button></div>`;
+  if(path.length>1){h+='<h3>הקשר אליך</h3><ol class="steps">'+path.map(i=>`<li data-i="${i}"></li>`).join('')+'</ol>'}
+  if(st.wide&&id!=='me')h+=`<p class="note">${added?`נוספו לעץ ${added} אנשים מהעץ של ${p.n}.`:`כל הקרובים של ${p.n} כבר מופיעים בעץ שלך.`}</p>`;
+  if(!st.wide)h+='<p class="note">בלי תצוגה רחבה העץ עובר להיות סביב האדם שנבחר, והעץ שלך נעלם.</p>';
+  panel.innerHTML=h;
+  panel.querySelector('.big').textContent=p.n[0];panel.querySelector('h2').textContent=p.n;panel.querySelector('.tag').textContent=p.rel;
+  panel.querySelectorAll('.steps li').forEach(li=>{const q=P[li.dataset.i];li.textContent=q.n+' ';const sm=document.createElement('small');sm.textContent=li.dataset.i==='me'?'(את/ה)':`(${q.rel})`;li.appendChild(sm)});
+  panel.querySelector('.x').onclick=()=>pick(null);
+}
+function pick(id){st.sel=id;render()}
+document.querySelectorAll('.try button').forEach(b=>b.onclick=()=>pick(b.dataset.p));
+document.getElementById('home').onclick=()=>pick(null);
+document.getElementById('wide').onclick=()=>{st.wide=!st.wide;render()};
+document.getElementById('dimBtn').onclick=()=>{st.dim=!st.dim;render()};
+const ro=new ResizeObserver(()=>render());ro.observe(stage);
+st.sel='daniel';render();
+}
+</script>

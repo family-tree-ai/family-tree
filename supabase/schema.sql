@@ -179,7 +179,7 @@ language sql stable set search_path = public, extensions as $$
 $$;
 
 -- true when `input` equals one of the candidates, or is one of its words
--- ("Shlomi" matches "שלמה (שלומי)" via the Hebrew field, "Denise" matches "Denise Grannie")
+-- ("Dudi" matches "דוד (דודי)" via the Hebrew field, "Anna" matches "Anna Granny")
 create or replace function public.name_match(input text, variadic candidates text[]) returns boolean
 language sql stable set search_path = public, extensions as $$
   select length(public.norm_name(input)) >= 2 and exists (

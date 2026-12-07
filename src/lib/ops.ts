@@ -142,7 +142,7 @@ export function applyFinding(data: FamilyData, f: Finding): FamilyData {
     (p as unknown as Record<string, unknown>)[group] = ev;
     if (group === 'death' || group === 'burial') p.deceased = true;
   } else if (field === 'middleName' || field === 'middleNameHe' || field === 'nickname' || field === 'nicknameHe') {
-    // middle names and nicknames often sit inside the first name ("Denise Caroline", "Shlomo (Momi)"): move them out
+    // middle names and nicknames often sit inside the first name ("Anna Maria", "David (Dudi)"): move them out
     const firstKey = field.endsWith('He') ? 'firstNameHe' : 'firstName';
     const middle = String(value).trim();
     p[field] = middle;
@@ -155,7 +155,7 @@ export function applyFinding(data: FamilyData, f: Finding): FamilyData {
 
 /**
  * A first name without the given words, when they appear in it as whole words
- * (also in parentheses): "Raphael(Haim)" − "Haim" = "Raphael", "Aline Pauline (Alice)" − "Pauline" = "Aline (Alice)".
+ * (also in parentheses): "Daniel(Eli)" − "Eli" = "Daniel", "Marie Louise (Lou)" − "Louise" = "Marie (Lou)".
  * Never leaves the first name empty.
  */
 export function withoutWords(first: string, words: string): string {

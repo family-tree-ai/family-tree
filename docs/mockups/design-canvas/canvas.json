@@ -1,0 +1,47 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-22T22:10:00Z" },
+  "title": "Family Tree – Material Redesign",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 390, "h": 844, "title": "1 · Sign in", "is_interactive": true },
+    "Register.dc.html": { "x": 470, "y": 0, "w": 390, "h": 844, "title": "2 · Who are you? (registration)", "is_interactive": true },
+    "Pending.dc.html": { "x": 940, "y": 0, "w": 390, "h": 844, "title": "3 · Waiting for approval (names only)" },
+    "Home.dc.html": { "x": 0, "y": 1250, "w": 390, "h": 844, "title": "4 · Tree home + search + account", "is_interactive": true },
+    "Filters.dc.html": { "x": 470, "y": 1250, "w": 390, "h": 844, "title": "5 · Tree view sheet", "is_interactive": true },
+    "Person.dc.html": { "x": 0, "y": 2500, "w": 390, "h": 844, "title": "6 · Person page", "is_interactive": true },
+    "AddRelative.dc.html": { "x": 470, "y": 2500, "w": 390, "h": 844, "title": "7 · Add a relative", "is_interactive": true },
+    "Edit.dc.html": { "x": 940, "y": 2500, "w": 390, "h": 844, "title": "8 · Edit person (full-screen dialog)", "is_interactive": true },
+    "Documents.dc.html": { "x": 0, "y": 3750, "w": 390, "h": 844, "title": "9 · Photos & documents", "is_interactive": true },
+    "Map.dc.html": { "x": 470, "y": 3750, "w": 390, "h": 844, "title": "10 · Map of places", "is_interactive": true },
+    "AdminInbox.dc.html": { "x": 0, "y": 5000, "w": 390, "h": 844, "title": "11 · Admin inbox", "is_interactive": true },
+    "AdminUsers.dc.html": { "x": 470, "y": 5000, "w": 390, "h": 844, "title": "12 · Users & tools", "is_interactive": true },
+    "DesktopHome.dc.html": { "x": 0, "y": 6300, "w": 1440, "h": 900, "title": "D1 · Desktop: tree + person side sheet", "expand": "fill", "is_interactive": true },
+    "DesktopPerson.dc.html": { "x": 1520, "y": 6300, "w": 1440, "h": 900, "title": "D2 · Desktop: person page", "expand": "fill", "is_interactive": true },
+    "DesktopEdit.dc.html": { "x": 3040, "y": 6300, "w": 1440, "h": 900, "title": "D3 · Desktop: edit person", "expand": "fill", "is_interactive": true },
+    "DesktopDocuments.dc.html": { "x": 0, "y": 7560, "w": 1440, "h": 900, "title": "D4 · Desktop: photos & documents", "expand": "fill", "is_interactive": true },
+    "DesktopMap.dc.html": { "x": 1520, "y": 7560, "w": 1440, "h": 900, "title": "D5 · Desktop: map", "expand": "fill", "is_interactive": true },
+    "DesktopAdmin.dc.html": { "x": 3040, "y": 7560, "w": 1440, "h": 900, "title": "D6 · Desktop: admin inbox", "expand": "fill", "is_interactive": true }
+  },
+  "order": [
+    "Main.dc.html", "Register.dc.html", "Pending.dc.html",
+    "Home.dc.html", "Filters.dc.html",
+    "Person.dc.html", "AddRelative.dc.html", "Edit.dc.html",
+    "Documents.dc.html", "Map.dc.html",
+    "AdminInbox.dc.html", "AdminUsers.dc.html",
+    "DesktopHome.dc.html", "DesktopPerson.dc.html", "DesktopEdit.dc.html",
+    "DesktopDocuments.dc.html", "DesktopMap.dc.html", "DesktopAdmin.dc.html"
+  ],
+  "notes": {
+    "r1": { "x": 0, "y": -300, "text": "Getting in: sign-in, registration, waiting", "kind": "title1", "maxW": 1330 },
+    "r2": { "x": 0, "y": 950, "text": "The tree: search bar, chips, bottom navigation", "kind": "title1", "maxW": 1330 },
+    "r3": { "x": 0, "y": 2200, "text": "A person: Contacts-style page, add, edit", "kind": "title1", "maxW": 1330 },
+    "r4": { "x": 0, "y": 3450, "text": "Media & places", "kind": "title1", "maxW": 860 },
+    "r5": { "x": 0, "y": 4700, "text": "Admin: inbox, users, tools", "kind": "title1", "maxW": 860 },
+    "d1": { "x": 0, "y": 6000, "text": "Desktop · מחשב: tree, person, edit", "kind": "title1", "maxW": 4480 },
+    "d2": { "x": 0, "y": 7290, "text": "Desktop · מחשב: photos, map, admin", "kind": "title1", "maxW": 4480 },
+    "how": { "x": 940, "y": 1250, "w": 340, "text": "Press Play on any artboard with a blue mark to try it. Links jump between screens: e.g. the tree card opens the person page, the bottom bar switches Tree / Map / Manage, the + button opens Add a relative.\n\nAll names are invented examples.", "size": "m" }
+  },
+  "designSystems": []
+}

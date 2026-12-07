@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
+<title>My Family Tree Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Noto+Sans:wght@400;500;600&family=Noto+Sans+Hebrew:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product, warm and trustworthy: a family's own place that does research for them
+   IDEA the family tree itself: two families drawn as branches, joined by a gold thread (the "connection chain" we already built)
+   PICTURE the hero tree on the landing page; every other screen is the working product, shown mid-use
+   COLOUR warm white ground, ink green-black, leaf green #3d6a2e leads, gold #b07d10 marks connections, soft blue for the second family
+   TYPE Rubik (display, Latin + Hebrew) + Noto Sans / Noto Sans Hebrew
+   LAYOUT a Hebrew switcher on top; each screen in a browser frame; landing: title across, tree beneath; app screens: rail + canvas + panel; phone: everything stacks */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#12150f);--back:light-dark(#efece3,#0b0d09);--card:light-dark(#ffffff,#1b1f17);--soft:light-dark(#f4f2ea,#20251c);--ink:light-dark(#1b2016,#e3e6dc);--ink2:light-dark(#4f5548,#b9bfb0);--line:light-dark(#d9d6cb,#3a4034);--green:light-dark(#3d6a2e,#9fd286);--greenSoft:light-dark(#dfeccf,#2f3f28);--onGreen:light-dark(#ffffff,#10200a);--gold:light-dark(#b07d10,#efc56c);--goldSoft:light-dark(#f8ecce,#43361a);--blue:light-dark(#4f79a8,#8fb4df);--blueSoft:light-dark(#e3ecf6,#22303f);--red:light-dark(#a8463a,#f0a094)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--back);color:var(--ink);font:16px/1.55 'Noto Sans','Noto Sans Hebrew',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:Rubik,'Noto Sans Hebrew',sans-serif;letter-spacing:-.02em}
+button{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--back) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-block:10px}
+.top b{font-family:Rubik,sans-serif;font-size:17px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{height:34px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:14px;font-weight:500;cursor:pointer}
+.tabs button[aria-current=true]{background:var(--greenSoft);border-color:transparent}
+.intro{padding-block:22px 6px}
+.intro h1{font-size:clamp(28px,4vw,42px);line-height:1.08;margin:0 0 6px}
+.intro p{margin:0;color:var(--ink2);max-width:74ch}
+.frame{margin:16px 0 40px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg);box-shadow:0 1px 3px rgb(0 0 0/.06)}
+.chrome{display:flex;align-items:center;gap:8px;padding:9px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:13px;color:var(--ink2)}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.url{flex:1;text-align:center;background:var(--card);border-radius:8px;padding:3px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.screen{direction:ltr;text-align:left}
+[hidden]{display:none!important}
+.note{direction:rtl;text-align:right;font-size:14px;color:var(--ink2);background:var(--goldSoft);border-radius:12px;padding:10px 14px;margin:14px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:42px;padding:0 18px;border-radius:21px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn.pri{background:var(--green);color:var(--onGreen);border-color:transparent}
+.btn.gold{background:var(--gold);color:#fff;border-color:transparent}
+.btn.sm{height:34px;padding:0 14px;font-size:14px}
+.pad{padding:clamp(18px,3vw,36px)}
+.muted{color:var(--ink2)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--soft);white-space:nowrap}
+.chip.g{background:var(--greenSoft)}.chip.y{background:var(--goldSoft)}.chip.b{background:var(--blueSoft)}
+.logo{display:inline-flex;align-items:center;gap:8px;font-family:Rubik,sans-serif;font-weight:700;font-size:19px}
+.logo svg{width:26px;height:26px}
+/* landing */
+.lnav{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:14px clamp(18px,3vw,36px);border-bottom:1px solid var(--line)}
+.lnav nav{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:var(--ink2);flex:1}
+.langsel{width:auto;height:34px;font-size:14px;padding:0 8px;border-radius:9px}
+.hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:center}
+.hero h2{font-size:clamp(34px,4.6vw,56px);line-height:1.04;margin:0 0 14px}
+.hero p.lead{font-size:18px;color:var(--ink2);margin:0 0 20px;max-width:34em}
+.ctas{display:flex;flex-wrap:wrap;gap:10px}
+.trust{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.treefig{position:relative}
+.treefig svg{width:100%;height:auto;display:block}
+.tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 10px}
+.tag i{width:10px;height:10px;border-radius:50%}
+.tag.goldt{border-color:var(--gold);background:var(--goldSoft)}
+.steps4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.step h3{margin:8px 0 4px;font-size:18px}
+.step p{margin:0;font-size:15px;color:var(--ink2)}
+.num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--greenSoft);font-weight:700;font-family:Rubik,sans-serif}
+.sec{border-top:1px solid var(--line)}
+.sec h2{font-size:clamp(26px,3vw,34px);margin:0 0 6px;line-height:1.1}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+.find{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.find .hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.score{font-family:Rubik,sans-serif;font-weight:700;font-size:15px;color:var(--green);background:var(--greenSoft);border-radius:10px;padding:2px 10px}
+.quote{margin:10px 0;padding:10px 12px;border-left:3px solid var(--gold);background:var(--soft);border-radius:8px;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.list{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.list li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;font-size:16px}
+.list li::before{content:"";width:12px;height:12px;margin-top:7px;border-radius:50%;background:var(--green)}
+.prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.price{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.price.best{border:2px solid var(--green)}
+.price h3{margin:0;font-size:18px}
+.price .amt{font-family:Rubik,sans-serif;font-size:30px;font-weight:700;line-height:1}
+.price ul{margin:0;padding-left:18px;font-size:14px;color:var(--ink2);display:grid;gap:4px}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink2)}
+/* sign in */
+.auth{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:560px}
+.authL{padding:clamp(22px,4vw,56px);display:flex;flex-direction:column;justify-content:center;gap:12px;max-width:480px;margin:0 auto;width:100%}
+.authR{background:var(--green);color:var(--onGreen);padding:clamp(22px,4vw,56px);display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden}
+.authR h3{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0 0 8px;position:relative}
+.authR p{margin:0;opacity:.9;position:relative}
+.invite{display:flex;gap:12px;align-items:center;background:var(--goldSoft);border-radius:14px;padding:12px 14px}
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;background:var(--blue)}
+.av.f{background:#b8607f}.av.g{background:var(--green)}
+.wide{width:100%}
+.or{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:13px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+input,select{font:inherit;font-size:16px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:0 12px;width:100%}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--ink2)}
+/* onboarding */
+.ob{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px}
+.prog{display:flex;gap:6px;margin-bottom:12px}.prog i{height:6px;flex:1;border-radius:3px;background:var(--line)}.prog i.on{background:var(--green)}
+.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;position:relative}
+.pc{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:14px;padding:12px;display:grid;gap:8px}
+.pc.f{border-left-color:#b8607f}
+.pc.me{grid-column:1/-1;max-width:320px;justify-self:center;width:100%;background:var(--greenSoft)}
+.pc h4{margin:0;font-size:15px}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:18px;text-align:center;display:grid;gap:8px;justify-items:center;background:var(--soft)}
+/* app shell */
+.app{display:grid;grid-template-columns:76px minmax(0,1fr) 320px;min-height:600px}
+.rail{border-right:1px solid var(--line);padding:12px 6px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.ri{display:grid;justify-items:center;gap:3px;font-size:11px;color:var(--ink2);padding:6px 4px;border-radius:12px;width:64px;text-align:center}
+.ri i{width:34px;height:24px;border-radius:12px;display:block;background:var(--soft)}
+.ri.on{color:var(--ink);font-weight:600}.ri.on i{background:var(--greenSoft)}
+.canvas{position:relative;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:18px 18px;padding:14px;overflow:hidden}
+.nexts{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.nx{flex:none;width:230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:14px;display:grid;gap:6px}
+.nx b{font-size:15px}
+.tc{position:absolute;width:150px;height:56px;display:flex;align-items:center;gap:8px;padding:0 8px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;font-size:12px;line-height:1.2}
+.tc.f{border-left-color:#b8607f}
+.tc .a{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700;background:var(--blue)}
+.tc.f .a{background:#b8607f}
+.tc b{display:block;font-size:13px}
+.tc.me{background:var(--greenSoft)}
+.tc.sel{box-shadow:0 0 0 3px var(--green)}
+.tc .bdg{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.treearea{position:relative;height:380px;margin-top:8px}
+.treearea svg{position:absolute;inset:0;width:100%;height:100%}
+.panel{border-left:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:12px}
+.ph{display:flex;gap:12px;align-items:center}
+.big{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:19px;background:#b8607f;flex:none}
+.panel h3{margin:0;font-size:21px}
+.box{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:15px}
+.ptabs{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line)}
+.ptabs button{flex:none;border:0;background:none;padding:8px 7px;font-size:13px;font-weight:600;color:var(--ink2);cursor:pointer;border-bottom:3px solid transparent}
+.ptabs button[aria-current=true]{color:var(--green);border-bottom-color:var(--green)}
+.cnt{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:var(--gold);color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 4px}
+.agree{color:var(--green);font-weight:600}.agree.one{color:var(--ink2)}
+.prop{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--card);border-radius:10px;padding:8px 10px;font-size:14px;cursor:pointer}
+.prop input{width:18px;height:18px;padding:0;accent-color:var(--green)}
+.prop span{display:grid;line-height:1.3}.prop small{color:var(--ink2);font-size:12px}
+.kv{display:grid;grid-template-columns:7em minmax(0,1fr);gap:4px 10px;font-size:15px}
+.kv dt{color:var(--ink2)}.kv dd{margin:0}
+/* members */
+.mem{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h3{margin:0 0 4px;font-size:18px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0}
+.row+.row{border-top:1px solid var(--line)}
+.row .who{flex:1;display:grid;line-height:1.3}
+.row select{width:auto;height:38px;font-size:14px}
+.share{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.linkbox{display:flex;gap:8px;margin-top:8px}
+.linkbox input{font-size:14px}
+.linkbox .btn{flex:none}
+.linkbox{flex-wrap:wrap}
+.linkbox input{flex:1 1 12em;width:auto}
+.rule{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:10px 0}
+.rule+.rule{border-top:1px solid var(--line)}
+.sw{position:relative;flex:none;width:46px;height:28px;border-radius:14px;border:0;background:var(--line);cursor:pointer}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.sw[aria-checked=true]{background:var(--green)}.sw[aria-checked=true]::after{left:22px}
+.sw[disabled]{opacity:.55;cursor:default}
+.roles{display:grid;gap:6px;font-size:14px;margin-top:6px}
+.roles div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px}
+/* research */
+.rs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:start}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);cursor:pointer;text-align:left;width:100%}
+.opt[aria-pressed=true]{border:2px solid var(--green);background:var(--greenSoft)}
+.opt .dot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--ink2);margin-top:2px}
+.opt[aria-pressed=true] .dot{border:6px solid var(--green)}
+.opt .box{flex:none;width:18px;height:18px;border-radius:5px;border:2px solid var(--ink2);margin-top:2px}
+.opt[aria-pressed=true] .box{background:var(--green);border-color:var(--green);box-shadow:inset 0 0 0 3px var(--greenSoft)}
+.opt span{display:grid;gap:2px}.opt small{color:var(--ink2);font-size:13px}
+.lbl{font-weight:600;font-size:15px;margin:14px 0 6px}
+input[type=range]{height:auto;padding:0;border:0;background:transparent;accent-color:var(--green)}
+.est{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.est div{background:var(--soft);border-radius:12px;padding:10px;text-align:center}
+.est b{display:block;font-family:Rubik,sans-serif;font-size:20px}
+.est span{font-size:12px;color:var(--ink2)}
+.bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--green);width:0;transition:width .3s}
+.log{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px;max-height:190px;overflow:auto}
+.log li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px}
+.log time{color:var(--ink2);font-variant-numeric:tabular-nums}
+.res{display:grid;gap:8px;margin-top:10px}
+.demo-sw{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px clamp(18px,3vw,36px);background:var(--goldSoft);font-size:14px}
+.seg2{display:flex;flex-wrap:wrap;gap:6px}
+.seg2 button{height:32px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:14px;cursor:pointer}
+.seg2 button[aria-pressed=true]{background:var(--greenSoft);border-color:transparent}
+.lock{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px}
+.gen{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.gen span:first-child{display:grid;line-height:1.3}.gen small{color:var(--ink2);font-size:13px}
+.gbar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.gbar i{display:block;height:100%;background:var(--green)}
+.ri2{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px}
+/* connections */
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:stretch}
+.side{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:8px}
+.side.y{border-color:var(--blue)}
+.mid{display:grid;place-items:center;align-content:center;gap:4px;text-align:center}
+.mid .score{font-size:20px;background:var(--goldSoft);color:var(--gold)}
+.ok{color:var(--green);font-weight:600}.no{color:var(--red);font-weight:600}
+.cands{display:grid;gap:8px}
+/* settings */
+.setg{display:grid;grid-template-columns:220px minmax(0,1fr);gap:26px;align-items:start}
+.snav{display:grid;gap:2px}
+.snav span{padding:9px 12px;border-radius:10px;font-size:15px;color:var(--ink2)}
+.snav span.on{background:var(--greenSoft);color:var(--ink);font-weight:600}
+.krow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
+.krow h3{margin:0 0 6px}
+.ck{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:15px}.ck input{width:18px;height:18px;padding:0;accent-color:var(--green)}
+/* plan (Hebrew) */
+.plan{direction:rtl;text-align:right}
+.plan h2{font-size:clamp(24px,3vw,32px);margin:28px 0 8px;line-height:1.15}
+.plan h3{font-size:19px;margin:0 0 4px}
+.plan p{max-width:72ch}
+.pillars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pillars div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:15px}
+.arch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;direction:ltr;text-align:left}
+.arch div{border-radius:14px;padding:12px 14px;font-size:14px;background:var(--card);border:1px solid var(--line)}
+.arch b{display:block;font-family:Rubik,sans-serif;font-size:15px;margin-bottom:4px}
+.arch .a1{grid-column:1/-1;background:var(--greenSoft);border-color:transparent}
+.arch .a2{grid-column:1/-1;background:var(--soft)}
+.arch .ai{background:var(--goldSoft);border-color:transparent}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--ink2);font-size:14px}
+.phase{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.phase div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;font-size:14px}
+.phase div:first-child{border:2px solid var(--green)}
+.phase b{display:block;font-family:Rubik,sans-serif;font-size:16px;margin-bottom:4px}
+.phase ul{margin:0;padding-right:18px;display:grid;gap:3px}
+.decide{background:var(--goldSoft);border-radius:16px;padding:14px 18px}
+.decide ol{margin:6px 0 0;padding-right:20px;display:grid;gap:6px}
+@media(max-width:1000px){.app{grid-template-columns:64px minmax(0,1fr)}.panel{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.prices,.steps4{grid-template-columns:repeat(2,minmax(0,1fr))}.pillars{grid-template-columns:repeat(2,minmax(0,1fr))}.phase{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.setg{grid-template-columns:minmax(0,1fr)}.snav{display:flex;flex-wrap:wrap}.hero,.two,.auth,.ob,.mem,.rs,.lock{grid-template-columns:minmax(0,1fr)}.authR{min-height:200px}.cmp{grid-template-columns:minmax(0,1fr)}.mid{padding:4px 0}.app{grid-template-columns:minmax(0,1fr)}.rail{flex-direction:row;justify-content:space-around;border-right:0;border-bottom:1px solid var(--line)}.arch{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.prices,.steps4,.pillars,.phase{grid-template-columns:minmax(0,1fr)}.mini{grid-template-columns:minmax(0,1fr)}.est{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}.treearea{transform:scale(.55);transform-origin:top left;width:182%;height:215px}.lnav nav{display:none}.kv{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="top" dir="rtl">
+  <div class="wrap">
+    <b>הדמיה: האתר לכל העולם</b>
+    <div class="tabs" id="tabs">
+      <button data-v="landing">דף נחיתה</button>
+      <button data-v="signin">כניסה</button>
+      <button data-v="start">התחלה</button>
+      <button data-v="tree">העץ</button>
+      <button data-v="family">משפחה והרשאות</button>
+      <button data-v="research">מחקר</button>
+      <button data-v="connect">חיבורים</button>
+      <button data-v="settings">הגדרות</button>
+      <button data-v="plan">התוכנית</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro" dir="rtl">
+    <h1>אילן יוחסין לכל משפחה, עם מחקר שעושה את העבודה</h1>
+    <p>כל מה שבנינו לאתר המשפחה, פתוח לכל אחד: נרשמים, בונים עץ, מזמינים קרובים, וכל אחד יכול להריץ מחקר עם מפתח API אישי אחד או כמה (Anthropic, OpenAI, Google Gemini), גם כשבעץ יש רק אותו. המוצר חינם, עם תמיכה במייל. ברקע המערכת מחפשת קשרים בין עצים של משפחות שונות. המסכים באנגלית, ובדף הנחיתה אפשר לבחור שפה ולראות אותו מתחלף. האנשים בהדמיה בדויים.</p>
+  </div>
+
+  <div class="frame">
+    <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url" id="url">My Family Tree</span></div>
+
+    <!-- ============ LANDING ============ -->
+    <section class="screen" id="v-landing">
+      <div class="lnav">
+        <span class="logo"><svg viewBox="0 0 26 26"><circle cx="13" cy="7" r="4.5" fill="var(--green)"/><circle cx="6" cy="19" r="4" fill="var(--green)"/><circle cx="20" cy="19" r="4" fill="var(--gold)"/><path d="M13 11v4M13 15H6v0M13 15h7" stroke="var(--ink2)" stroke-width="1.6" fill="none"/></svg>My Family Tree</span>
+        <nav><span>How it works</span><span>Research</span><span>Free</span><span>Privacy</span></nav>
+        <select class="langsel" id="langSel" aria-label="Language"></select>
+        <button class="btn sm" data-go="signin">Sign in</button>
+        <button class="btn sm pri" data-go="start">Start your tree</button>
+      </div>
+      <div class="pad hero">
+        <div id="heroText">
+          <h2 id="hT">Build your family tree. Let research fill in the rest.</h2>
+          <p class="lead" id="hL">Start with what you know and invite your relatives. An AI researcher searches records, graves and archives for you, and every finding comes with its source and waits for your approval.</p>
+          <div class="ctas"><button class="btn pri" data-go="start" id="hC1">Start free</button><button class="btn" data-go="tree" id="hC2">See a sample tree</button></div>
+          <div class="trust"><span class="chip g">Private by default</span><span class="chip">Living people stay hidden</span><span class="chip">Every finding sourced</span></div>
+        </div>
+        <div class="treefig">
+          <svg id="heroTree" viewBox="0 10 600 385" role="img" aria-label="Two family trees joined by a gold line through a shared ancestor"></svg>
+          <div class="tags"><span class="tag"><i style="background:var(--green)"></i>Cohen family · 214 people</span><span class="tag goldt"><i style="background:var(--gold)"></i>Shared ancestor: Joseph Haddad, b. 1871</span><span class="tag"><i style="background:var(--blue)"></i>Haddad family · 96 people</span></div>
+        </div>
+      </div>
+      <div class="pad sec">
+        <h2>Four steps, no genealogy degree needed</h2>
+        <p class="muted" style="margin:0 0 16px">Most families have a first tree in ten minutes.</p>
+        <div class="steps4">
+          <div class="step"><span class="num">1</span><h3>Build</h3><p>Start with yourself, your parents and grandparents, or import a GEDCOM file from any genealogy site.</p></div>
+          <div class="step"><span class="num">2</span><h3>Invite</h3><p>Send a link on WhatsApp or email. Relatives join, add what they remember and upload photos.</p></div>
+          <div class="step"><span class="num">3</span><h3>Research</h3><p>Pick a person, a branch or the whole tree, even if it is just you. The researcher searches public records and brings back sourced findings.</p></div>
+          <div class="step"><span class="num">4</span><h3>Connect</h3><p>When another family's tree shares an ancestor with yours, both of you are asked before anything links.</p></div>
+        </div>
+      </div>
+      <div class="pad sec two">
+        <div>
+          <h2>Every finding shows its proof</h2>
+          <p class="muted">A score you can understand, the exact sentence from the source, and a saved copy of the page. Findings come back as your own private proposals, and you choose which ones to send to the tree as suggestions.</p>
+          <ul class="list"><li>Civil records, graves, newspapers, published family books</li><li>Names in their original script and in Latin letters</li><li>Translated for you, with the original one click away</li></ul>
+        </div>
+        <div class="find">
+          <div class="hd"><div><b>Birth record found for Rachel Attal</b><div class="muted" style="font-size:14px">Born 1902 in Oran · father Moïse Attal</div></div><span class="score">91%</span></div>
+          <div class="quote">« Rachel, fille de Moïse Attal, négociant, et de Esther Benichou, née le 4 mars 1902 »<div class="muted" style="font-size:14px;margin-top:4px">Translation: Rachel, daughter of Moïse Attal, merchant, and Esther Benichou, born 4 March 1902</div></div>
+          <div class="muted" style="font-size:13px;margin-bottom:10px">Source: civil register, Oran 1902 · copy saved · found by research on 28 Nov</div>
+          <div class="acts"><button class="btn sm pri">Submit as a suggestion</button><button class="btn sm">Not her</button><button class="btn sm">Open source</button></div>
+        </div>
+      </div>
+      <div class="pad sec two">
+        <div class="find" style="display:grid;gap:10px">
+          <div class="row" style="padding:0"><span class="av g">DC</span><div class="who"><b>Daniel Cohen</b><span class="muted" style="font-size:14px">Owner · edits, manages people</span></div></div>
+          <div class="row"><span class="av f">RC</span><div class="who"><b>Ruth Cohen</b><span class="muted" style="font-size:14px">Editor · edits directly</span></div></div>
+          <div class="row"><span class="av">NC</span><div class="who"><b>Noa Cohen</b><span class="muted" style="font-size:14px">Viewer · sees the whole tree</span></div></div>
+        </div>
+        <div>
+          <h2>Your family, your rules</h2>
+          <ul class="list"><li>Three simple roles: viewer, editor and owner</li><li>Owners decide whether the tree is private or public</li><li>Anyone can run research; proposals stay private until they send them</li><li>Living people are visible only to your invited family</li><li>Your tree is never linked to another without both sides agreeing</li><li>Download everything as GEDCOM, or delete it, any time</li></ul>
+        </div>
+      </div>
+      <div class="pad sec">
+        <h2>Free. Research runs on your own AI key.</h2>
+        <p class="muted" style="margin:0 0 16px">No plans and no payments. Build, invite and connect for free; research uses a key you connect in Settings.</p>
+        <div class="two" style="align-items:stretch">
+          <div class="price"><h3>Everything is free</h3><ul><li>Unlimited people and relatives</li><li>Photos and documents</li><li>Invites, roles and automatic connection search</li><li>Translation and native names</li></ul></div>
+          <div class="price"><h3>Bring your own AI key</h3><ul><li>Connect an Anthropic, OpenAI or Google Gemini key once, in Settings</li><li>Use one key, or several at once: each model researches on its own, then the results are cross-checked and merged</li><li>Stored encrypted, used only for your research; the provider bills you directly</li></ul></div>
+        </div>
+      </div>
+      <div class="pad sec foot"><span>My Family Tree</span><span>Privacy · Terms · Support by email</span></div>
+    </section>
+
+    <!-- ============ SIGN IN ============ -->
+    <section class="screen" id="v-signin" hidden>
+      <div class="auth">
+        <div class="authL">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="logo"><svg viewBox="0 0 26 26"><circle cx="13" cy="7" r="4.5" fill="var(--green)"/><circle cx="6" cy="19" r="4" fill="var(--green)"/><circle cx="20" cy="19" r="4" fill="var(--gold)"/><path d="M13 11v4M13 15H6M13 15h7" stroke="var(--ink2)" stroke-width="1.6" fill="none"/></svg>My Family Tree</span><select class="langsel" id="langSel2" aria-label="Language"></select></div>
+          <div class="invite"><span class="av f">RC</span><div><b>Ruth Cohen invited you</b><div class="muted" style="font-size:14px">to the Cohen family tree · 214 people</div></div></div>
+          <h2 class="disp" style="font-size:30px;margin:8px 0 0;line-height:1.1">Join your family</h2>
+          <p class="muted" style="margin:0">No password to remember. Pick one:</p>
+          <button class="btn wide">Continue with Google</button>
+          <button class="btn wide">Continue with Apple</button>
+          <div class="or">or</div>
+          <label class="f" for="em">Email<input id="em" type="email" value="noa.cohen@example.com"></label>
+          <button class="btn pri wide">Email me a sign-in link</button>
+          <p class="muted" style="font-size:13px;margin:4px 0 0">After you sign in, Ruth will see you joined and can confirm where you are in the tree.</p>
+        </div>
+        <div class="authR">
+          <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" style="position:absolute;inset:0;width:100%;height:100%;opacity:.25" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3"><path d="M200 300V170M200 170c-30-40-80-50-120-40M200 170c30-40 80-50 120-40M200 210c-40-10-70 0-100 20M200 210c40-10 70 0 100 20M200 130c0-30 10-50 0-80"/></g><g fill="#fff"><circle cx="80" cy="130" r="12"/><circle cx="320" cy="130" r="12"/><circle cx="100" cy="230" r="10"/><circle cx="300" cy="230" r="10"/><circle cx="200" cy="50" r="14"/></g></svg>
+          <h3>Everyone remembers a different part of the story</h3>
+          <p>Your aunt knows the village, your cousin has the photos. Here they end up in one place.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ONBOARDING ============ -->
+    <section class="screen" id="v-start" hidden>
+      <div class="pad ob">
+        <div>
+          <div class="prog"><i class="on"></i><i class="on"></i><i></i></div>
+          <span class="muted" style="font-size:14px">Step 2 of 3 · your parents</span>
+          <h2 class="disp" style="font-size:32px;margin:4px 0 6px;line-height:1.1">Who are your parents?</h2>
+          <p class="muted" style="margin:0 0 16px">Whatever you know is enough. You can fix it later, and relatives can fill in the rest.</p>
+          <div class="mini">
+            <div class="pc"><h4>Father</h4><input aria-label="Father's first name" value="Avi"><input aria-label="Father's surname" value="Cohen"><input aria-label="Father's birth year" placeholder="Born (year)" value="1958"></div>
+            <div class="pc f"><h4>Mother</h4><input aria-label="Mother's first name" value="Sarah"><input aria-label="Mother's surname at birth" value="Attal"><input aria-label="Mother's birth year" placeholder="Born (year)" value=""></div>
+            <div class="pc me"><h4>You</h4><span>Daniel Cohen · born 1986</span></div>
+          </div>
+          <div class="acts" style="margin-top:16px"><button class="btn pri">Next: grandparents</button><button class="btn">Skip for now</button></div>
+        </div>
+        <div style="display:grid;gap:14px;align-content:start">
+          <div class="drop"><b>Already have a tree?</b><span class="muted" style="font-size:14px">Export it as a GEDCOM file from any genealogy site or program and drop it here.</span><button class="btn sm">Choose file</button></div>
+          <div class="card"><h3>Who sees what</h3><p class="muted" style="margin:0;font-size:15px">You and the relatives you invite see everyone. Anyone else, if you ever share a link, sees only people who have died.</p></div>
+          <div class="card"><h3>Next</h3><p class="muted" style="margin:0;font-size:15px">After your grandparents we will suggest inviting the people who know the most. You can start research any time, even with just yourself in the tree.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TREE WORKSPACE ============ -->
+    <section class="screen" id="v-tree" hidden>
+      <div class="app">
+        <div class="rail"><span class="ri on"><i></i>Tree</span><span class="ri"><i></i>Map</span><span class="ri" data-go="research"><i></i>Research</span><span class="ri" data-go="connect"><i></i>Connect</span><span class="ri" data-go="family"><i></i>Family</span></div>
+        <div class="canvas">
+          <div class="nexts">
+            <div class="nx"><b>Invite Noa</b><span class="muted">Your sister hasn't joined yet. She can add her side.</span><button class="btn sm" data-go="family">Send invite</button></div>
+            <div class="nx"><b>3 research proposals</b><span class="muted">From your research on Rachel Attal. Only you see them until you send them.</span><button class="btn sm" data-go="research">Review</button></div>
+            <div class="nx" style="border-color:var(--gold)"><b>Possible connection</b><span class="muted">The Haddad family tree may share an ancestor with you.</span><button class="btn sm gold" data-go="connect">See why</button></div>
+          </div>
+          <div class="treearea" id="appTree"></div>
+        </div>
+        <aside class="panel">
+          <div class="ph"><span class="big">RA</span><div><h3>Rachel Attal</h3><span class="muted" style="font-size:14px">1902 – 1989 · great-grandmother</span></div></div>
+          <div class="acts"><button class="btn sm pri" data-ptab="research">Research Rachel</button><button class="btn sm">Edit</button><button class="btn sm">Photos · 4</button></div>
+          <div class="ptabs" id="ptabs"><button data-ptab="details">Details</button><button data-ptab="family">Family</button><button data-ptab="docs">Documents</button><button data-ptab="research" aria-current="true">Research <span class="cnt">3</span></button></div>
+          <div data-pane="details" hidden>
+            <dl class="box kv"><dt>Born</dt><dd>4 March 1902, Oran</dd><dt>Died</dt><dd>1989, Marseille</dd><dt>Native name</dt><dd dir="rtl" style="text-align:left">רחל אטל <span class="chip b" style="margin-left:4px">Hebrew</span></dd><dt>Occupation</dt><dd>Seamstress</dd></dl>
+            <div class="box" style="margin-top:10px"><b style="display:block;margin-bottom:4px">Life story</b>Rachel grew up above her father's shop in Oran and moved to Marseille in 1962 with her three children. <span class="muted" style="font-size:13px;display:block;margin-top:4px">Translated from French · Show original</span></div>
+          </div>
+          <div data-pane="family" hidden><div class="box">Parents, husband, children and siblings, as today.</div></div>
+          <div data-pane="docs" hidden><div class="box">Photos and documents, as today.</div></div>
+          <div data-pane="research">
+            <div class="box" style="display:grid;gap:8px">
+              <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>Your proposals</b><span class="muted" style="font-size:13px">Last run 2 Dec · Claude + GPT, merged</span></div>
+              <label class="prop"><input type="checkbox" checked> <span><b>Birth record, Oran 1902</b><small>Father Moïse Attal, mother Esther Benichou · <span class="agree">both models</span></small></span><span class="score">91%</span></label>
+              <label class="prop"><input type="checkbox" checked> <span><b>Occupation: seamstress</b><small>1936 census, Oran · <span class="agree">both models</span></small></span><span class="score">78%</span></label>
+              <label class="prop"><input type="checkbox"> <span><b>A brother, Élie Attal</b><small>A family tree someone compiled · <span class="agree one">one model</span></small></span><span class="score" style="color:var(--ink2);background:var(--soft)">48%</span></label>
+              <p class="muted" style="font-size:13px;margin:0">Only you see these. The ones you send become suggestions, and any editor can approve them, you too if you are one.</p>
+              <div class="acts"><button class="btn sm pri" id="sendProps">Send 2 as suggestions</button><button class="btn sm" data-go="research">Research Rachel again</button></div>
+            </div>
+          </div>
+          <div class="box"><b>Added by</b> Ruth Cohen · from her research, 28 Nov</div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ FAMILY & PERMISSIONS ============ -->
+    <section class="screen" id="v-family" hidden>
+      <div class="pad mem">
+        <div class="card">
+          <h3>People in the Cohen family tree</h3>
+          <p class="muted" style="margin:0 0 6px;font-size:14px">Owners change roles. A tree can have several owners, never fewer than one.</p>
+          <p class="note" id="ownerNote" hidden style="direction:ltr;text-align:left">A tree needs at least one owner. Make someone else an owner first.</p>
+          <div id="members"></div>
+        </div>
+        <div style="display:grid;gap:16px;align-content:start">
+          <div class="card">
+            <h3>Invite family</h3>
+            <p class="muted" style="margin:0;font-size:14px">Anyone with the link can ask to join. You decide their role.</p>
+            <div class="linkbox"><input readonly value="myfamilytree · join/cohen-7Fq2" aria-label="Invite link"><button class="btn sm pri" id="copy">Copy</button></div>
+            <div class="share"><button class="btn sm">WhatsApp</button><button class="btn sm">Email</button><button class="btn sm">QR code</button></div>
+            <label class="f" style="margin-top:10px" for="newRole">New people join as<select id="newRole"><option>Viewer</option><option>Editor</option></select></label>
+          </div>
+          <div class="card">
+            <h3>Who can see this tree</h3>
+            <p class="muted" style="margin:0 0 8px;font-size:14px">Only owners can change this.</p>
+            <div class="seg2" id="vis"><button aria-pressed="true">Private</button><button aria-pressed="false">Public</button></div>
+            <p class="muted" id="visHint" style="margin:8px 0 0;font-size:14px">Only people you invite can open it.</p>
+          </div>
+          <div class="card">
+            <h3>What each role can do</h3>
+            <div class="roles">
+              <div><b>Viewer</b><span>Sees the whole tree, changes nothing</span></div>
+              <div><b>Editor</b><span>Everything a viewer can, edits the tree directly and approves suggestions, their own too</span></div>
+              <div><b>Owner</b><span>Everything an editor can, manages people and roles, decides if the tree is public, and can delete the tree</span></div>
+              <div><b>Everyone</b><span>Can run AI research with their own keys. Results are private proposals; the ones they send become suggestions for any editor to approve</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RESEARCH ============ -->
+    <section class="screen" id="v-research" hidden>
+      <div class="pad rs" id="unlocked">
+        <div>
+          <h2 class="disp" style="font-size:30px;margin:0 0 4px;line-height:1.1">New research run</h2>
+          <p class="muted" style="margin:0">The researcher searches public sources only, never people who are alive beyond names and family links.</p>
+          <div class="lbl">Who to research</div>
+          <div class="opts" id="scope">
+            <button class="opt" data-n="1" aria-pressed="false"><i class="dot"></i><span><b>Rachel Attal</b><small>One person, deep search</small></span></button>
+            <button class="opt" data-n="38" aria-pressed="true"><i class="dot"></i><span><b>Mother's side (Attal)</b><small>38 people, oldest generations first</small></span></button>
+            <button class="opt" data-n="214" aria-pressed="false"><i class="dot"></i><span><b>Whole tree</b><small>214 people</small></span></button>
+          </div>
+          <div class="lbl">AI keys <span class="muted" style="font-weight:400;font-size:13px">· pick one or more</span></div>
+          <div class="opts" id="pay">
+            <button class="opt multi" data-v="claude" aria-pressed="true"><i class="box"></i><span><b>Anthropic (Claude)</b><small>sk-ant-…4f2c · connected</small></span></button>
+            <button class="opt multi" data-v="openai" aria-pressed="true"><i class="box"></i><span><b>OpenAI (GPT)</b><small>sk-proj-…9a1d · connected</small></span></button>
+            <button class="opt multi" data-v="gemini" aria-pressed="false" data-go="settings"><i class="box"></i><span><b>Google Gemini</b><small>Not connected · connect it in Settings</small></span></button>
+          </div>
+          <p class="note" id="mergeNote" style="direction:ltr;text-align:left">With 2 keys, each model researches on its own. The results are then cross-checked: findings both models agree on score higher, and disagreements are shown side by side.</p>
+          <button class="btn pri wide" id="run">Start research</button>
+          <p class="muted" style="font-size:13px;margin:8px 0 0">Research runs in the background, and each provider bills your own account. You get an email when your proposals are ready.</p>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">Mother's side · running</h3><span class="chip y" id="spent">$0.00 so far</span></div>
+          <div class="bar"><i id="prog"></i></div>
+          <ul class="log" id="log"></ul>
+          <div class="lbl">Your proposals so far</div>
+          <p class="muted" style="font-size:13px;margin:0">Only you see these. The ones you send become suggestions that any editor can approve.</p>
+          <div class="res" id="res"></div>
+          <button class="btn sm pri" id="sendRes" style="margin-top:10px">Send selected as suggestions</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CONNECTIONS ============ -->
+    <section class="screen" id="v-connect" hidden>
+      <div class="pad">
+        <h2 class="disp" style="font-size:30px;margin:0 0 4px;line-height:1.1">Your tree may connect with the Haddad family tree</h2>
+        <p class="muted" style="margin:0 0 16px">We compare people who have died across all trees. Nothing is linked and nothing private is shown until both owners agree.</p>
+        <div class="cmp">
+          <div class="side"><span class="chip g" style="justify-self:start">Your tree</span><b style="font-size:18px">Joseph Haddad</b><span dir="rtl" style="text-align:left">יוסף חדאד</span><dl class="kv"><dt>Born</dt><dd>1871, Fès</dd><dt>Wife</dt><dd>Messaouda</dd><dt>Children</dt><dd>Moïse, Rachel, Elie</dd></dl></div>
+          <div class="mid"><span class="score">87%</span><span class="muted" style="font-size:13px">likely the<br>same person</span></div>
+          <div class="side y"><span class="chip b" style="justify-self:start">Haddad family tree · 96 people</span><b style="font-size:18px">Youssef Haddad</b><span dir="rtl" style="text-align:left">يوسف حداد</span><dl class="kv"><dt>Born</dt><dd>about 1870, Fès</dd><dt>Wife</dt><dd>Messaouda Elbaz</dd><dt>Children</dt><dd>Moshe, Elie, Simha</dd></dl></div>
+        </div>
+        <div class="two" style="margin-top:18px;align-items:start">
+          <div class="card">
+            <h3>Why we think so</h3>
+            <ul class="list" style="font-size:15px"><li><span><span class="ok">Same</span> name in Latin and in Hebrew and Arabic script</span></li><li><span><span class="ok">Same</span> city and birth year within one year</span></li><li><span><span class="ok">Same</span> wife's first name; two children's names match</span></li><li><span><span class="no">Different</span>: one child appears only in their tree</span></li></ul>
+          </div>
+          <div class="card" id="decideCard">
+            <h3>If you both agree</h3>
+            <ul class="list" style="font-size:15px"><li>Joseph's branch shows that it continues in the Haddad tree</li><li>Each family keeps its own tree and its own rules</li><li>You can see each other's people who have died; living people stay private</li><li>Either side can undo it</li></ul>
+            <div class="acts" style="margin-top:12px"><button class="btn gold" id="accept">Yes, ask the Haddad family</button><button class="btn" id="notSame">Not the same person</button></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h3>Other possible connections</h3>
+          <div class="cands">
+            <div class="ri2"><span><b>Benichou family tree</b> · Esther Benichou, b. 1879, Tlemcen</span><span class="chip">71% · review</span></div>
+            <div class="ri2"><span><b>Elbaz tree</b> · Messaouda Elbaz, b. about 1874, Fès</span><span class="chip">64% · review</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="screen" id="v-settings" hidden>
+      <div class="pad setg">
+        <nav class="snav"><span>Profile</span><span>Language</span><span class="on">AI research keys</span><span>Notifications</span><span>Privacy and data</span></nav>
+        <div style="display:grid;gap:16px">
+          <div>
+            <h2 class="disp" style="font-size:30px;margin:0 0 4px;line-height:1.1">AI research keys</h2>
+            <p class="muted" style="margin:0">Research runs on your own key. Keys are stored encrypted, used only on our server for research you start, and never shown again in full. The provider bills you directly.</p>
+          </div>
+          <div class="card">
+            <div class="krow"><div><h3>Anthropic (Claude)</h3><span class="chip g">Connected</span> <span class="muted" style="font-size:14px">sk-ant-…4f2c · added 1 Dec · used for 3 runs, about $1.20</span></div><div class="acts"><button class="btn sm">Test</button><button class="btn sm">Replace</button><button class="btn sm">Remove</button></div></div>
+          </div>
+          <div class="card">
+            <div class="krow"><div><h3>OpenAI (GPT)</h3><span class="chip g">Connected</span> <span class="muted" style="font-size:14px">sk-proj-…9a1d · added 3 Dec · used for 1 run, about $0.70</span></div><div class="acts"><button class="btn sm">Test</button><button class="btn sm">Replace</button><button class="btn sm">Remove</button></div></div>
+          </div>
+          <div class="card">
+            <div class="krow"><div><h3>Google Gemini</h3><span class="chip">Not connected</span></div></div>
+            <ol style="margin:8px 0 10px;padding-left:20px;font-size:15px;display:grid;gap:4px"><li>Open Google AI Studio. If you signed in with Google, creating a key is one click.</li><li>Paste the key here.</li></ol>
+            <div class="linkbox" style="margin-top:0"><button class="btn sm">Open Google AI Studio</button><input aria-label="Gemini API key" placeholder="Paste your Gemini key"><button class="btn sm pri">Connect</button></div>
+          </div>
+          <div class="card">
+            <h3>For every new research run</h3>
+            <p class="muted" style="margin:4px 0 8px;font-size:14px">Use these keys. With more than one, each model researches on its own and the results are cross-checked and merged.</p>
+            <label class="ck"><input type="checkbox" checked> Anthropic (Claude)</label>
+            <label class="ck"><input type="checkbox" checked> OpenAI (GPT)</label>
+            <label class="ck muted"><input type="checkbox" disabled> Google Gemini (not connected)</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PLAN (Hebrew) ============ -->
+    <section class="screen plan pad" id="v-plan" hidden>
+      <h2 style="margin-top:0">התוכנית בקצרה</h2>
+      <p>להפוך את אתר המשפחה למוצר שכל משפחה יכולה לפתוח בעצמה בעשר דקות: עץ פרטי כברירת מחדל, הזמנת קרובים בקישור, מחקר שמביא הצעות עם מקור, שהמשתמש בוחר מה מהן לשלוח לעץ, וחיבור אוטומטי בין עצים של משפחות שונות, רק בהסכמת שני הצדדים. כמעט כל החלקים כבר קיימים אצלנו ועובדים על המשפחה שלנו. מה שחסר הוא בעיקר להפוך עץ אחד להרבה עצים, ומנוע מחקר שרץ בענן במקום אצלנו במחשב. המוצר חינם, עם תמיכה במייל, וכל משתמש מריץ מחקר על המפתחות שלו.</p>
+
+      <h2>שישה עמודים</h2>
+      <div class="pillars">
+        <div><h3>עץ לכל משפחה</h3>הרשמה עם Google, Apple או קישור במייל. מתחילים מעצמך ומההורים, או מייבאים GEDCOM. כל עץ נפרד לגמרי, עם הכללים שלו.</div>
+        <div><h3>משפחה והרשאות</h3>קישור הזמנה ב-WhatsApp. שלושה תפקידים: צופה (רואה את כל העץ), עורך (צופה + עריכה ישירה + אישור הצעות, גם שלו), בעלים (עורך + ניהול אנשים ותפקידים, קביעה אם העץ פרטי או ציבורי, ומחיקת העץ). אפשר כמה בעלים, אף פעם לא פחות מאחד. בלי כללי אישור: כל עורך מאשר הצעות.</div>
+        <div><h3>מחקר</h3>כל משתמש, בכל תפקיד, יכול להריץ מחקר, גם כשבעץ יש רק אותו: מהאדם בעץ (לשונית "מחקר" בחלונית) או מעמוד המחקר. רץ על מפתח אישי אחד או כמה (Anthropic, OpenAI, Gemini) מההגדרות, בלי תקרת הוצאה. עם כמה מפתחות, כל מודל חוקר לבד והתוצאות מוצלבות וממוזגות. התוצאות הן הצעות פרטיות; מה שנשלח הופך להצעה שכל עורך מאשר, גם מי ששלח אם הוא עורך.</div>
+        <div><h3>חיבורים בין עצים</h3>כל לילה המערכת משווה אנשים שנפטרו בין כל העצים: שמות בכל כתב, תאריכים, מקומות והורים. התאמה מוצגת לשני הבעלים, ורק אם שניהם מסכימים הענפים מתחברים.</div>
+        <div><h3>קל לכולם</h3>"הצעד הבא" על המסך, עבודה מהטלפון, בחירת שפה אחת שמחליפה את כל האתר (עשר שפות, כולל ערבית ועברית מימין לשמאל), תרגום אוטומטי ושם מקורי (כבר בנינו). בלי מונחים של גנאלוגים.</div>
+        <div><h3>פרטיות</h3>אנשים חיים מוצגים רק למשפחה המוזמנת. לא חוקרים אנשים חיים מעבר לשמות וקשרים. ייצוא ומחיקה בכל רגע. עומדים ב-GDPR ובחוק הגנת הפרטיות.</div>
+      </div>
+
+      <h2>איך זה בנוי</h2>
+      <div class="arch">
+        <div class="a1"><b>Web app (what we have today, grown up)</b>React + Vite, installable on phones (PWA). One language picker: English, Hebrew, French, Spanish, Portuguese, German, Russian, Arabic, Japanese, Chinese; right-to-left built in. Hosted on our own account (not the work GitHub).</div>
+        <div><b>Supabase</b>Sign-in, Postgres with a <code>tree_id</code> on every row and row-level security per tree and role, file storage per tree, encrypted vault for users' API keys.</div>
+        <div class="ai"><b>Research engine</b>One job format, three engines, always on the user's own keys: Claude (Managed Agents: Claude Opus 5.5 plans, Claude Haiku 5.5 reads pages, web search + fetch), OpenAI and Gemini (our own loop with each provider's web search). With several keys, the same run goes to each model; a merge step matches proposals (person + field + value), raises the score where models agree, and keeps disagreements side by side. No spending cap.</div>
+        <div class="ai"><b>Connection finder</b>Nightly job: phonetic and transliteration keys for names in every script, dates, places, parents. Close calls are checked by Claude Haiku 5.5 through the Batch API (half price).</div>
+        <div><b>Proposals → suggestions</b>A run writes private proposals for whoever ran it. What they send becomes an ordinary suggestion, and any editor approves it, the sender too if they are an editor. Owners set the tree private or public.</div>
+        <div><b>Messages</b>Invites by link, WhatsApp share and email; email when research ends or a connection is waiting.</div>
+        <div class="a2"><b>Jobs and safety</b>Research runs as queued jobs with status, logs, spend and a stop button. Source copies saved only from public pages; no bypassing bot protection. Living-people filter applied before anything leaves a tree.</div>
+      </div>
+
+      <h2>מפתחות אישיים למחקר</h2>
+      <div class="scroll"><table>
+        <thead><tr><th></th><th>Anthropic (Claude)</th><th>OpenAI (GPT)</th><th>Google Gemini</th></tr></thead>
+        <tbody>
+          <tr><td>איפה מגדירים</td><td colspan="3">בהגדרות ← AI research keys. אפשר אחד או כמה, ולבחור אילו משמשים כברירת מחדל.</td></tr>
+          <tr><td>איך מתחברים</td><td>מפתח מ-Anthropic Console</td><td>מפתח מ-OpenAI Platform</td><td>"Open Google AI Studio", יוצרים מפתח ומדביקים</td></tr>
+          <tr><td>איך זה רץ</td><td>סוכן המחקר נוצר בחשבון של המשתמש</td><td colspan="2">הלולאה שלנו עם החיפוש של הספק</td></tr>
+          <tr><td>כמה מפתחות יחד</td><td colspan="3">כל מודל חוקר לבד, ואז מיזוג: התאמה לפי אדם + שדה + ערך, ציון גבוה יותר כשמודלים מסכימים, ומחלוקות מוצגות זו לצד זו.</td></tr>
+          <tr><td>מי משלם</td><td colspan="3">המשתמש, ישירות לכל ספק. אנחנו לא גובים כלום, ואין מצדנו תקרת הוצאה או הערכת עלות. המפתחות מוצפנים ב-Vault ומשמשים רק בשרת, רק לריצות שלו.</td></tr>
+        </tbody>
+      </table></div>
+      <p class="muted" style="font-size:14px">מחירי המודלים היום, לכל מיליון טוקנים (קלט / פלט): Claude Opus 5.5 ‏$4 / $20, Claude Sonnet 5.5 ‏$2 / $10, Claude Haiku 5.5 ‏$0.10 / $0.50. ב-Managed Agents משלמים גם על זמן הריצה. את העלות האמיתית לאדם נמדוד בבטא על העץ שלנו, כדי שההערכה לפני כל ריצה תהיה מדויקת. היום אנחנו כבר יודעים להריץ את המחקר, רק ידנית.</p>
+      <p class="muted" style="font-size:14px">על Gemini: התחברות עם Google לבדה לא נותנת לאתר מפתח Gemini. קיימת אפשרות OAuth שבה האתר קורא ל-Gemini בשם המשתמש, אבל ההרשאה שמחייבת את המכסה של המשתמש מסומנת כמיושנת, ואין תשובה רשמית מי משלם. לכן בהדמיה המשתמש יוצר מפתח ב-Google AI Studio ומדביק אותו. צריך לבדוק את זה מול Google לפני הבנייה. כדאי גם להשוות בבטא את איכות המחקר בין שני המנועים על אותם אנשים.</p>
+
+      <h2>מה כבר יש לנו, ומה חסר</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>חלק</th><th>היום באתר המשפחה</th><th>מה צריך בשביל העולם</th></tr></thead>
+        <tbody>
+          <tr><td>עץ, חלונית, מפה, ייצוא</td><td>קיים</td><td>עץ לכל משתמש (<code>tree_id</code>), בחירת עץ פעיל</td></tr>
+          <tr><td>הרשמה ושיוך לאדם בעץ</td><td>קיים, לעץ אחד</td><td>הזמנה לעץ מסוים, תפקידים לכל עץ</td></tr>
+          <tr><td>הצעות, ציון באחוזים, עותקי מקור</td><td>קיים (מנהל מאשר)</td><td>הצעות מחקר פרטיות למי שהריץ, ושליחה לעץ כהצעות</td></tr>
+          <tr><td>מחקר</td><td>רץ אצלנו ידנית, נטען כקבצים</td><td>מנוע בענן, תור, מפתחות אישיים, מיזוג בין כמה מודלים</td></tr>
+          <tr><td>תרגום, שם מקורי, תצוגה רחבה ושרשרת</td><td>קיים</td><td>שימוש חוזר בשרשרת לחיבור בין עצים</td></tr>
+          <tr><td>חיבור בין עצים</td><td>אין</td><td>מנוע התאמה, הסכמה דו-צדדית, ביטול</td></tr>
+          <tr><td>משפטי</td><td>מדיניות פרטיות למשפחה</td><td>חברה, תנאי שימוש, מדיניות פרטיות ל-GDPR, גיל מינימום</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2>שלבים</h2>
+      <div class="phase">
+        <div><b>0 · יסודות</b><ul><li>עץ לכל משתמש במסד הנתונים</li><li>העץ שלנו הופך לעץ מספר 1</li><li>חשבון GitHub ואחסון פרטיים</li></ul></div>
+        <div><b>1 · בטא סגורה</b><ul><li>הרשמה, התחלה, הזמנות ושלושה תפקידים</li><li>מחקר על מפתח אישי (Claude ו-OpenAI)</li><li>10–20 משפחות שאנחנו מכירים</li></ul></div>
+        <div><b>2 · חיבורים</b><ul><li>מנוע חיבורים והסכמה דו-צדדית</li><li>מדידת עלות אמיתית לאדם</li><li>Gemini, ומיזוג תוצאות בין כמה מודלים</li></ul></div>
+        <div><b>3 · פתיחה לכולם</b><ul><li>דף נחיתה ושיווק</li><li>אפליקציה לטלפון (PWA)</li><li>עוד שפות, דפי זיכרון ציבוריים לפי בחירה</li></ul></div>
+      </div>
+
+      <h2>סיכונים, ואיך נטפל בהם</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>סיכון</th><th>מה עושים</th></tr></thead>
+        <tbody>
+          <tr><td>מחקר שעולה למשתמש יותר ממה שציפה</td><td>החיוב והמגבלות בחשבון שלו אצל כל ספק, ובמסך המפתחות רואים כמה כל מפתח כבר עלה</td></tr>
+          <tr><td>חיבור שגוי בין שתי משפחות</td><td>רק בהסכמת שני הצדדים, אפשר לבטל, לא ממזגים אנשים חיים</td></tr>
+          <tr><td>פרטיות של אנשים חיים</td><td>מסננים לפני כל שיתוף, לא חוקרים אותם, לוג של מי ראה מה</td></tr>
+          <tr><td>אתרי מקור שלא רוצים זחלנים</td><td>רק חיפוש וקריאה של דפים ציבוריים, בלי לעקוף חסימות, קישור במקום העתקה כשאין רשות</td></tr>
+          <tr><td>תמיכה ועומס</td><td>תמיכה במייל, הדרכה בתוך המסך, בטא קטנה לפני פתיחה</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2>החלטות שצריך מכם</h2>
+      <div class="decide"><ol>
+        <li>חברה או ישות שתחזיק את המוצר (תנאי שימוש ומדיניות פרטיות)</li>
+        <li>כתובת המייל לתמיכה, ומי עונה בה</li>
+        <li>עץ ציבורי: האם הוא מופיע גם במנועי חיפוש, או רק למי שיש לו קישור</li>
+      </ol></div>
+    </section>
+  </div>
+</main>
+
+<script>
+{
+const V = ['landing', 'signin', 'start', 'tree', 'family', 'research', 'connect', 'settings', 'plan'];
+const URLS = {landing: 'My Family Tree · home', signin: 'My Family Tree · sign in', start: 'My Family Tree · new tree', tree: 'My Family Tree · Cohen family tree', family: 'My Family Tree · Cohen family · family & permissions', research: 'My Family Tree · research', settings: 'My Family Tree · settings', connect: 'My Family Tree · connections', plan: 'התוכנית'};
+function show(v) {
+  if (!V.includes(v)) v = 'landing';
+  for (const x of V) document.getElementById('v-' + x).hidden = x !== v;
+  document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.v === v)));
+  document.getElementById('url').textContent = URLS[v];
+}
+const go = (v) => { history.replaceState(null, '', '#' + v); show(v); window.scrollTo({top: 0}); };
+document.getElementById('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(b.dataset.v); });
+document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
+window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+show(location.hash.slice(1));
+
+// ---- one language picker: the landing hero switches to show it working (Arabic and Hebrew right to left) ----
+const LANGS = [
+  ['en', 'English', 'ltr', 'Build your family tree. Let research fill in the rest.', 'Start with what you know and invite your relatives. An AI researcher searches records, graves and archives for you, and every finding comes with its source and waits for your approval.', 'Start free', 'See a sample tree'],
+  ['he', 'עברית', 'rtl', 'בנו את אילן היוחסין שלכם. המחקר ישלים את השאר.', 'מתחילים ממה שאתם יודעים ומזמינים את הקרובים. חוקר מבוסס בינה מלאכותית מחפש בשבילכם ברשומות, בבתי קברות ובארכיונים, וכל ממצא מגיע עם המקור שלו ומחכה לאישור שלכם.', 'להתחיל בחינם', 'לראות עץ לדוגמה'],
+  ['fr', 'Français', 'ltr', 'Construisez votre arbre généalogique. La recherche fait le reste.', 'Commencez par ce que vous savez et invitez vos proches. Un chercheur IA fouille pour vous les actes, les tombes et les archives, et chaque trouvaille arrive avec sa source et attend votre accord.', 'Commencer gratuitement', 'Voir un arbre exemple'],
+  ['es', 'Español', 'ltr', 'Construye tu árbol genealógico. La investigación hará el resto.', 'Empieza con lo que sabes e invita a tus familiares. Un investigador con IA busca por ti en registros, tumbas y archivos, y cada hallazgo llega con su fuente y espera tu aprobación.', 'Empezar gratis', 'Ver un árbol de ejemplo'],
+  ['pt', 'Português', 'ltr', 'Construa sua árvore genealógica. A pesquisa completa o resto.', 'Comece pelo que você sabe e convide seus parentes. Um pesquisador com IA procura por você em registros, túmulos e arquivos, e cada descoberta vem com a fonte e aguarda sua aprovação.', 'Começar grátis', 'Ver uma árvore de exemplo'],
+  ['de', 'Deutsch', 'ltr', 'Bauen Sie Ihren Stammbaum. Die Forschung erledigt den Rest.', 'Beginnen Sie mit dem, was Sie wissen, und laden Sie Ihre Verwandten ein. Ein KI-Forscher durchsucht für Sie Register, Gräber und Archive. Jeder Fund kommt mit Quelle und wartet auf Ihre Freigabe.', 'Kostenlos starten', 'Beispielbaum ansehen'],
+  ['ru', 'Русский', 'ltr', 'Постройте своё семейное древо. Остальное найдёт исследование.', 'Начните с того, что знаете, и пригласите родственников. ИИ-исследователь ищет для вас в метрических книгах, на кладбищах и в архивах, и каждая находка приходит с источником и ждёт вашего одобрения.', 'Начать бесплатно', 'Посмотреть пример древа'],
+  ['ar', 'العربية', 'rtl', 'ابنِ شجرة عائلتك، والبحث يكمل الباقي.', 'ابدأ بما تعرفه وادعُ أقاربك. باحث بالذكاء الاصطناعي يبحث لك في السجلات والمقابر والأرشيفات، وكل نتيجة تأتي مع مصدرها وتنتظر موافقتك.', 'ابدأ مجانًا', 'شاهد شجرة نموذجية'],
+  ['ja', '日本語', 'ltr', '家系図をつくろう。あとはリサーチにおまかせ。', 'わかることから始めて、親族を招待しましょう。AIリサーチャーが記録・墓所・アーカイブを調べ、見つかった情報はすべて出典つきで、あなたの承認を待ちます。', '無料ではじめる', 'サンプルの家系図を見る'],
+  ['zh', '中文', 'ltr', '创建你的家谱，其余交给研究。', '从你知道的开始，邀请亲人加入。AI 研究员替你查找档案、墓地和记录，每条发现都附有出处，并等待你的确认。', '免费开始', '查看示例家谱'],
+];
+const sels = [document.getElementById('langSel'), document.getElementById('langSel2')];
+sels.forEach((sel) => { sel.innerHTML = LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join(''); });
+const setLang = (code) => {
+  const [c, , dir, t, l, c1, c2] = LANGS.find((x) => x[0] === code) ?? LANGS[0];
+  const box = document.getElementById('heroText');
+  box.dir = dir; box.lang = c; box.style.textAlign = dir === 'rtl' ? 'right' : 'left';
+  document.getElementById('hT').textContent = t; document.getElementById('hL').textContent = l;
+  document.getElementById('hC1').textContent = c1; document.getElementById('hC2').textContent = c2;
+  sels.forEach((s) => { s.value = c; });
+};
+sels.forEach((sel) => sel.addEventListener('change', (e) => setLang(e.target.value)));
+
+// ---- hero tree: two families, one shared ancestor, the chain between two cousins in gold ----
+const N = {S: [300, 40, null, 'g'],
+  L0: [200, 115, 'S'], L1: [130, 195, 'L0'], L2: [255, 195, 'L0'], L3: [85, 275, 'L1'], L4: [170, 275, 'L1'], L5: [255, 275, 'L2'], L6: [55, 350, 'L3'], L7: [115, 350, 'L3'], L8: [190, 350, 'L4'], L9: [265, 350, 'L5'],
+  R0: [400, 115, 'S'], R1: [345, 195, 'R0'], R2: [470, 195, 'R0'], R3: [345, 275, 'R1'], R4: [430, 275, 'R2'], R5: [515, 275, 'R2'], R6: [330, 350, 'R3'], R7: [410, 350, 'R4'], R8: [485, 350, 'R5'], R9: [548, 350, 'R5']};
+const CHAIN = new Set(['L8', 'L4', 'L1', 'L0', 'S', 'R0', 'R2', 'R4', 'R7']);
+let lines = '', dots = '';
+for (const [id, [x, y, p]] of Object.entries(N)) {
+  if (p) {
+    const [px, py] = N[p]; const mid = (py + y) / 2;
+    const on = CHAIN.has(id) && CHAIN.has(p);
+    lines += `<path d="M${px} ${py + 14}V${mid}H${x}V${y - 14}" fill="none" stroke="${on ? 'var(--gold)' : 'var(--line)'}" stroke-width="${on ? 5 : 2.5}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+  const fam = id === 'S' ? 'var(--gold)' : id[0] === 'L' ? 'var(--green)' : 'var(--blue)';
+  const r = id === 'S' ? 17 : 13;
+  dots += `<circle cx="${x}" cy="${y}" r="${r}" fill="${fam}" stroke="var(--bg)" stroke-width="3"/>`;
+  if (CHAIN.has(id) && id !== 'S') dots += `<circle cx="${x}" cy="${y}" r="${r + 5}" fill="none" stroke="var(--gold)" stroke-width="2.5"/>`;
+}
+const lbl = (x, y, t, a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="16" font-weight="600" fill="var(--ink)" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${t}</text>`;
+document.getElementById('heroTree').innerHTML = lines + dots + lbl(190, 385, 'You') + lbl(410, 385, 'Your new cousin');
+
+// ---- the app's tree ----
+const P = [
+  {n: 'Moïse Attal', d: '1870–1931', x: 6, y: 0}, {n: 'Esther Benichou', d: '1879–1950', x: 34, y: 0, f: 1},
+  {n: 'Joseph Haddad', d: '1871–1940', x: 62, y: 0, b: 'link'},
+  {n: 'Rachel Attal', d: '1902–1989', x: 20, y: 1, f: 1, sel: 1, b: 3}, {n: 'Elie Haddad', d: '1898–1975', x: 48, y: 1},
+  {n: 'Sarah Attal', d: 'b. 1960', x: 20, y: 2, f: 1}, {n: 'Avi Cohen', d: 'b. 1958', x: 48, y: 2},
+  {n: 'Daniel Cohen', d: 'b. 1986 · you', x: 20, y: 3, me: 1}, {n: 'Noa Cohen', d: 'b. 1990', x: 48, y: 3, f: 1},
+];
+const at = document.getElementById('appTree');
+const draw = () => {
+  const W = at.clientWidth, cw = 150, rowH = 92;
+  const X = (p) => Math.round((p / 80) * Math.max(W - cw, 460));
+  const pos = P.map((p) => ({...p, px: X(p.x), py: p.y * rowH + 4}));
+  const c = (i) => [pos[i].px + cw / 2, pos[i].py + 28];
+  const link = (a, b, k) => { const [ax, ay] = c(a), [bx, by] = c(b); const m = (ay + by) / 2 + 14; return `<path d="M${ax} ${ay + 28}V${m}H${bx}V${by - 28}" fill="none" stroke="${k ? 'var(--gold)' : 'var(--line)'}" stroke-width="${k ? 3 : 2}"/>`; };
+  const [m0, m1] = [c(0), c(1)];
+  let svg = `<svg aria-hidden="true"><path d="M${m0[0] + cw / 2} ${m0[1]}H${m1[0] - cw / 2}" stroke="var(--line)" stroke-width="2"/>`;
+  svg += link(0, 3) + link(4, 6, false) + link(2, 4, true) + link(3, 5) + link(5, 7) + link(6, 7) + link(6, 8) + `<path d="M${c(5)[0] + cw / 2} ${c(5)[1]}H${c(6)[0] - cw / 2}" stroke="var(--line)" stroke-width="2"/></svg>`;
+  at.innerHTML = svg + pos.map((p) => `<div class="tc${p.f ? ' f' : ''}${p.me ? ' me' : ''}${p.sel ? ' sel' : ''}" style="left:${p.px}px;top:${p.py}px"><span class="a">${p.n.split(' ').map((w) => w[0]).join('')}</span><span><b>${p.n}</b>${p.d}</span>${p.b === 'link' ? '<span class="bdg" title="Possible connection">⤳</span>' : p.b ? `<span class="bdg">${p.b}</span>` : ''}</div>`).join('');
+};
+const ro = new ResizeObserver(draw); ro.observe(at);
+
+// ---- members ----
+const M = [['DC', 'Daniel Cohen', 'You · joined Nov 2026', 'Owner', 'g'], ['RC', 'Ruth Cohen', 'Aunt · joined Nov 2026', 'Owner', 'f'], ['AC', 'Avi Cohen', 'Father · joined Nov 2026', 'Editor', ''], ['NC', 'Noa Cohen', 'Sister · invited, not joined yet', 'Viewer', 'f'], ['EH', 'Eli Haddad', 'Cousin by marriage · joined Dec 2026', 'Viewer', '']];
+const ROLES = ['Owner', 'Editor', 'Viewer'];
+document.getElementById('members').innerHTML = M.map(([i, n, s, r, c]) => `<div class="row"><span class="av ${c}">${i}</span><div class="who"><b>${n}</b><span class="muted" style="font-size:14px">${s}</span></div><select class="role" aria-label="Role of ${n}">${ROLES.map((x) => `<option${x === r ? ' selected' : ''}>${x}</option>`).join('')}</select></div>`).join('');
+document.getElementById('members').addEventListener('change', (e) => {
+  const sel = e.target.closest('select.role'); if (!sel) return;
+  const all = [...document.querySelectorAll('#members select.role')];
+  const owners = all.filter((x) => x.value === 'Owner').length;
+  document.getElementById('ownerNote').hidden = owners > 0;
+  if (!owners) sel.value = 'Owner';
+});
+document.querySelectorAll('.sw:not([disabled])').forEach((s) => s.addEventListener('click', () => s.setAttribute('aria-checked', String(s.getAttribute('aria-checked') !== 'true'))));
+document.getElementById('copy').addEventListener('click', (e) => { e.target.textContent = 'Copied'; setTimeout(() => (e.target.textContent = 'Copy'), 1500); });
+
+// ---- research ----
+let people = 38;
+const keysOn = () => [...document.querySelectorAll('#pay .opt[aria-pressed=true]')].length || 1;
+const est = () => {
+  const k = keysOn();
+  const note = document.getElementById('mergeNote');
+  note.textContent = k > 1 ? `With ${k} keys, each model researches on its own. The results are then cross-checked: findings the models agree on score higher, and disagreements are shown side by side.` : 'With one key the research runs on that model alone. Pick more keys to have the results cross-checked between models.';
+};
+const pick = (box, el) => box.querySelectorAll('.opt').forEach((o) => o.setAttribute('aria-pressed', String(o === el)));
+document.getElementById('scope').addEventListener('click', (e) => { const o = e.target.closest('.opt'); if (!o) return; pick(e.currentTarget, o); people = +o.dataset.n; est(); });
+document.getElementById('pay').addEventListener('click', (e) => {
+  const o = e.target.closest('.opt'); if (!o || o.dataset.go) return;
+  const on = o.getAttribute('aria-pressed') === 'true';
+  if (on && keysOn() === 1) return; // at least one key
+  o.setAttribute('aria-pressed', String(!on)); est();
+});
+const LOG = [['0:00', 'Planning: 38 people, oldest first, 6 still missing parents'], ['0:41', 'Searching civil registers of Oran for Rachel Attal'], ['2:10', 'Found birth record, Oran 1902: names her father Moïse'], ['4:35', 'Reading a published family book (Attal of Oran, 1998)'], ['7:02', 'Grave found in Marseille for Esther Benichou, 1879–1950'], ['9:48', 'Checking Moïse Attal in the 1906 census'], ['12:15', 'Skipping living relatives: names and links only'], ['14:40', 'Cross-checking 14 findings between Claude and GPT'], ['15:05', 'Merged: 9 agree, 3 found by one model, 2 disagree (shown side by side)']];
+const RES = [['Birth record · Rachel Attal', '93%', 'both models'], ['Grave · Esther Benichou', '88%', 'both models'], ['Father of Moïse Attal: Haïm Attal', '61%', 'one model']];
+const logEl = document.getElementById('log'), resEl = document.getElementById('res'), prog = document.getElementById('prog');
+const renderRun = (k) => {
+  logEl.innerHTML = LOG.slice(0, k).map(([t, s]) => `<li><time>${t}</time><span>${s}</span></li>`).join('');
+  const r = Math.min(RES.length, Math.floor(k / 2));
+  resEl.innerHTML = RES.slice(0, r).map(([s, p, a], i) => `<label class="prop"><input type="checkbox"${i < 2 ? ' checked' : ''}> <span><b>${s}</b><small><span class="agree${a === 'one model' ? ' one' : ''}">${a}</span></small></span><span class="score">${p}</span></label>`).join('') || '<span class="muted" style="font-size:14px">Nothing yet</span>';
+  prog.style.width = Math.round((k / LOG.length) * 62) + '%';
+  document.getElementById('spent').textContent = `$${(k * 0.62).toFixed(2)} so far · ${keysOn()} key${keysOn() > 1 ? 's' : ''}`;
+};
+renderRun(5);
+let timer = null;
+document.getElementById('run').addEventListener('click', (e) => {
+  clearInterval(timer); let k = 0; renderRun(0); e.target.textContent = 'Running…';
+  timer = setInterval(() => { k++; renderRun(k); if (k >= LOG.length) { clearInterval(timer); e.target.textContent = 'Start another run'; } }, 650);
+});
+est();
+
+document.getElementById('vis').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  e.currentTarget.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  document.getElementById('visHint').textContent = b.textContent === 'Public' ? 'Anyone with the link can see the people who have died. Living people stay visible only to invited family.' : 'Only people you invite can open it.';
+});
+
+const ptab = (t) => {
+  document.querySelectorAll('#ptabs button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.ptab === t)));
+  document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== t; });
+};
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-ptab]'); if (b) ptab(b.dataset.ptab); });
+const sent = (btn) => { btn.textContent = 'Sent as suggestions'; btn.disabled = true; };
+document.getElementById('sendProps').addEventListener('click', (e) => sent(e.target));
+document.getElementById('sendRes').addEventListener('click', (e) => sent(e.target));
+
+// ---- connections ----
+document.getElementById('accept').addEventListener('click', () => { document.getElementById('decideCard').innerHTML = '<h3>Request sent</h3><p class="muted" style="margin:0">We told the owner of the Haddad tree. When they agree, Joseph\'s branch will show where it continues. You can cancel until then.</p>'; });
+document.getElementById('notSame').addEventListener('click', () => { document.getElementById('decideCard').innerHTML = '<h3>Got it</h3><p class="muted" style="margin:0">We won\'t suggest this pair again. Your answer also helps the matching get better.</p>'; });
+}
+</script>
+
+</body></html>

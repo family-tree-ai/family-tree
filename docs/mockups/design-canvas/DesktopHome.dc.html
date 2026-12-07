@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Desktop tree home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Noto+Sans+Hebrew:wght@400;500;700&amp;family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ms{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;user-select:none}
+.fill{font-variation-settings:'FILL' 1}
+button,a{font:inherit;color:inherit}
+.ib{width:48px;height:48px;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;color:#43483e;cursor:pointer;text-decoration:none}
+.rail a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:500;color:#43483e;text-decoration:none;position:relative;padding:4px 0}
+.rail .pill{width:56px;height:32px;border-radius:16px;display:grid;place-items:center}
+.rail a.on{color:#191d16}.rail a.on .pill{background:#d7e8cc;color:#121f0e}
+.bdg{position:absolute;top:0;left:12px;min-width:16px;height:16px;border-radius:8px;background:#ba1a1a;color:#fff;font-size:11px;line-height:16px;text-align:center;padding:0 4px;box-sizing:border-box}
+.chip{flex:none;height:32px;padding:0 12px;border:1px solid #c3c8bb;border-radius:8px;background:transparent;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:#43483e;cursor:pointer}
+.chip.on{background:#d7e8cc;border-color:#d7e8cc;color:#121f0e}
+.card{position:absolute;width:168px;height:72px;box-sizing:border-box;border-radius:16px;background:#f2f5ea;display:flex;align-items:center;gap:12px;padding:0 12px;border:0;cursor:pointer;text-align:start;color:#191d16}
+.card:hover{background:#e6e9de}
+.card.sel{box-shadow:0 0 0 2px #3d6a2e}
+.card.me{background:#bdf2a6}
+.card b{display:block;font-size:15px;font-weight:500;white-space:nowrap}
+.card small{display:block;font-size:13px;color:#43483e}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:500;flex:none}
+.av.m{background:#d3e4ff;color:#001c38}.av.f{background:#ffd9e2;color:#3e0021}
+.cnt{position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);height:20px;min-width:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#e1e4d9;color:#43483e;font-size:11px;font-weight:500;line-height:20px;text-align:center}
+.ln{position:absolute;background:#c3c8bb}
+.tab{flex:1;height:48px;border:0;background:transparent;font-size:14px;font-weight:500;color:#43483e;cursor:pointer;position:relative}
+.tab.on{color:#3d6a2e}
+.tab.on::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:48px;height:3px;border-radius:3px 3px 0 0;background:#3d6a2e}
+.it{display:flex;gap:16px;padding:12px 0;align-items:flex-start}
+.it .ms{color:#43483e}
+.it b{display:block;font-size:15px;font-weight:400}
+.it small{display:block;font-size:13px;color:#43483e}
+.mi{display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;width:100%;border:0;background:transparent;font-size:14px;cursor:pointer;box-sizing:border-box}
+.mi:hover{background:#e1e4d9}
+</style>
+</helmet>
+<div style="width: 100%; height: 900px; box-sizing: border-box; background: #f2f5ea; color: #191d16; font-family: Roboto, 'Noto Sans Hebrew', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <header style="flex: none; height: 64px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px">
+    <div style="display: flex; align-items: center; gap: 10px; min-width: 200px; padding-inline-start: 8px">
+      <span style="width: 40px; height: 40px; border-radius: 12px; background: #bdf2a6; color: #032100; display: grid; place-items: center"><span class="ms fill" aria-hidden="true">family_history</span></span>
+      <span style="font-size: 22px">אילן היוחסין</span>
+    </div>
+    <div style="flex: 1; display: flex; justify-content: center">
+      <label style="width: 100%; max-width: 720px; height: 48px; border-radius: 24px; background: #e1e4d9; display: flex; align-items: center; gap: 12px; padding: 0 16px">
+        <span class="ms" style="color: #43483e" aria-hidden="true">search</span>
+        <input placeholder="חיפוש במשפחה" style="flex: 1; border: 0; background: transparent; font: inherit; font-size: 16px; outline: none; color: #191d16">
+      </label>
+    </div>
+    <button class="ib" aria-label="שפה"><span class="ms" aria-hidden="true">translate</span></button>
+    <button class="ib" aria-label="החשבון שלי"><span style="width: 36px; height: 36px; border-radius: 50%; background: #d3e4ff; color: #001c38; display: grid; place-items: center; font-weight: 500">ד</span></button>
+  </header>
+
+  <div style="flex: 1; min-height: 0; display: flex; gap: 0">
+    <nav class="rail" aria-label="ניווט" style="flex: none; width: 88px; display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 4px">
+      <button aria-label="הוספת קרוב" style="width: 56px; height: 56px; border: 0; border-radius: 16px; background: #bdf2a6; color: #032100; display: grid; place-items: center; margin-bottom: 12px; cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0/.15)"><span class="ms" aria-hidden="true">person_add</span></button>
+      <a class="on" href="DesktopHome.dc.html"><span class="pill"><span class="ms fill" aria-hidden="true">account_tree</span></span>עץ</a>
+      <a href="DesktopMap.dc.html"><span class="pill"><span class="ms" aria-hidden="true">map</span></span>מפה</a>
+      <a href="DesktopAdmin.dc.html"><span class="pill"><span class="ms" aria-hidden="true">inbox</span></span>ניהול<span class="bdg">12</span></a>
+      <a href="DesktopPerson.dc.html"><span class="pill"><span class="ms" aria-hidden="true">person</span></span>אני</a>
+    </nav>
+
+    <main style="flex: 999 1 560px; min-width: 0; margin: 0 0 16px 16px; background: #f8faf0; border-radius: 16px; position: relative; overflow: hidden; display: flex; flex-direction: column">
+      <div style="display: flex; gap: 8px; padding: 16px 20px; align-items: center; flex-wrap: wrap; flex: none">
+        <button class="{{cAll}}" onClick="{{sAll}}"><sc-if value="{{isAll}}" hint-placeholder-val="{{ true }}"><span class="ms" style="font-size: 18px" aria-hidden="true">check</span></sc-if>כל המשפחה</button>
+        <button class="{{cF}}" onClick="{{sF}}"><sc-if value="{{isF}}" hint-placeholder-val="{{ false }}"><span class="ms" style="font-size: 18px" aria-hidden="true">check</span></sc-if>צד אבא</button>
+        <button class="{{cM}}" onClick="{{sM}}"><sc-if value="{{isM}}" hint-placeholder-val="{{ false }}"><span class="ms" style="font-size: 18px" aria-hidden="true">check</span></sc-if>צד אמא</button>
+        <span style="width: 1px; height: 24px; background: #c3c8bb; margin: 0 4px"></span>
+        <div style="position: relative">
+          <button class="chip" onClick="{{toggleGen}}"><span class="ms" style="font-size: 18px" aria-hidden="true">height</span>דורות: {{up}} למעלה · {{down}} למטה<span class="ms" style="font-size: 18px" aria-hidden="true">arrow_drop_down</span></button>
+          <sc-if value="{{genOpen}}" hint-placeholder-val="{{ false }}">
+            <div role="menu" style="position: absolute; top: 40px; right: 0; width: 240px; background: #eceee4; border-radius: 4px; box-shadow: 0 2px 6px rgb(0 0 0/.2); padding: 8px 0; z-index: 5">
+              <div style="display: flex; align-items: center; gap: 8px; padding: 6px 16px; font-size: 14px"><span style="flex: 1">למעלה</span><button class="ib" style="width: 36px; height: 36px" onClick="{{upMinus}}" aria-label="פחות"><span class="ms" aria-hidden="true">remove</span></button><b style="width: 16px; text-align: center; font-weight: 500">{{up}}</b><button class="ib" style="width: 36px; height: 36px" onClick="{{upPlus}}" aria-label="יותר"><span class="ms" aria-hidden="true">add</span></button></div>
+              <div style="display: flex; align-items: center; gap: 8px; padding: 6px 16px; font-size: 14px"><span style="flex: 1">למטה</span><button class="ib" style="width: 36px; height: 36px" onClick="{{downMinus}}" aria-label="פחות"><span class="ms" aria-hidden="true">remove</span></button><b style="width: 16px; text-align: center; font-weight: 500">{{down}}</b><button class="ib" style="width: 36px; height: 36px" onClick="{{downPlus}}" aria-label="יותר"><span class="ms" aria-hidden="true">add</span></button></div>
+            </div>
+          </sc-if>
+        </div>
+        <span style="flex: 1"></span>
+        <button class="chip"><span class="ms" style="font-size: 18px" aria-hidden="true">my_location</span>חזרה אליי</button>
+      </div>
+
+      <div style="position: relative; flex: 1; overflow: hidden">
+        <div style="position: absolute; top: 20px; left: 50%; width: 760px; height: 480px; transform: translateX(-50%)">
+          <sc-if value="{{showFather}}" hint-placeholder-val="{{ true }}">
+            <div class="ln" style="left: 120px; top: 72px; width: 1px; height: 46px"></div>
+            <button class="card" onClick="{{pickYosef}}" style="left: 36px; top: 0"><span class="av m">י</span><span><b>יוסף לוי</b><small>1931–2010 · סבא</small></span><span class="cnt">14</span></button>
+          </sc-if>
+          <sc-if value="{{showMother}}" hint-placeholder-val="{{ true }}">
+            <div class="ln" style="left: 640px; top: 72px; width: 1px; height: 46px"></div>
+            <button class="card" onClick="{{pickLea}}" style="left: 556px; top: 0"><span class="av f">ל</span><span><b>לאה כהן</b><small>1936–2021 · סבתא</small></span><span class="cnt">9</span></button>
+          </sc-if>
+          <div class="ln" style="left: 120px; top: 118px; width: 520px; height: 1px"></div>
+          <div class="ln" style="left: 380px; top: 154px; width: 1px; height: 74px"></div>
+          <div class="ln" style="left: 290px; top: 154px; width: 180px; height: 1px"></div>
+          <button class="card" onClick="{{pickMoshe}}" style="left: 196px; top: 118px"><span class="av m">מ</span><span><b>משה לוי</b><small>נ׳ 1958 · אבא</small></span><span class="cnt">8</span></button>
+          <button class="card" onClick="{{pickRachel}}" style="left: 396px; top: 118px"><span class="av f">ר</span><span><b>רחל כהן</b><small>נ׳ 1960 · אמא</small></span><span class="cnt">8</span></button>
+          <div class="ln" style="left: 160px; top: 228px; width: 440px; height: 1px"></div>
+          <div class="ln" style="left: 160px; top: 228px; width: 1px; height: 30px"></div>
+          <div class="ln" style="left: 380px; top: 228px; width: 1px; height: 30px"></div>
+          <div class="ln" style="left: 600px; top: 228px; width: 1px; height: 30px"></div>
+          <button class="card" style="left: 76px; top: 258px"><span class="av m">י</span><span><b>יואב לוי</b><small>נ׳ 1983 · אח</small></span></button>
+          <button class="card me" style="left: 296px; top: 258px"><span class="av m" style="background: #3d6a2e; color: #fff">ד</span><span><b>דניאל לוי</b><small>אני</small></span><span class="cnt">2</span></button>
+          <button class="card" style="left: 516px; top: 258px"><span class="av f">ת</span><span><b>תמר לוי</b><small>נ׳ 1988 · אחות</small></span></button>
+          <div class="ln" style="left: 380px; top: 330px; width: 1px; height: 30px"></div>
+          <div class="ln" style="left: 280px; top: 360px; width: 200px; height: 1px"></div>
+          <div class="ln" style="left: 280px; top: 360px; width: 1px; height: 30px"></div>
+          <div class="ln" style="left: 480px; top: 360px; width: 1px; height: 30px"></div>
+          <button class="card" style="left: 196px; top: 390px"><span class="av f">נ</span><span><b>נועה לוי</b><small>נ׳ 2016 · בת</small></span></button>
+          <button class="card" style="left: 396px; top: 390px"><span class="av m">א</span><span><b>איתי לוי</b><small>נ׳ 2019 · בן</small></span></button>
+        </div>
+        <div style="position: absolute; left: 20px; bottom: 20px; display: flex; flex-direction: column; border-radius: 16px; background: #e6e9de; overflow: hidden">
+          <button class="ib" style="border-radius: 0" aria-label="התקרבות"><span class="ms" aria-hidden="true">add</span></button>
+          <button class="ib" style="border-radius: 0" aria-label="התרחקות"><span class="ms" aria-hidden="true">remove</span></button>
+          <button class="ib" style="border-radius: 0" aria-label="התאמה למסך"><span class="ms" aria-hidden="true">fit_screen</span></button>
+        </div>
+        <button style="position: absolute; right: 20px; bottom: 20px; height: 56px; padding: 0 20px 0 16px; border: 0; border-radius: 16px; background: #bdf2a6; color: #032100; display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 500; cursor: pointer; box-shadow: 0 3px 6px rgb(0 0 0/.15)"><span class="ms" aria-hidden="true">person_add</span>הוספת קרוב</button>
+      </div>
+    </main>
+
+    <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ true }}">
+      <aside aria-label="{{p.name}}" style="flex: 0 1 400px; min-width: 300px; margin: 0 16px 16px 16px; background: #f8faf0; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; padding: 8px 8px 0">
+          <button class="ib" onClick="{{closeSheet}}" aria-label="סגירה"><span class="ms" aria-hidden="true">close</span></button>
+          <span style="flex: 1"></span>
+          <a class="ib" href="DesktopPerson.dc.html" aria-label="פתיחה בעמוד מלא"><span class="ms" aria-hidden="true">open_in_full</span></a>
+          <a class="ib" href="DesktopEdit.dc.html" aria-label="עריכה"><span class="ms" aria-hidden="true">edit</span></a>
+          <button class="ib" aria-label="עוד"><span class="ms" aria-hidden="true">more_vert</span></button>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 0 24px 12px">
+          <span class="{{p.avCls}}" style="width: 96px; height: 96px; font-size: 40px">{{p.initial}}</span>
+          <h2 style="margin: 10px 0 0; font-size: 24px; font-weight: 400">{{p.name}}</h2>
+          <span style="font-size: 14px; color: #43483e">{{p.latin}}</span>
+          <span style="margin-top: 6px; height: 28px; padding: 0 12px; border-radius: 8px; background: #d7e8cc; color: #121f0e; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center">{{p.rel}}</span>
+        </div>
+        <div role="tablist" style="display: flex; border-bottom: 1px solid #c3c8bb; flex: none; padding: 0 12px">
+          <button role="tab" class="{{t1}}" onClick="{{show1}}">פרטים</button>
+          <button role="tab" class="{{t2}}" onClick="{{show2}}">משפחה</button>
+          <button role="tab" class="{{t3}}" onClick="{{show3}}">מסמכים</button>
+        </div>
+        <div style="flex: 1; overflow: hidden; padding: 8px 24px">
+          <sc-if value="{{is1}}" hint-placeholder-val="{{ true }}">
+            <div class="it"><span class="ms" aria-hidden="true">cake</span><div><b>{{p.born}}</b><small>{{p.bornHe}}</small></div></div>
+            <sc-if value="{{p.dead}}" hint-placeholder-val="{{ false }}"><div class="it"><span class="ms" aria-hidden="true">local_florist</span><div><b>{{p.died}}</b><small>{{p.diedHe}}</small></div></div></sc-if>
+            <div class="it"><span class="ms" aria-hidden="true">work</span><div><b>{{p.fact}}</b><small>עובדה</small></div></div>
+          </sc-if>
+          <sc-if value="{{is2}}" hint-placeholder-val="{{ false }}">
+            <p style="margin: 8px 0 4px; font-size: 13px; font-weight: 500; color: #3d6a2e">בן/בת זוג</p>
+            <div class="it" style="align-items: center"><span class="av f">{{p.partnerInitial}}</span><div style="flex: 1"><b>{{p.partner}}</b><small>נשואים</small></div><button class="ib" aria-label="עריכת הקשר"><span class="ms" aria-hidden="true">edit</span></button></div>
+            <p style="margin: 8px 0 4px; font-size: 13px; font-weight: 500; color: #3d6a2e">ילדים</p>
+            <div class="it" style="align-items: center"><span class="av m">ד</span><div><b>דניאל לוי</b></div></div>
+            <div class="it" style="align-items: center"><span class="av f">ת</span><div><b>תמר לוי</b></div></div>
+          </sc-if>
+          <sc-if value="{{is3}}" hint-placeholder-val="{{ false }}">
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 8px">
+              <a href="DesktopDocuments.dc.html" style="aspect-ratio: 1; border-radius: 8px; background: #e6e0d2; display: grid; place-items: center; color: #8a7e6c; text-decoration: none"><span class="ms" aria-hidden="true">description</span></a>
+              <a href="DesktopDocuments.dc.html" style="aspect-ratio: 1; border-radius: 8px; background: #dfe5d6; display: grid; place-items: center; color: #73796d; text-decoration: none"><span class="ms" aria-hidden="true">photo</span></a>
+              <a href="DesktopDocuments.dc.html" style="aspect-ratio: 1; border-radius: 8px; border: 1px dashed #73796d; display: grid; place-items: center; color: #3d6a2e; text-decoration: none"><span class="ms" aria-hidden="true">add_photo_alternate</span></a>
+            </div>
+          </sc-if>
+        </div>
+        <div style="display: flex; gap: 8px; padding: 12px 24px 20px; border-top: 1px solid #c3c8bb">
+          <a href="DesktopEdit.dc.html" style="height: 40px; padding: 0 24px; border-radius: 20px; background: #3d6a2e; color: #fff; font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; text-decoration: none"><span class="ms" style="font-size: 18px" aria-hidden="true">edit</span>עריכה</a>
+          <button style="height: 40px; padding: 0 20px; border: 1px solid #73796d; border-radius: 20px; background: transparent; color: #3d6a2e; font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; cursor: pointer"><span class="ms" style="font-size: 18px" aria-hidden="true">person_add</span>הוספת קרוב</button>
+        </div>
+      </aside>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { side: 'all', up: 3, down: 2, genOpen: false, sheet: true, who: 'moshe', tab: 1 }; }
+  renderVals() {
+    const s = this.state;
+    const people = {
+      moshe: { name: 'משה לוי', latin: 'Moshe Levi', initial: 'מ', sex: 'm', rel: 'אבא', born: '14 במרץ 1958 · חיפה', bornHe: 'כ״ג באדר תשי״ח', dead: false, died: '', diedHe: '', fact: 'מהנדס', partner: 'רחל כהן', partnerInitial: 'ר' },
+      rachel: { name: 'רחל כהן', latin: 'Rachel Cohen · לבית כהן', initial: 'ר', sex: 'f', rel: 'אמא', born: '2 ביוני 1960 · טבריה', bornHe: 'ז׳ בסיוון תש״ך', dead: false, died: '', diedHe: '', fact: 'מורה', partner: 'משה לוי', partnerInitial: 'מ' },
+      yosef: { name: 'יוסף לוי', latin: 'Yosef Levi', initial: 'י', sex: 'm', rel: 'סבא', born: '12 בפברואר 1931 · קזבלנקה', bornHe: 'כ״ה בשבט תרצ״א', dead: true, died: 'נפטר 3 בפברואר 2010 · חיפה', diedHe: 'י״ט בשבט תש״ע', fact: 'עלה לארץ ב-1950', partner: 'שרה לוי', partnerInitial: 'ש' },
+      lea: { name: 'לאה כהן', latin: 'Lea Cohen', initial: 'ל', sex: 'f', rel: 'סבתא', born: '1936 · תוניס', bornHe: 'תרצ״ו', dead: true, died: 'נפטרה 2021 · טבריה', diedHe: 'תשפ״א', fact: 'תופרת', partner: 'אברהם כהן', partnerInitial: 'א' },
+    };
+    const p = people[s.who];
+    const chip = (x) => (s.side === x ? 'chip on' : 'chip');
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const pick = (who) => () => this.setState({ who, sheet: true });
+    const tab = (n) => (s.tab === n ? 'tab on' : 'tab');
+    return {
+      isAll: s.side === 'all', isF: s.side === 'father', isM: s.side === 'mother',
+      cAll: chip('all'), cF: chip('father'), cM: chip('mother'),
+      sAll: () => this.setState({ side: 'all' }), sF: () => this.setState({ side: 'father' }), sM: () => this.setState({ side: 'mother' }),
+      showFather: s.side !== 'mother', showMother: s.side !== 'father',
+      up: s.up, down: s.down, genOpen: s.genOpen,
+      toggleGen: () => this.setState({ genOpen: !s.genOpen }),
+      upMinus: () => this.setState({ up: clamp(s.up - 1, 1, 6) }), upPlus: () => this.setState({ up: clamp(s.up + 1, 1, 6) }),
+      downMinus: () => this.setState({ down: clamp(s.down - 1, 0, 4) }), downPlus: () => this.setState({ down: clamp(s.down + 1, 0, 4) }),
+      sheetOpen: s.sheet, closeSheet: () => this.setState({ sheet: false }),
+      pickMoshe: pick('moshe'), pickRachel: pick('rachel'), pickYosef: pick('yosef'), pickLea: pick('lea'),
+      p: { ...p, avCls: 'av ' + p.sex },
+      t1: tab(1), t2: tab(2), t3: tab(3), is1: s.tab === 1, is2: s.tab === 2, is3: s.tab === 3,
+      show1: () => this.setState({ tab: 1 }), show2: () => this.setState({ tab: 2 }), show3: () => this.setState({ tab: 3 }),
+    };
+  }
+}
+</script>
+</body>
+</html>

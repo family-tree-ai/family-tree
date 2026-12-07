@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Desktop admin inbox</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Noto+Sans+Hebrew:wght@400;500;700&amp;family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ms{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;user-select:none}
+.fill{font-variation-settings:'FILL' 1}
+button,a{font:inherit;color:inherit}
+.ib{width:48px;height:48px;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;color:#43483e;cursor:pointer;text-decoration:none}
+.rail a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:500;color:#43483e;text-decoration:none;position:relative;padding:4px 0}
+.rail .pill{width:56px;height:32px;border-radius:16px;display:grid;place-items:center}
+.rail a.on{color:#191d16}.rail a.on .pill{background:#d7e8cc;color:#121f0e}
+.bdg{position:absolute;top:0;left:12px;min-width:16px;height:16px;border-radius:8px;background:#ba1a1a;color:#fff;font-size:11px;line-height:16px;text-align:center;padding:0 4px;box-sizing:border-box}
+.tab{height:48px;padding:0 16px;border:0;background:transparent;font-size:14px;font-weight:500;color:#43483e;cursor:pointer;position:relative;display:inline-flex;align-items:center;gap:8px}
+.tab.on{color:#3d6a2e}
+.tab.on::after{content:'';position:absolute;bottom:0;right:12px;left:12px;height:3px;border-radius:3px 3px 0 0;background:#3d6a2e}
+.tab b{font-weight:500;font-size:12px;background:#e1e4d9;color:#43483e;border-radius:10px;padding:0 7px;line-height:18px}
+.row{display:flex;gap:14px;width:100%;padding:12px 16px;border:0;background:transparent;text-align:start;cursor:pointer;box-sizing:border-box;border-bottom:1px solid #e1e4d9}
+.row:hover{background:#eceee4}
+.row.on{background:#d7e8cc}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:500;flex:none}
+.chip{flex:none;height:32px;padding:0 12px;border:1px solid #c3c8bb;border-radius:8px;background:transparent;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:#43483e;cursor:pointer}
+.chip.on{background:#d7e8cc;border-color:#d7e8cc;color:#121f0e}
+.rc{height:32px;padding:0 12px;border:1px solid #c3c8bb;border-radius:8px;background:transparent;font-size:13px;font-weight:500;color:#43483e;cursor:pointer}
+.rc.on{background:#d7e8cc;border-color:#d7e8cc;color:#121f0e}
+.btn{height:40px;padding:0 20px;border-radius:20px;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+</style>
+</helmet>
+<div style="width: 100%; height: 900px; box-sizing: border-box; background: #f2f5ea; color: #191d16; font-family: Roboto, 'Noto Sans Hebrew', sans-serif; display: flex; flex-direction: column; overflow: hidden; position: relative">
+  <header style="flex: none; height: 64px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px">
+    <div style="display: flex; align-items: center; gap: 10px; min-width: 200px; padding-inline-start: 8px">
+      <span style="width: 40px; height: 40px; border-radius: 12px; background: #bdf2a6; color: #032100; display: grid; place-items: center"><span class="ms fill" aria-hidden="true">family_history</span></span>
+      <span style="font-size: 22px">ניהול</span>
+    </div>
+    <div style="flex: 1; display: flex; justify-content: center">
+      <div style="width: 100%; max-width: 720px; height: 48px; border-radius: 24px; background: #e1e4d9; display: flex; align-items: center; gap: 12px; padding: 0 16px; color: #43483e; font-size: 16px"><span class="ms" aria-hidden="true">search</span>חיפוש בהצעות, בממצאים ובמשתמשים</div>
+    </div>
+    <button class="ib" aria-label="שפה"><span class="ms" aria-hidden="true">translate</span></button>
+    <button class="ib" aria-label="החשבון שלי"><span style="width: 36px; height: 36px; border-radius: 50%; background: #d3e4ff; color: #001c38; display: grid; place-items: center; font-weight: 500">ד</span></button>
+  </header>
+  <div style="flex: 1; min-height: 0; display: flex">
+    <nav class="rail" aria-label="ניווט" style="flex: none; width: 88px; display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 4px">
+      <button aria-label="הוספת קרוב" style="width: 56px; height: 56px; border: 0; border-radius: 16px; background: #bdf2a6; color: #032100; display: grid; place-items: center; margin-bottom: 12px; box-shadow: 0 1px 3px rgb(0 0 0/.15)"><span class="ms" aria-hidden="true">person_add</span></button>
+      <a href="DesktopHome.dc.html"><span class="pill"><span class="ms" aria-hidden="true">account_tree</span></span>עץ</a>
+      <a href="DesktopMap.dc.html"><span class="pill"><span class="ms" aria-hidden="true">map</span></span>מפה</a>
+      <a class="on" href="DesktopAdmin.dc.html"><span class="pill"><span class="ms fill" aria-hidden="true">inbox</span></span>ניהול<sc-if value="{{hasCount}}" hint-placeholder-val="{{ true }}"><span class="bdg">{{count}}</span></sc-if></a>
+      <a href="DesktopPerson.dc.html"><span class="pill"><span class="ms" aria-hidden="true">person</span></span>אני</a>
+    </nav>
+    <main style="flex: 1; min-width: 0; margin: 0 16px 16px; background: #f8faf0; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column">
+      <div role="tablist" style="display: flex; border-bottom: 1px solid #c3c8bb; padding: 0 12px; flex: none; flex-wrap: wrap">
+        <button role="tab" class="{{tInbox}}" onClick="{{showInbox}}"><span class="ms" style="font-size: 20px" aria-hidden="true">inbox</span>לאישור <b>{{count}}</b></button>
+        <button role="tab" class="{{tUsers}}" onClick="{{showUsers}}"><span class="ms" style="font-size: 20px" aria-hidden="true">group</span>משתמשים <b>1</b></button>
+        <button role="tab" class="{{tTools}}" onClick="{{showTools}}"><span class="ms" style="font-size: 20px" aria-hidden="true">build</span>כלים וגיבוי</button>
+      </div>
+
+      <sc-if value="{{isInbox}}" hint-placeholder-val="{{ true }}">
+        <div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap">
+          <section style="flex: 1 1 380px; max-width: 520px; min-width: 0; border-inline-end: 1px solid #e1e4d9; display: flex; flex-direction: column; overflow: hidden">
+            <div style="display: flex; gap: 8px; padding: 12px 16px; flex-wrap: wrap; flex: none">
+              <button class="{{cAll}}" onClick="{{fAll}}">הכול</button>
+              <button class="{{cSug}}" onClick="{{fSug}}">הצעות</button>
+              <button class="{{cRes}}" onClick="{{fRes}}">מחקר</button>
+              <button class="{{cDoc}}" onClick="{{fDoc}}"><span class="ms" style="font-size: 18px" aria-hidden="true">photo_library</span>תמונות ומסמכים</button>
+            </div>
+            <sc-for list="{{items}}" as="it" hint-placeholder-count="5">
+              <button class="{{it.cls}}" onClick="{{it.pick}}">
+                <span class="av" style="{{it.av}}"><span class="ms" style="font-size: 20px" aria-hidden="true">{{it.icon}}</span></span>
+                <span style="flex: 1; min-width: 0">
+                  <span style="display: flex; gap: 8px; align-items: baseline"><b style="flex: 1; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.who}}</b><small style="font-size: 12px; color: #43483e">{{it.when}}</small></span>
+                  <span style="display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.subject}}</span>
+                  <span style="display: block; font-size: 13px; color: #43483e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.snippet}}</span>
+                </span>
+              </button>
+            </sc-for>
+            <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 64px 24px; color: #43483e"><span class="ms" style="font-size: 48px; color: #3d6a2e" aria-hidden="true">task_alt</span>אין כאן עוד מה לאשר</div>
+            </sc-if>
+          </section>
+          <section style="flex: 999 1 480px; min-width: 0; padding: 24px 32px; overflow: hidden">
+            <sc-if value="{{hasSel}}" hint-placeholder-val="{{ true }}">
+              <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 20px">
+                <span class="av" style="{{sel.av}}; width: 48px; height: 48px"><span class="ms" aria-hidden="true">{{sel.icon}}</span></span>
+                <div style="flex: 1"><div style="font-size: 22px">{{sel.subject}}</div><div style="font-size: 14px; color: #43483e">{{sel.who}} · {{sel.when}}</div></div>
+                <a href="DesktopPerson.dc.html" style="height: 40px; padding: 0 12px; border-radius: 20px; color: #3d6a2e; font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; text-decoration: none"><span class="ms" style="font-size: 18px" aria-hidden="true">account_tree</span>הצגה בעץ</a>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 720px">
+                <div style="background: #f2f5ea; border-radius: 16px; padding: 16px"><div style="font-size: 13px; color: #43483e; margin-bottom: 6px">היום</div><div style="font-size: 18px; color: #43483e">{{sel.before}}</div></div>
+                <div style="background: #d7e8cc; border-radius: 16px; padding: 16px"><div style="font-size: 13px; color: #121f0e; margin-bottom: 6px">מוצע</div><div style="font-size: 18px; font-weight: 500; color: #121f0e">{{sel.after}}</div></div>
+              </div>
+              <sc-if value="{{sel.isDoc}}" hint-placeholder-val="{{ false }}">
+                <div style="margin-top: 16px; max-width: 720px; aspect-ratio: 16 / 7; border-radius: 16px; background: #e6e0d2; display: grid; place-items: center; color: #8a7e6c"><span class="ms" style="font-size: 56px" aria-hidden="true">description</span></div>
+              </sc-if>
+              <p style="margin: 16px 0 0; font-size: 14px; line-height: 1.6; color: #43483e; max-width: 720px">{{sel.note}}</p>
+              <p style="margin: 8px 0 0; font-size: 14px; color: #3d6a2e">מקור: {{sel.source}} ↗</p>
+              <div style="display: flex; gap: 8px; margin-top: 24px">
+                <button class="btn" onClick="{{approve}}" style="border: 0; background: #3d6a2e; color: #fff"><span class="ms" style="font-size: 18px" aria-hidden="true">check</span>אישור</button>
+                <button class="btn" onClick="{{reject}}" style="border: 1px solid #73796d; background: transparent; color: #3d6a2e"><span class="ms" style="font-size: 18px" aria-hidden="true">close</span>דחייה</button>
+              </div>
+            </sc-if>
+          </section>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isUsers}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 16px 24px; display: flex; flex-direction: column; gap: 8px; max-width: 980px">
+          <div style="display: flex; align-items: center; gap: 16px; padding: 16px; background: #e6e9de; border-radius: 16px; flex-wrap: wrap">
+            <span class="av" style="background: #ffd9e2; color: #3e0021">מ</span>
+            <div style="flex: 1; min-width: 220px"><div style="font-size: 16px">מאיה לוי <span style="font-size: 12px; background: #ffdad6; color: #410002; border-radius: 6px; padding: 1px 8px; margin-inline-start: 6px">ממתינה</span></div><div style="font-size: 13px; color: #43483e">הקלידה: מאיה לוי · Maya Levi · הורים: אבי ושושנה ברק</div></div>
+            <button class="btn" style="border: 0; background: #3d6a2e; color: #fff"><span class="ms" style="font-size: 18px" aria-hidden="true">link</span>קישור לאדם בעץ</button>
+            <button class="btn" style="border: 0; background: #d7e8cc; color: #121f0e">אישור צפייה</button>
+          </div>
+          <sc-for list="{{users}}" as="u" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #e1e4d9; flex-wrap: wrap">
+              <span class="av" style="{{u.av}}">{{u.initial}}</span>
+              <div style="flex: 1; min-width: 220px"><div style="font-size: 16px">{{u.name}}</div><div style="font-size: 13px; color: #43483e">{{u.link}}</div></div>
+              <button class="{{u.c1}}" onClick="{{u.s1}}">ממתין</button>
+              <button class="{{u.c2}}" onClick="{{u.s2}}">בן משפחה</button>
+              <button class="{{u.c3}}" onClick="{{u.s3}}">מנהל</button>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isTools}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; max-width: 1080px">
+          <div style="background: #f2f5ea; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px"><span class="ms" style="color: #3d6a2e" aria-hidden="true">travel_explore</span><div style="font-size: 18px">ממצאי מחקר חדשים</div><div style="font-size: 14px; color: #43483e">16 ממצאים מהמחשב שעוד לא בענן. העץ עצמו לא משתנה.</div><button class="btn" style="border: 0; background: #3d6a2e; color: #fff; align-self: flex-start">העלאה</button></div>
+          <div style="background: #f2f5ea; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px"><span class="ms" style="color: #3d6a2e" aria-hidden="true">delete_sweep</span><div style="font-size: 18px">קבצים של ממצאים שנדחו</div><div style="font-size: 14px; color: #43483e">2 קבצים שאף אחד לא משתמש בהם.</div><button class="btn" style="border: 1px solid #73796d; background: transparent; color: #3d6a2e; align-self: flex-start">מחיקת הקבצים</button></div>
+          <div style="background: #f2f5ea; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px"><span class="ms" style="color: #3d6a2e" aria-hidden="true">backup</span><div style="font-size: 18px">גיבוי</div><div style="font-size: 14px; color: #43483e">קובץ עם כל העץ, הממצאים וההחלטות.</div><button class="btn" style="border: 0; background: #d7e8cc; color: #121f0e; align-self: flex-start"><span class="ms" style="font-size: 18px" aria-hidden="true">download</span>הורדת גיבוי</button></div>
+        </div>
+      </sc-if>
+    </main>
+  </div>
+  <sc-if value="{{snack}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; right: 24px; bottom: 24px; min-width: 344px; min-height: 48px; border-radius: 4px; background: #2e322a; color: #eff2e6; display: flex; align-items: center; padding: 0 8px 0 16px; font-size: 14px; box-shadow: 0 3px 8px rgb(0 0 0/.25)">
+      <span style="flex: 1">{{snackText}}</span>
+      <button onClick="{{undo}}" style="height: 40px; padding: 0 12px; border: 0; background: transparent; color: #a2d58c; font-weight: 500; cursor: pointer">ביטול</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.all = [
+      { id: 1, kind: 'sug', who: 'תמר לוי הציעה שינוי', when: '10:42', subject: 'שרה לוי · תאריך לידה', snippet: '1934 ← 3 במאי 1934', before: '1934', after: '3 במאי 1934', note: 'תמר כתבה: לפי תעודת הזהות של סבתא.', source: 'הצעה של בת משפחה', icon: 'edit_note', av: 'background: #ffd9e2; color: #3e0021' },
+      { id: 2, kind: 'doc', who: 'מחקר · ביטחון גבוה', when: 'אתמול', subject: 'יוסף לוי · מסמך חדש', snippet: 'תעודת לידה – קזבלנקה 1931', before: 'אין מסמך', after: 'תעודת לידה, 1931', note: 'רישום הלידה מספר 412. שמות ההורים תואמים לעץ.', source: 'ארכיון העירייה', icon: 'description', av: 'background: #bdf2a6; color: #032100' },
+      { id: 3, kind: 'res', who: 'מחקר · ביטחון בינוני', when: 'אתמול', subject: 'לאה כהן · תאריך פטירה', snippet: '— ← 14 ביוני 2021', before: '—', after: '14 ביוני 2021', note: 'נמצא במאגר הנפטרים לפי שם, שם האב ושנת לידה.', source: 'מאגר נפטרים', icon: 'travel_explore', av: 'background: #bcebec; color: #002020' },
+      { id: 4, kind: 'sug', who: 'יואב לוי הציע שינוי', when: '21 בנוב׳', subject: 'נועה לוי · קרוב חדש', snippet: 'הוספת בת: נועה לוי, נ׳ 2016', before: '—', after: 'בת חדשה: נועה לוי', note: 'הצעה להוסיף בת ליואב ולמאיה.', source: 'הצעה של בן משפחה', icon: 'person_add', av: 'background: #d3e4ff; color: #001c38' },
+      { id: 5, kind: 'doc', who: 'מחקר · ביטחון גבוה', when: '20 בנוב׳', subject: 'יוסף לוי · מסמך חדש', snippet: 'מצבה – בית העלמין תל רגב', before: 'אין מסמך', after: 'תמונת מצבה', note: 'כולל מיקום הקבר: חלקה ב, שורה 4.', source: 'חברה קדישא', icon: 'photo', av: 'background: #bdf2a6; color: #032100' },
+    ];
+    this.state = { tab: 'inbox', filter: 'all', done: [], sel: 1, snack: '', roles: { 1: 'admin', 2: 'member', 3: 'member' } };
+  }
+  renderVals() {
+    const s = this.state;
+    const left = this.all.filter((x) => !s.done.includes(x.id));
+    const shown = left.filter((x) => s.filter === 'all' || x.kind === s.filter);
+    const sel = shown.find((x) => x.id === s.sel) || shown[0];
+    const c = (k) => (s.filter === k ? 'chip on' : 'chip');
+    const nextAfter = (id) => { const i = shown.findIndex((x) => x.id === id); const n = shown[i + 1] || shown[i - 1]; return n ? n.id : null; };
+    const decide = (word) => () => sel && this.setState({ done: [...s.done, sel.id], sel: nextAfter(sel.id), snack: word });
+    const users = [
+      { id: 1, name: 'דניאל לוי (את/ה)', link: 'מקושר: דניאל לוי', initial: 'ד', av: 'background: #d3e4ff; color: #001c38' },
+      { id: 2, name: 'תמר לוי', link: 'מקושרת: תמר לוי', initial: 'ת', av: 'background: #ffd9e2; color: #3e0021' },
+      { id: 3, name: 'יואב לוי', link: 'מקושר: יואב לוי', initial: 'י', av: 'background: #d3e4ff; color: #001c38' },
+    ];
+    const rc = (id, r) => (s.roles[id] === r ? 'rc on' : 'rc');
+    const setR = (id, r) => () => this.setState({ roles: { ...s.roles, [id]: r } });
+    const tab = (k) => (s.tab === k ? 'tab on' : 'tab');
+    return {
+      isInbox: s.tab === 'inbox', isUsers: s.tab === 'users', isTools: s.tab === 'tools',
+      tInbox: tab('inbox'), tUsers: tab('users'), tTools: tab('tools'),
+      showInbox: () => this.setState({ tab: 'inbox' }), showUsers: () => this.setState({ tab: 'users' }), showTools: () => this.setState({ tab: 'tools' }),
+      cAll: c('all'), cSug: c('sug'), cRes: c('res'), cDoc: c('doc'),
+      fAll: () => this.setState({ filter: 'all' }), fSug: () => this.setState({ filter: 'sug' }),
+      fRes: () => this.setState({ filter: 'res' }), fDoc: () => this.setState({ filter: 'doc' }),
+      items: shown.map((x) => ({ ...x, cls: sel && sel.id === x.id ? 'row on' : 'row', pick: () => this.setState({ sel: x.id }) })),
+      empty: shown.length === 0, hasSel: Boolean(sel),
+      sel: sel ? { ...sel, isDoc: sel.kind === 'doc' } : { ...this.all[0], isDoc: false },
+      approve: decide('אושר ונכנס לעץ'), reject: decide('נדחה'),
+      count: left.length, hasCount: left.length > 0,
+      snack: Boolean(s.snack), snackText: s.snack,
+      undo: () => this.setState({ done: s.done.slice(0, -1), snack: '' }),
+      users: users.map((u) => ({ ...u, c1: rc(u.id, 'pending'), c2: rc(u.id, 'member'), c3: rc(u.id, 'admin'), s1: setR(u.id, 'pending'), s2: setR(u.id, 'member'), s3: setR(u.id, 'admin') })),
+    };
+  }
+}
+</script>
+</body>
+</html>
