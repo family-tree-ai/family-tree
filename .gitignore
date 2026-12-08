@@ -1,0 +1,26 @@
+# dependencies & build output
+node_modules/
+dist/
+upload.local/
+*.tsbuildinfo
+__pycache__/
+
+# OUR FAMILY'S FILES - never in the repo (the data itself lives in Supabase)
+*.ged
+src/data/*.local.json
+src/data/sources.local/
+*.local.md
+notes.local/
+# backups and packages of the project (the full backup holds all the family's files)
+*.zip
+*.7z
+*.rar
+*(private)*
+
+# secrets / local settings
+.env
+.env.*
+!.env.example
+
+# local backup of the old design (kept on Yaniv's computer only)
+design-backup.local/
