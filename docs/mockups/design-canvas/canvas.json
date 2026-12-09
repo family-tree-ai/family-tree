@@ -39,8 +39,8 @@
     "r3": { "x": 0, "y": 2200, "text": "A person: Contacts-style page, add, edit", "kind": "title1", "maxW": 1330 },
     "r4": { "x": 0, "y": 3450, "text": "Media & places", "kind": "title1", "maxW": 860 },
     "r5": { "x": 0, "y": 4700, "text": "Admin: inbox, users, tools", "kind": "title1", "maxW": 860 },
-    "d1": { "x": 0, "y": 6000, "text": "Desktop · מחשב: tree, person, edit", "kind": "title1", "maxW": 4480 },
-    "d2": { "x": 0, "y": 7290, "text": "Desktop · מחשב: photos, map, admin", "kind": "title1", "maxW": 4480 },
+    "d1": { "x": 0, "y": 6000, "text": "Desktop: tree, person, edit", "kind": "title1", "maxW": 4480 },
+    "d2": { "x": 0, "y": 7290, "text": "Desktop: photos, map, admin", "kind": "title1", "maxW": 4480 },
     "how": { "x": 940, "y": 1250, "w": 340, "text": "Press Play on any artboard with a blue mark to try it. Links jump between screens: e.g. the tree card opens the person page, the bottom bar switches Tree / Map / Manage, the + button opens Add a relative.\n\nAll names are invented examples.", "size": "m" }
   },
   "designSystems": []

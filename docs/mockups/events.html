@@ -1,4 +1,4 @@
-<title>אירועים קרובים</title>
+<title>Upcoming Events</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -107,24 +107,24 @@ h1{font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
-<div class="wrap" dir="rtl">
-  <h1>אירועים קרובים</h1>
-  <p class="lede">פעמון בסרגל העליון, ליד התמונה שלך, עם מספר האירועים בשבוע הקרוב. לחיצה פותחת רשימה של ימי הולדת, ימי זיכרון וימי נישואין בחודש הקרוב. יום זיכרון מחושב לפי הלוח העברי, כמו שנוהגים. אפשר ללחוץ על הפעמון, על הסינון, על גלגל השיניים ועל אירוע.</p>
+<div class="wrap" dir="ltr">
+  <h1>Upcoming Events</h1>
+  <p class="lede">A bell in the top bar next to your avatar shows the number of events in the coming week. Clicking it opens a list of birthdays, memorials, and anniversaries for the next month. Memorial days can follow the Hebrew calendar or Gregorian calendar. Try clicking the bell, filters, settings gear, or any event.</p>
 
   <div class="stage">
     <div>
-      <p class="cap">במחשב: הפעמון פותח חלונית מעל העץ</p>
+      <p class="cap">Desktop: the bell opens a panel over the tree</p>
       <div class="desk">
         <div class="topbar">
-          <span class="brand"><i></i>אילן היוחסין שלנו</span>
-          <span class="search">חיפוש לפי שם...</span>
-          <button class="bell" id="bell" aria-expanded="true" aria-label="אירועים קרובים"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg><span class="badge" id="badge">3</span></button>
-          <span class="me">יא</span>
+          <span class="brand"><i></i>My Family Tree</span>
+          <span class="search">Search by name...</span>
+          <button class="bell" id="bell" aria-expanded="true" aria-label="Upcoming events"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg><span class="badge" id="badge">3</span></button>
+          <span class="me">YC</span>
         </div>
         <div class="body">
-          <div class="rail"><span class="on"><i></i>עץ</span><span><i></i>מפה</span><span><i></i>ממצאים</span><span><i></i>אני</span></div>
+          <div class="rail"><span class="on"><i></i>Tree</span><span><i></i>Map</span><span><i></i>Findings</span><span><i></i>Me</span></div>
           <div class="tree">
-            <div class="today" id="today"><span><b>היום</b> · יום הולדת 68 לאבי כהן (אבא)</span><button class="lbtn" data-open="avi">פתיחה</button><button class="x" id="todayX" aria-label="הסתרה להיום">×</button></div>
+            <div class="today" id="today"><span><b>Today</b> · Avi Cohen's 68th birthday (Father)</span><button class="lbtn" data-open="avi">Open</button><button class="x" id="todayX" aria-label="Dismiss for today">×</button></div>
             <div class="cards" id="cards"></div>
             <div class="panel" id="panel"></div>
           </div>
@@ -132,23 +132,23 @@ h1{font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0
       </div>
     </div>
     <div class="phonecol">
-      <p class="cap">בטלפון: הפעמון פותח מסך מלא</p>
+      <p class="cap">Mobile: the bell opens a full-screen view</p>
       <div class="phone">
         <div class="status"><span>9:41</span><span>●●● 5G</span></div>
-        <div class="ptop"><button class="ib" aria-label="חזרה"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.6 5.6 7.2 7l5 5-5 5 1.4 1.4L15 12z"/></svg></button><h2>אירועים קרובים</h2><button class="ib" aria-label="הגדרות"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5ZM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7Z"/></svg></button></div>
+        <div class="ptop"><button class="ib" aria-label="Back"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.4 5.6 16.8 7l-5 5 5 5-1.4 1.4L9 12z"/></svg></button><h2>Upcoming Events</h2><button class="ib" aria-label="Settings"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5ZM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7Z"/></svg></button></div>
         <div class="plist" id="plist"></div>
-        <div class="pnav"><span><i></i>עץ</span><span><i></i>מפה</span><span class="on"><i></i>אירועים</span><span><i></i>אני</span></div>
+        <div class="pnav"><span><i></i>Tree</span><span><i></i>Map</span><span class="on"><i></i>Events</span><span><i></i>Me</span></div>
       </div>
     </div>
   </div>
 
   <div class="notes">
-    <div><b>מאיפה התאריכים</b>מתאריכי הלידה, הפטירה והנישואין שכבר בעץ. רק תאריך מלא (יום וחודש) נכנס. הכול מחושב בדפדפן, שום דבר חדש לא נשמר.</div>
-    <div><b>יום זיכרון לפי הלוח העברי</b>התאריך העברי של הפטירה, בשנה הנוכחית. כתוב גם שהאזכרה מתחילה בערב הקודם. בהגדרות אפשר לעבור ללוח הלועזי.</div>
-    <div><b>מה נכנס</b>ימי הולדת של אנשים חיים, ימי זיכרון, ימי נישואין של זוגות שלא התגרשו, ויום הולדת של מי שנפטר רק בשנים עגולות (100, 120...). שנים עגולות מסומנות בזהב.</div>
-    <div><b>פרטיות</b>ימי הולדת של אנשים חיים מוצגים רק לבני משפחה מחוברים. אורח רואה רק ימי זיכרון. המספר על הפעמון: אירועים בשבוע הקרוב שעוד לא ראית.</div>
+    <div><b>Where dates come from</b>From birth, death, and marriage dates already in the tree. Only complete dates (day and month) are included. Everything is computed in the browser; nothing new is stored.</div>
+    <div><b>Memorial day by Hebrew calendar</b>The Hebrew date of passing in the current year, noting that observance begins the evening before. In settings you can switch to the Gregorian calendar.</div>
+    <div><b>What is included</b>Birthdays of living people, memorial days, wedding anniversaries of non-divorced couples, and deceased birthdays on milestone years (100, 120...). Milestone years are highlighted in gold.</div>
+    <div><b>Privacy</b>Birthdays of living people are shown only to signed-in family members. Guests see memorial days only. The bell badge counts upcoming events in the next 7 days.</div>
   </div>
-  <p class="foot">האנשים והתאריכים בהדמיה הם דוגמה. התאריכים מחושבים מהיום, כך שהרשימה תמיד "קרובה".</p>
+  <p class="foot">People and dates in this mockup are sample data. Dates are calculated relative to today so the list is always upcoming.</p>
 </div>
 
 <script>
@@ -161,34 +161,31 @@ const ICON = {
 const Y = new Date().getFullYear();
 // sample events, placed by days from today so the list is always "upcoming"
 const EV = [
-  {id: 'avi', d: 0, kind: 'birth', name: 'אבי כהן', rel: 'אבא', sex: 'M', n: 68},
-  {id: 'rachel', d: 2, kind: 'memorial', name: 'רחל אטל', rel: 'סבתא רבא', sex: 'F', n: 37, dead: true},
-  {id: 'parents', d: 5, kind: 'wedding', name: 'שרה ואבי כהן', rel: 'הורים', sex: 'F', n: 40},
-  {id: 'noa', d: 9, kind: 'birth', name: 'נועה כהן', rel: 'אחות', sex: 'F', n: 36},
-  {id: 'moshe', d: 13, kind: 'birth', name: 'משה אטל', rel: 'סבא רבא', sex: 'M', n: 100, dead: true},
-  {id: 'esther', d: 18, kind: 'memorial', name: 'אסתר בנישו', rel: 'סבתא רבא רבא', sex: 'F', n: 76, dead: true},
-  {id: 'agam', d: 24, kind: 'birth', name: 'אגם כהן', rel: 'בת', sex: 'F', n: 8},
-  {id: 'elie', d: 41, kind: 'memorial', name: 'אלי חדאד', rel: 'סבא', sex: 'M', n: 51, dead: true},
+  {id: 'avi', d: 0, kind: 'birth', name: 'Avi Cohen', rel: 'Father', sex: 'M', n: 68},
+  {id: 'rachel', d: 2, kind: 'memorial', name: 'Rachel Attal', rel: 'Great-grandmother', sex: 'F', n: 37, dead: true},
+  {id: 'parents', d: 5, kind: 'wedding', name: 'Sarah & Avi Cohen', rel: 'Parents', sex: 'F', n: 40},
+  {id: 'noa', d: 9, kind: 'birth', name: 'Noa Cohen', rel: 'Sister', sex: 'F', n: 36},
+  {id: 'moshe', d: 13, kind: 'birth', name: 'Moshe Attal', rel: 'Great-grandfather', sex: 'M', n: 100, dead: true},
+  {id: 'esther', d: 18, kind: 'memorial', name: 'Esther Benichou', rel: '2nd Great-grandmother', sex: 'F', n: 76, dead: true},
+  {id: 'agam', d: 24, kind: 'birth', name: 'Agam Cohen', rel: 'Daughter', sex: 'F', n: 8},
+  {id: 'elie', d: 41, kind: 'memorial', name: 'Elie Haddad', rel: 'Grandfather', sex: 'M', n: 51, dead: true},
 ];
 const S = {filter: 'all', settings: false, birth: true, memorial: true, wedding: true, deadRound: true, memCal: 'hebrew', range: 30, who: 'all', today: true, open: true};
-const fmt = (o, loc) => { try { return new Intl.DateTimeFormat(loc, o); } catch { return new Intl.DateTimeFormat('he', o); } };
-const hebParts = fmt({day: 'numeric', month: 'long'}, 'he-u-ca-hebrew');
-// day of the Hebrew month in letters (כ״ב), as the app already writes Hebrew dates
-const gem = (n) => { const u = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'], t = ['', 'י', 'כ', 'ל']; const s = n === 15 ? 'טו' : n === 16 ? 'טז' : t[Math.floor(n / 10)] + u[n % 10]; return s.length > 1 ? s.slice(0, -1) + '״' + s.slice(-1) : s + '׳'; };
-const heb = {format: (d) => { const ps = hebParts.formatToParts(d); const day = +(ps.find((x) => x.type === 'day')?.value ?? 0); const month = ps.find((x) => x.type === 'month')?.value ?? ''; return day ? `${gem(day)} ${month.startsWith('ב') ? month : 'ב' + month}` : hebParts.format(d); }};
-const wd = fmt({weekday: 'short'}, 'he');
+const fmt = (o, loc) => { try { return new Intl.DateTimeFormat(loc, o); } catch { return new Intl.DateTimeFormat('en', o); } };
+const heb = fmt({day: 'numeric', month: 'long'}, 'en-u-ca-hebrew');
+const wd = fmt({weekday: 'short'}, 'en');
 const dateOf = (d) => { const t = new Date(); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() + d); return t; };
-const rel = (d) => (d === 0 ? 'היום' : d === 1 ? 'מחר' : d === 2 ? 'מחרתיים' : `בעוד ${d} ימים`);
-const initials = (n) => n.split(' ').filter((w) => w !== 'ו').map((w) => w[0]).slice(0, 2).join('');
+const rel = (d) => (d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : `In ${d} days`);
+const initials = (n) => n.split(' ').filter((w) => w !== '&').map((w) => w[0]).slice(0, 2).join('');
 const round = (e) => (e.kind === 'birth' && !e.dead ? e.n % 10 === 0 : e.n % 10 === 0 || e.n === 18);
 function line(e) {
-  if (e.kind === 'birth') return e.dead ? `${e.n} שנה להולדת${e.sex === 'F' ? 'ה' : 'ו'}` : `יום הולדת ${e.n}`;
-  if (e.kind === 'wedding') return `${e.n} שנה לנישואין`;
-  return `יום השנה ה-${e.n} לפטירת${e.sex === 'F' ? 'ה' : 'ו'}${S.memCal === 'hebrew' ? ' · מתחיל בערב הקודם' : ''}`;
+  if (e.kind === 'birth') return e.dead ? `${e.n} years since birth` : `Birthday #${e.n}`;
+  if (e.kind === 'wedding') return `${e.n}th wedding anniversary`;
+  return `${e.n}th memorial anniversary${S.memCal === 'hebrew' ? ' · begins evening before' : ''}`;
 }
 function shown() {
   return EV.filter((e) => e.d <= S.range && S[e.kind] && (e.kind !== 'birth' || !e.dead || (S.deadRound && e.n % 10 === 0))
-    && (S.filter === 'all' || S.filter === e.kind) && (S.who === 'all' || !/רבא רבא/.test(e.rel)));
+    && (S.filter === 'all' || S.filter === e.kind) && (S.who === 'all' || !/2nd Great/.test(e.rel)));
 }
 function item(e) {
   const dt = dateOf(e.d);
@@ -197,37 +194,37 @@ function item(e) {
   const sub = e.kind === 'memorial' && S.memCal === 'hebrew' ? `${hd} · ${g}` : e.kind === 'memorial' ? g : `${g} · ${hd}`;
   return `<button class="ev${e.kind === 'memorial' ? ' mem' : ''}" data-open="${e.id}">
     <span class="av ${e.sex}${e.dead ? ' dead' : ''}">${initials(e.name)}<span class="kind">${ICON[e.kind]}</span></span>
-    <span class="t"><b>${e.name}<span class="rel">${e.rel}</span></b><span>${line(e)}${round(e) && e.kind !== 'memorial' ? '<span class="round">שנה עגולה</span>' : ''}</span></span>
+    <span class="t"><b>${e.name}<span class="rel">${e.rel}</span></b><span>${line(e)}${round(e) && e.kind !== 'memorial' ? '<span class="round">Milestone</span>' : ''}</span></span>
     <span class="when"><b class="${e.d === 0 ? 'now' : ''}">${rel(e.d)}</b><span>${sub}</span></span></button>`;
 }
 function list() {
   const ev = shown();
-  if (!ev.length) return '<div class="empty">אין אירועים בטווח שבחרת.</div>';
-  const groups = [['היום', (e) => e.d === 0], ['השבוע', (e) => e.d > 0 && e.d <= 7], ['בהמשך החודש', (e) => e.d > 7 && e.d <= 31], ['אחר כך', (e) => e.d > 31]];
+  if (!ev.length) return '<div class="empty">No events in the selected range.</div>';
+  const groups = [['Today', (e) => e.d === 0], ['This week', (e) => e.d > 0 && e.d <= 7], ['Later this month', (e) => e.d > 7 && e.d <= 31], ['Later', (e) => e.d > 31]];
   return groups.map(([t, f]) => { const g = ev.filter(f); return g.length ? `<div class="grp">${t}</div>${g.map(item).join('')}` : ''; }).join('');
 }
-const CHIPS = [['all', 'הכול'], ['birth', 'ימי הולדת'], ['memorial', 'ימי זיכרון'], ['wedding', 'ימי נישואין']];
+const CHIPS = [['all', 'All'], ['birth', 'Birthdays'], ['memorial', 'Memorials'], ['wedding', 'Anniversaries']];
 const GEAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5ZM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7Z"/></svg>';
-const BACK = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.6 5.6 7.2 7l5 5-5 5 1.4 1.4L15 12z"/></svg>';
+const BACK = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.4 5.6 16.8 7l-5 5 5 5-1.4 1.4L9 12z"/></svg>';
 const sw = (k, label, hint) => `<div class="srow"><span>${label}${hint ? `<small>${hint}</small>` : ''}</span><button class="sw" role="switch" data-sw="${k}" aria-checked="${S[k]}" aria-label="${label}"></button></div>`;
 const seg = (k, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-seg="${k}" data-v="${v}" aria-pressed="${String(S[k]) === String(v)}">${t}</button>`).join('')}</div>`;
 function settings() {
   return `<div class="set">
-    ${sw('birth', 'ימי הולדת', 'של אנשים חיים')}${sw('memorial', 'ימי זיכרון', 'יום השנה לפטירה')}${sw('wedding', 'ימי נישואין', 'של זוגות שלא התגרשו')}${sw('deadRound', 'ימי הולדת של מי שנפטר', 'רק בשנים עגולות')}
-    <div class="slabel">יום זיכרון לפי</div>${seg('memCal', [['hebrew', 'הלוח העברי'], ['greg', 'הלוח הלועזי']])}
-    <div class="slabel">מי נכלל</div>${seg('who', [['all', 'כל העץ'], ['close', 'עד סבים רבא']])}
-    <div class="slabel">כמה זמן קדימה</div>${seg('range', [[7, 'שבוע'], [30, 'חודש'], [90, '3 חודשים']])}
+    ${sw('birth', 'Birthdays', 'Of living people')}${sw('memorial', 'Memorial days', 'Anniversary of passing')}${sw('wedding', 'Anniversaries', 'Non-divorced couples')}${sw('deadRound', 'Deceased birthdays', 'Milestone years only')}
+    <div class="slabel">Memorial calendar</div>${seg('memCal', [['hebrew', 'Hebrew calendar'], ['greg', 'Gregorian calendar']])}
+    <div class="slabel">Who to include</div>${seg('who', [['all', 'Entire tree'], ['close', 'Up to great-grandparents']])}
+    <div class="slabel">Lookahead range</div>${seg('range', [[7, '1 week'], [30, '1 month'], [90, '3 months']])}
   </div>`;
 }
 function panelHtml() {
-  if (S.settings) return `<div class="phead"><button class="ib" data-act="back" aria-label="חזרה">${BACK}</button><h2>מה להציג</h2></div>${settings()}`;
-  return `<div class="phead"><h2>אירועים קרובים</h2><button class="ib" data-act="gear" aria-label="הגדרות">${GEAR}</button></div>
+  if (S.settings) return `<div class="phead"><button class="ib" data-act="back" aria-label="Back">${BACK}</button><h2>What to show</h2></div>${settings()}`;
+  return `<div class="phead"><h2>Upcoming Events</h2><button class="ib" data-act="gear" aria-label="Settings">${GEAR}</button></div>
     <div class="chips">${CHIPS.map(([v, t]) => `<button class="chip" data-chip="${v}" aria-pressed="${S.filter === v}">${t}</button>`).join('')}</div>
-    ${list()}<div class="pfoot"><span>${S.range === 7 ? 'השבוע הקרוב' : S.range === 30 ? '30 הימים הקרובים' : '3 החודשים הקרובים'}</span><button class="lbtn" data-act="gear">הגדרות</button></div>`;
+    ${list()}<div class="pfoot"><span>${S.range === 7 ? 'Next 7 days' : S.range === 30 ? 'Next 30 days' : 'Next 3 months'}</span><button class="lbtn" data-act="gear">Settings</button></div>`;
 }
 // a few cards of the tree behind the panel
-const CARDS = [['moshe', 'משה אטל', '1926–1990', 'M', 470, 0, 1], ['rachel', 'רחל אטל', '1902–1989', 'F', 300, 0, 1], ['elie', 'אלי חדאד', '1940–1975', 'M', 130, 0, 1],
-  ['avi', 'אבי כהן', `נ׳ ${Y - 68}`, 'M', 470, 100], ['sarah', 'שרה כהן', `נ׳ ${Y - 66}`, 'F', 300, 100], ['me', 'יניב כהן', 'אני', 'M', 470, 200], ['noa', 'נועה כהן', `נ׳ ${Y - 36}`, 'F', 300, 200], ['agam', 'אגם כהן', `נ׳ ${Y - 8}`, 'F', 470, 300]];
+const CARDS = [['moshe', 'Moshe Attal', '1926–1990', 'M', 470, 0, 1], ['rachel', 'Rachel Attal', '1902–1989', 'F', 300, 0, 1], ['elie', 'Elie Haddad', '1940–1975', 'M', 130, 0, 1],
+  ['avi', 'Avi Cohen', `b. ${Y - 68}`, 'M', 470, 100], ['sarah', 'Sarah Cohen', `b. ${Y - 66}`, 'F', 300, 100], ['me', 'Daniel Cohen', 'Me', 'M', 470, 200], ['noa', 'Noa Cohen', `b. ${Y - 36}`, 'F', 300, 200], ['agam', 'Agam Cohen', `b. ${Y - 8}`, 'F', 470, 300]];
 let hl = '';
 function render() {
   document.getElementById('panel').hidden = !S.open;

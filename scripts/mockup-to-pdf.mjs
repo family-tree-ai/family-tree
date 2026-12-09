@@ -16,9 +16,9 @@ const W = 1300;
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: 900, deviceScaleFactor: 1, mobile: false });
 await send('Emulation.setEmulatedMedia', { media: 'screen', features: [{ name: 'prefers-color-scheme', value: 'light' }] });
 const SHOTS = [
-  ['landing', 'מסך 1 · דף נחיתה'], ['signin', 'מסך 2 · כניסה (עם הזמנה)'], ['start', 'מסך 3 · התחלה'], ['tree', 'מסך 4 · העץ, עם לשונית מחקר בחלונית האדם'],
-  ['family', 'מסך 5 · משפחה, תפקידים ומי רואה את העץ'], ['research', 'מסך 6 · מחקר עם כמה מפתחות'], 
-  ['connect', 'מסך 7 · חיבורים בין עצים'], ['settings', 'מסך 8 · הגדרות: מפתחות AI אישיים'], ['plan', 'התוכנית'],
+  ['landing', 'Screen 1 · Landing Page'], ['signin', 'Screen 2 · Sign In (with Invite)'], ['start', 'Screen 3 · Getting Started'], ['tree', 'Screen 4 · Tree View, with Research Tab in Person Sheet'],
+  ['family', 'Screen 5 · Family, Roles & Tree Visibility'], ['research', 'Screen 6 · Multi-Key AI Research'],
+  ['connect', 'Screen 7 · Cross-Tree Connections'], ['settings', 'Screen 8 · Settings: Personal AI Keys'], ['plan', 'The Plan'],
 ];
 let n = 0;
 for (const [v, title] of SHOTS) {
@@ -29,7 +29,7 @@ for (const [v, title] of SHOTS) {
   await js(`(() => {
     document.querySelector('.top').style.display = 'none';
     const intro = document.querySelector('.intro');
-    ${n === 0 ? `intro.querySelector('h1').textContent = 'My Family Tree · הדמיה ותוכנית';` : `intro.innerHTML = '<h1 style="font-size:28px">' + ${JSON.stringify(title)} + '</h1>';`}
+    ${n === 0 ? `intro.querySelector('h1').textContent = 'My Family Tree · Mockup & Plan';` : `intro.innerHTML = '<h1 style="font-size:28px">' + ${JSON.stringify(title)} + '</h1>';`}
     ${n === 0 ? `intro.insertAdjacentHTML('beforeend', '<p style="margin-top:6px"><b>' + ${JSON.stringify(title)} + '</b></p>');` : ''}
     ${state === 'locked' ? `document.querySelector('#gens button[data-g="2"]').click();` : ''}
     document.querySelector('.frame').style.marginBottom = '24px';

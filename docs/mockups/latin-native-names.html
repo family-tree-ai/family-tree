@@ -1,4 +1,4 @@
-<title>שם לועזי ושם מקורי</title>
+<title>Latin and Native Names</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
@@ -61,29 +61,29 @@ select.lang{width:auto;min-width:13em;height:38px;font-size:15px}
 @media(max-width:520px){.fields{grid-template-columns:minmax(0,1fr)}.pane{padding:16px}.mig{grid-template-columns:minmax(0,1fr)}.arrow{transform:rotate(-90deg);justify-self:center}}
 </style>
 
-<div class="band" dir="rtl">
-  <h1>שם לועזי ושם מקורי</h1>
-  <p class="lede">במקום "שם בעברית", לכל אדם יש שם לועזי באותיות לטיניות ושם מקורי בשפה שבוחרים מרשימה. העץ מציג את השם המקורי כשהוא בשפה של הצופה, ואחרת את השם הלועזי. בחרו אדם ושפת צופה, ושנו את הטופס כדי לראות.</p>
+<div class="band" dir="ltr">
+  <h1>Latin &amp; Native Names</h1>
+  <p class="lede">Instead of a hardcoded second-language name field, every person has a Latin-script name and an optional native name in any language from a list. The tree shows the native name when it matches the viewer's language, and the Latin name otherwise. Pick a person and viewer language, or edit the form to preview.</p>
 
   <div class="demo">
-    <b>אדם לדוגמה</b>
+    <b>Sample person</b>
     <span class="seg" id="who"></span>
-    <b>שפת הצופה</b>
-    <span class="seg" id="viewer"><button data-v="he">עברית</button><button data-v="en">English</button><button data-v="fr">Français</button></span>
+    <b>Viewer language</b>
+    <span class="seg" id="viewer"><button data-v="en">English</button><button data-v="fr">Français</button><button data-v="ru">Русский</button></span>
   </div>
 
   <div class="grid">
     <section class="pane">
-      <h2>עריכת פרטים</h2>
-      <p class="hint">החלק של השמות בטופס העריכה. שאר השדות לא משתנים.</p>
+      <h2>Edit Details</h2>
+      <p class="hint">The name section of the edit form. Other fields remain unchanged.</p>
       <div class="group">
-        <div class="ghead"><div><h3>שם לועזי</h3><p class="hint">באותיות לטיניות, כמו ברשומות ובדרכון</p></div></div>
+        <div class="ghead"><div><h3>Latin name</h3><p class="hint">In Latin letters, as on records and passports</p></div></div>
         <div class="fields" id="latin" dir="ltr"></div>
       </div>
       <div class="group">
         <div class="ghead">
-          <div><h3>שם מקורי</h3><p class="hint">איך השם נכתב בשפה ובכתב של האדם עצמו</p></div>
-          <select class="lang" id="lang" dir="ltr" aria-label="שפת השם המקורי"></select>
+          <div><h3>Native name</h3><p class="hint">How the name is written in the person's own language and script</p></div>
+          <select class="lang" id="lang" dir="ltr" aria-label="Native name language"></select>
         </div>
         <div class="fields" id="native"></div>
       </div>
@@ -91,25 +91,25 @@ select.lang{width:auto;min-width:13em;height:38px;font-size:15px}
 
     <div class="side">
       <section class="pane">
-        <h2>איך זה נראה</h2>
+        <h2>Preview</h2>
         <div class="stage" style="margin-top:12px"><div id="card"></div></div>
         <div id="hero"></div>
         <p class="why" id="why"></p>
       </section>
       <section class="pane">
-        <h2>עדכון השמות הקיימים</h2>
-        <p class="hint">אחרי האישור, כל שם שנכתב היום בשדות "בעברית" עובר אוטומטית לשם מקורי בשפה עברית. שום שם לא נמחק או משתנה.</p>
-        <div class="mig"><div><span>היום</span>שם פרטי (עברית): אברהם<br>שם משפחה (עברית): כהן</div><div class="arrow">←</div><div><span>אחרי העדכון</span>שם מקורי · <span class="chip" style="display:inline">עברית</span><br>אברהם כהן</div></div>
+        <h2>Updating Existing Names</h2>
+        <p class="hint">All existing secondary-script names are automatically migrated to native names with their language set. No names are deleted or altered.</p>
+        <div class="mig"><div><span>Before</span>Secondary first name: Sofia<br>Secondary last name: Levina</div><div class="arrow">→</div><div><span>After</span>Native name · <span class="chip" style="display:inline">Russian</span><br>София Левина</div></div>
       </section>
     </div>
   </div>
 
   <div class="notes">
-    <div><b>חיפוש וייצוא</b>החיפוש מוצא אדם לפי כל אחד מהשמות. בייצוא ל-GEDCOM נכתבים שני השמות, עם השפה של השם המקורי.</div>
-    <div><b>הרשמה והצעות</b>בטופס ההרשמה יופיעו שם לועזי ושם מקורי (ברירת מחדל: עברית). הצעות מחקר שמציעות שם בעברית יוצעו כשם מקורי בעברית.</div>
-    <div><b>אדם בלי שם מקורי</b>בוחרים "אין שם מקורי", והעץ מציג את השם הלועזי לכולם. אם יש רק שם מקורי, הוא מוצג לכולם.</div>
+    <div><b>Search &amp; Export</b>Search finds a person by either name. GEDCOM export includes both names along with the native name's language.</div>
+    <div><b>Registration &amp; Suggestions</b>The sign-up form includes both Latin and native name fields. Research findings proposing a native-script name populate the native name fields with the detected language.</div>
+    <div><b>No native name</b>Choose "No native name" and the tree shows the Latin name to all viewers. If only a native name exists, it is shown to everyone.</div>
   </div>
-  <p class="foot">האנשים בהדמיה הם דוגמה.</p>
+  <p class="foot">People in this mockup are fictional examples.</p>
 </div>
 
 <script>
@@ -122,30 +122,27 @@ const LANGS = [
   ['bhh', 'Bukhori', 'Бухорӣ'], ['bg', 'Bulgarian', 'Български'], ['ca', 'Catalan', 'Català'], ['zh', 'Chinese', '中文'], ['hr', 'Croatian', 'Hrvatski'],
   ['cs', 'Czech', 'Čeština'], ['da', 'Danish', 'Dansk'], ['nl', 'Dutch', 'Nederlands'], ['en', 'English', 'English'], ['et', 'Estonian', 'Eesti'],
   ['fi', 'Finnish', 'Suomi'], ['fr', 'French', 'Français'], ['ka', 'Georgian', 'ქართული'], ['de', 'German', 'Deutsch'], ['el', 'Greek', 'Ελληνικά'],
-  ['gu', 'Gujarati', 'ગુજરાતી'], ['he', 'Hebrew', 'עברית', 'rtl'], ['hi', 'Hindi', 'हिन्दी'], ['hu', 'Hungarian', 'Magyar'], ['is', 'Icelandic', 'Íslenska'],
-  ['id', 'Indonesian', 'Bahasa Indonesia'], ['it', 'Italian', 'Italiano'], ['ja', 'Japanese', '日本語'], ['jrb', 'Judeo-Arabic', 'ערבית יהודית', 'rtl'], ['jpr', 'Judeo-Persian', 'פארסי יהודי', 'rtl'],
+  ['gu', 'Gujarati', 'ગુજરાતી'], ['he', 'Hebrew', 'Hebrew', 'rtl'], ['hi', 'Hindi', 'हिन्दी'], ['hu', 'Hungarian', 'Magyar'], ['is', 'Icelandic', 'Íslenska'],
+  ['id', 'Indonesian', 'Bahasa Indonesia'], ['it', 'Italian', 'Italiano'], ['ja', 'Japanese', '日本語'], ['jrb', 'Judeo-Arabic', 'Judeo-Arabic', 'rtl'], ['jpr', 'Judeo-Persian', 'Judeo-Persian', 'rtl'],
   ['jdt', 'Juhuri (Judeo-Tat)', 'Жугьури'], ['kk', 'Kazakh', 'Қазақша'], ['km', 'Khmer', 'ខ្មែរ'], ['ko', 'Korean', '한국어'], ['ku', 'Kurdish', 'Kurdî'],
-  ['lad', 'Ladino', 'לאדינו', 'rtl'], ['lv', 'Latvian', 'Latviešu'], ['lt', 'Lithuanian', 'Lietuvių'], ['mk', 'Macedonian', 'Македонски'], ['ms', 'Malay', 'Bahasa Melayu'],
+  ['lad', 'Ladino', 'Ladino', 'rtl'], ['lv', 'Latvian', 'Latviešu'], ['lt', 'Lithuanian', 'Lietuvių'], ['mk', 'Macedonian', 'Македонски'], ['ms', 'Malay', 'Bahasa Melayu'],
   ['mr', 'Marathi', 'मराठी'], ['mn', 'Mongolian', 'Монгол'], ['ne', 'Nepali', 'नेपाली'], ['no', 'Norwegian', 'Norsk'], ['ps', 'Pashto', 'پښتو', 'rtl'],
   ['fa', 'Persian', 'فارسی', 'rtl'], ['pl', 'Polish', 'Polski'], ['pt', 'Portuguese', 'Português'], ['pa', 'Punjabi', 'ਪੰਜਾਬੀ'], ['ro', 'Romanian', 'Română'],
   ['ru', 'Russian', 'Русский'], ['sr', 'Serbian', 'Српски'], ['sk', 'Slovak', 'Slovenčina'], ['sl', 'Slovenian', 'Slovenščina'], ['es', 'Spanish', 'Español'],
   ['sw', 'Swahili', 'Kiswahili'], ['sv', 'Swedish', 'Svenska'], ['tl', 'Tagalog', 'Tagalog'], ['tg', 'Tajik', 'Тоҷикӣ'], ['ta', 'Tamil', 'தமிழ்'],
   ['te', 'Telugu', 'తెలుగు'], ['th', 'Thai', 'ไทย'], ['ti', 'Tigrinya', 'ትግርኛ'], ['tr', 'Turkish', 'Türkçe'], ['uk', 'Ukrainian', 'Українська'],
-  ['ur', 'Urdu', 'اردو', 'rtl'], ['uz', 'Uzbek', 'Oʻzbekcha'], ['vi', 'Vietnamese', 'Tiếng Việt'], ['yi', 'Yiddish', 'ייִדיש', 'rtl'],
+  ['ur', 'Urdu', 'اردو', 'rtl'], ['uz', 'Uzbek', 'Oʻzbekcha'], ['vi', 'Vietnamese', 'Tiếng Việt'], ['yi', 'Yiddish', 'Yiddish', 'rtl'],
 ];
-// the Hebrew name of each language is only needed for the explanation line; the browser knows most of them
-const HE_EXTRA = {arc: 'ארמית', ber: 'ברברית', bhh: 'בוכרית', jrb: 'ערבית יהודית', jpr: 'פרסית יהודית', jdt: 'ג׳והורי', lad: 'לדינו'};
-const heName = (c, en) => { if (HE_EXTRA[c]) return HE_EXTRA[c]; try { const n = new Intl.DisplayNames(['he'], {type: 'language'}).of(c); return n && n !== c ? n : en; } catch { return en; } };
-const LANG = Object.fromEntries(LANGS.map(([c, en, self, dir = 'ltr']) => [c, {label: en === self ? en : `${en} - ${self}`, he: heName(c, en), dir}]));
-const VIEW_NAMES = {he: 'עברית', en: 'English', fr: 'Français'};
-const FIELDS = [['first', 'שם פרטי'], ['last', 'שם משפחה (מלידה)'], ['middle', 'שם אמצעי'], ['married', 'שם משפחה אחרי נישואין'], ['nick', 'כינוי']];
+const LANG = Object.fromEntries(LANGS.map(([c, en, self, dir = 'ltr']) => [c, {label: en === self ? en : `${en} - ${self}`, en, dir}]));
+const VIEW_NAMES = {en: 'English', fr: 'French', ru: 'Russian'};
+const FIELDS = [['first', 'First name'], ['last', 'Last name (at birth)'], ['middle', 'Middle name'], ['married', 'Married name'], ['nick', 'Nickname']];
 const P = [
-  {id: 'a', sex: 'M', rel: 'סבא', latin: {first: 'Avraham', last: 'Cohen'}, nlang: 'he', native: {first: 'אברהם', last: 'כהן'}},
-  {id: 's', sex: 'F', rel: 'סבתא', latin: {first: 'Sofia', last: 'Levina', married: 'Cohen', nick: 'Sonia'}, nlang: 'ru', native: {first: 'София', last: 'Левина', married: 'Коэн', nick: 'Соня'}},
-  {id: 'y', sex: 'M', rel: 'סבא רבא', latin: {first: 'Youssef', last: 'Haddad'}, nlang: 'ar', native: {first: 'يوسف', last: 'حداد'}},
-  {id: 'm', sex: 'M', rel: 'דוד רבא', latin: {first: 'Marcel', last: 'Dubois'}, nlang: '', native: {}},
+  {id: 'a', sex: 'M', rel: 'Grandfather', latin: {first: 'Nikos', last: 'Papadopoulos'}, nlang: 'el', native: {first: 'Νίκος', last: 'Παπαδόπουλος'}},
+  {id: 's', sex: 'F', rel: 'Grandmother', latin: {first: 'Sofia', last: 'Levina', married: 'Cohen', nick: 'Sonia'}, nlang: 'ru', native: {first: 'София', last: 'Левина', married: 'Коэн', nick: 'Соня'}},
+  {id: 'y', sex: 'M', rel: 'Great-grandfather', latin: {first: 'Youssef', last: 'Haddad'}, nlang: 'ar', native: {first: 'يوسف', last: 'حداد'}},
+  {id: 'm', sex: 'M', rel: 'Great-uncle', latin: {first: 'Marcel', last: 'Dubois'}, nlang: '', native: {}},
 ];
-const S = {who: 's', viewer: 'he'};
+const S = {who: 's', viewer: 'en'};
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const cur = () => P.find((p) => p.id === S.who);
 const full = (n) => [n.first, n.married || n.last].filter((x) => x && x.trim()).join(' ');
@@ -167,11 +164,11 @@ function renderWho() {
 function renderForm() {
   const p = cur();
   const field = (grp, k, label, dir) => `<label class="f">${label}<input id="${grp}-${k}" data-g="${grp}" data-k="${k}" dir="${dir}" value="${esc(p[grp][k])}"></label>`;
-  document.getElementById('latin').innerHTML = FIELDS.map(([k, l]) => field('latin', k, l, 'ltr')).join('').replace(/<label class="f">/g, '<label class="f" dir="rtl">');
+  document.getElementById('latin').innerHTML = FIELDS.map(([k, l]) => field('latin', k, l, 'ltr')).join('');
   const sel = document.getElementById('lang');
-  sel.innerHTML = `<option value="">אין שם מקורי</option>` + LANGS.map(([c]) => `<option value="${c}"${c === p.nlang ? ' selected' : ''}>${LANG[c].label}</option>`).join('');
+  sel.innerHTML = `<option value="">No native name</option>` + LANGS.map(([c]) => `<option value="${c}"${c === p.nlang ? ' selected' : ''}>${LANG[c].label}</option>`).join('');
   const box = document.getElementById('native');
-  if (!p.nlang) { box.innerHTML = `<p class="none">אין שם מקורי. העץ יציג את השם הלועזי לכל הצופים.</p>`; return; }
+  if (!p.nlang) { box.innerHTML = `<p class="none">No native name. The tree will show the Latin name to all viewers.</p>`; return; }
   const dir = LANG[p.nlang].dir;
   box.innerHTML = FIELDS.map(([k, l]) => field('native', k, l, dir)).join('');
 }
@@ -180,11 +177,11 @@ function renderPreview() {
   const p = cur(), n = names(p);
   document.getElementById('card').innerHTML = `<div class="tcard ${p.sex}"><div class="av">${esc(initials(n.mainN))}</div><div class="tn"><b dir="${n.mainDir}">${esc(n.main)}</b><small>${p.rel}</small></div></div>`;
   document.getElementById('hero').innerHTML = `<div class="hero"><div class="big ${p.sex}">${esc(initials(n.mainN))}</div><div><h3 dir="${n.mainDir}" style="text-align:start">${esc(n.main)}</h3>
-    ${n.alt ? `<div class="alt"><span dir="${n.altDir}">${esc(n.alt)}</span>${n.altLang ? `<span class="chip">${LANG[n.altLang].label}</span>` : `<span class="chip">לועזי</span>`}</div>` : ''}</div></div>`;
+    ${n.alt ? `<div class="alt"><span dir="${n.altDir}">${esc(n.alt)}</span>${n.altLang ? `<span class="chip">${LANG[n.altLang].label}</span>` : `<span class="chip">Latin</span>`}</div>` : ''}</div></div>`;
   const v = VIEW_NAMES[S.viewer];
-  const why = !p.nlang ? `אין שם מקורי, לכן כל הצופים רואים את השם הלועזי.`
-    : n.altLang ? `הצופה קורא ב${v === 'עברית' ? 'עברית' : v}, והשם המקורי ב${LANG[p.nlang].he}. לכן העץ מציג את השם הלועזי, והשם המקורי מופיע מתחתיו בחלונית.`
-    : `השם המקורי ב${LANG[p.nlang].he}, כמו שפת הצופה, לכן העץ מציג אותו. השם הלועזי מופיע מתחתיו בחלונית.`;
+  const why = !p.nlang ? `No native name is set, so all viewers see the Latin name.`
+    : n.altLang ? `The viewer reads in ${v}, and the native name is in ${LANG[p.nlang].en}. So the tree displays the Latin name, and the native name appears below it in the panel.`
+    : `The native name is in ${LANG[p.nlang].en}, matching the viewer's language, so the tree displays it. The Latin name appears below it in the panel.`;
   document.getElementById('why').textContent = why;
 }
 

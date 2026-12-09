@@ -1,4 +1,4 @@
-<title>תרגום תוכן אוטומטי</title>
+<title>Automatic Content Translation</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -80,14 +80,14 @@ select{font:inherit;font-size:15px;height:36px;border:1px solid var(--line);bord
 </style>
 
 <div class="band">
-  <h1>תרגום תוכן אוטומטי</h1>
-  <p class="lede">טקסט שנכתב בשפה אחרת מוצג בשפה שבחרת בהגדרות, עם סימון קטן ואפשרות לראות את המקור. שמות ומקומות נשארים כמו שנכתבו. אפשר לשנות כאן את שפת הצופה ואת סוג הדפדפן ולראות מה קורה.</p>
+  <h1>Automatic Content Translation</h1>
+  <p class="lede">Text written in another language is shown in the language you chose in settings, with a subtle indicator and an option to view the original. Names and places stay as written. Switch the viewer language and browser mode below to see how it behaves.</p>
 
-  <div class="demo" dir="rtl">
-    <b>שפת הצופה</b>
-    <span class="seg" id="langSeg"><button data-v="he">עברית</button><button data-v="en">English</button></span>
-    <b>דפדפן</b>
-    <span class="seg" id="brSeg"><button data-v="ready">Chrome, כבר תרגם בעבר</button><button data-v="first">Chrome, פעם ראשונה</button><button data-v="none">אייפון / Firefox</button></span>
+  <div class="demo" dir="ltr">
+    <b>Viewer language</b>
+    <span class="seg" id="langSeg"><button data-v="en">English</button><button data-v="fr">Français</button></span>
+    <b>Browser</b>
+    <span class="seg" id="brSeg"><button data-v="ready">Chrome, already translated before</button><button data-v="first">Chrome, first time</button><button data-v="none">iPhone / Firefox</button></span>
   </div>
 
   <div class="grid">
@@ -99,43 +99,42 @@ select{font:inherit;font-size:15px;height:36px;border:1px solid var(--line);bord
   </div>
 
   <div class="notes">
-    <div><b>מה מתורגם</b>סיפור חיים, ערכים ב"פרטים נוספים", שמות מסמכים, הערות בהצעות לאישור. כל שדה מזוהה לפי השפה שבה נכתב, כך שבאותה חלונית יכולים להיות שדות מצרפתית, מאנגלית ומעברית.</div>
-    <div><b>מה לא</b>שמות אנשים, מקומות ותאריכים. ציטוט מהמקור בהצעה נשאר כמו שהוא כי הוא הראיה, והתרגום מופיע מתחתיו.</div>
-    <div><b>בטוח לנתונים</b>התרגום נעשה בתוך הדפדפן, שום טקסט לא נשלח החוצה. בעריכה תמיד מופיע המקור, ותרגום אף פעם לא נשמר. דפדפן שלא תומך פשוט מציג את המקור.</div>
+    <div><b>What gets translated</b>Life story, values under "More details", document titles, and notes on suggestions awaiting review. Each field is detected by the language it was written in, so the same panel can mix fields written in French, English, and other languages.</div>
+    <div><b>What does not</b>People's names, places, and dates. A source quote in a suggestion stays untouched as evidence, with the translation shown below it.</div>
+    <div><b>Safe for your data</b>Translation runs locally inside the browser — no text is sent to an external server. Editing always shows the original, and translations are never saved. Unsupported browsers simply display the original.</div>
   </div>
-  <p class="foot">כל התוכן בהדמיה הוא דוגמה. התרגומים כאן כתובים מראש, באתר הם ייעשו בדפדפן.</p>
+  <p class="foot">All content in this mockup is sample data. Translations here are pre-written; in the app they run locally in the browser.</p>
 </div>
 
 <script>
 {
 const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.9 15.1 10.4 12.6l.03-.03A17.5 17.5 0 0 0 14.1 6H17V4h-7V2H8v2H1v2h11.2a15.8 15.8 0 0 1-3.2 5.3A15.6 15.6 0 0 1 6.7 8H4.7a17.6 17.6 0 0 0 2.98 4.56L2.6 17.6 4 19l5-5 3.1 3.1.8-2ZM18.5 10h-2L12 22h2l1.1-3h4.8l1.1 3h2l-4.5-12Zm-2.6 7 1.6-4.3 1.6 4.3h-3.2Z"/></svg>';
 const UI = {
-  he: {dir:'rtl', aunt:'סבא רבא', born:'נ׳ 1921, Oran, Algérie · נפ׳ 1998, Marseille', offer:'חלק מהתוכן כתוב בשפה אחרת.', offerBtn:'תרגום לעברית', loading:'מוריד את כלי התרגום (רק בפעם הראשונה)...', allTr:'חלק מהתוכן תורגם אוטומטית.', allShowOrig:'הצג הכול במקור', allOrig:'מוצג במקור.', allShowTr:'הצג מתורגם',
-    tabs:['פרטים','משפחה','מסמכים','הצעות'], bio:'סיפור חיים', facts:'פרטים נוספים', docs:'מסמכים', from:'תורגם אוטומטית מ{l}', showOrig:'הצג מקור', showTr:'הצג תרגום', origIn:'מקור, ב{l}', place:'מקום', keep:'לא מתורגם',
-    fName:{occ:'מקצוע',lang:'שפות',rel:'דת'}, find:'הצעה לאישור', findSub:'הוסף אב: Joseph Dubois', quoteTr:'תרגום: ', set:'הגדרות שפה', setLang:'שפת האתר', setAuto:'תרגום אוטומטי של תוכן', setHint:'עובד ב-Chrome במחשב. התרגום נעשה במחשב שלך, שום טקסט לא נשלח החוצה.', setNone:'הדפדפן הזה לא תומך בתרגום, התוכן מוצג במקור.',
-    L:{fr:'צרפתית',en:'אנגלית',he:'עברית'}},
   en: {dir:'ltr', aunt:'Great-grandfather', born:'b. 1921, Oran, Algérie · d. 1998, Marseille', offer:'Some of this is written in another language.', offerBtn:'Translate to English', loading:'Downloading the translator (first time only)...', allTr:'Some content was translated automatically.', allShowOrig:'Show all original', allOrig:'Showing the original.', allShowTr:'Show translated',
     tabs:['Details','Family','Documents','Suggestions'], bio:'Life story', facts:'More details', docs:'Documents', from:'Translated automatically from {l}', showOrig:'Show original', showTr:'Show translation', origIn:'Original, in {l}', place:'Place', keep:'not translated',
     fName:{occ:'Occupation',lang:'Languages',rel:'Religion'}, find:'Suggestion to review', findSub:'Add father: Joseph Dubois', quoteTr:'Translation: ', set:'Language settings', setLang:'Site language', setAuto:'Translate content automatically', setHint:'Works in Chrome on a computer. Translation happens on your computer; no text is sent anywhere.', setNone:'This browser can’t translate, so content is shown in the original.',
-    L:{fr:'French',en:'English',he:'Hebrew'}},
+    L:{fr:'French',en:'English',es:'Spanish'}},
+  fr: {dir:'ltr', aunt:'Arrière-grand-père', born:'n. 1921, Oran, Algérie · d. 1998, Marseille', offer:'Une partie du contenu est dans une autre langue.', offerBtn:'Traduire en français', loading:'Téléchargement du traducteur (première fois uniquement)...', allTr:'Une partie du contenu a été traduite automatiquement.', allShowOrig:'Tout afficher en original', allOrig:'Affichage de l’original.', allShowTr:'Afficher traduit',
+    tabs:['Détails','Famille','Documents','Suggestions'], bio:'Biographie', facts:'Plus de détails', docs:'Documents', from:'Traduit automatiquement depuis le {l}', showOrig:'Voir l’original', showTr:'Voir la traduction', origIn:'Original, en {l}', place:'Lieu', keep:'non traduit',
+    fName:{occ:'Profession',lang:'Langues',rel:'Religion'}, find:'Suggestion à valider', findSub:'Ajouter père : Joseph Dubois', quoteTr:'Traduction : ', set:'Paramètres de langue', setLang:'Langue du site', setAuto:'Traduire le contenu automatiquement', setHint:'Fonctionne dans Chrome sur ordinateur. La traduction est locale ; aucun texte n’est envoyé.', setNone:'Ce navigateur ne prend pas en charge la traduction ; le contenu est affiché en original.',
+    L:{fr:'français',en:'anglais',es:'espagnol'}},
 };
 const C = {
   bio:{o:'fr', fr:"Marcel est né à Oran dans une famille de commerçants. Après la guerre, il ouvre un atelier de couture rue d'Arzew, où travaillent aussi ses deux frères. En 1962, la famille quitte l'Algérie et s'installe à Marseille.",
-    he:"מרסל נולד באוראן למשפחת סוחרים. אחרי המלחמה פתח סדנת תפירה ברחוב ד'ארזב, שבה עבדו גם שני אחיו. ב-1962 עזבה המשפחה את אלג'יריה והתיישבה במרסיי.",
     en:"Marcel was born in Oran into a family of merchants. After the war he opened a tailoring workshop on rue d'Arzew, where his two brothers also worked. In 1962 the family left Algeria and settled in Marseille."},
-  occ:{o:'fr', fr:'Tailleur', he:'חייט', en:'Tailor'},
-  lang:{o:'fr', fr:'Français, arabe, judéo-espagnol', he:'צרפתית, ערבית, לדינו', en:'French, Arabic, Judeo-Spanish'},
-  rel:{o:'he', he:'יהודי', en:'Jewish', fr:'Juif'},
-  d1:{o:'fr', fr:'Acte de naissance', he:'תעודת לידה', en:'Birth certificate'},
-  d2:{o:'en', en:'Wedding photo, 1948', he:'תמונת חתונה, 1948', fr:'Photo de mariage, 1948'},
-  d3:{o:'he', he:'מודעת אבל', en:'Death notice', fr:'Avis de décès'},
-  note:{o:'fr', fr:"D'après l'acte de mariage de Marcel, son père s'appelait Joseph Dubois, négociant à Oran.", he:'לפי תעודת הנישואין של מרסל, שם אביו היה Joseph Dubois, סוחר באוראן.', en:"According to Marcel's marriage record, his father was Joseph Dubois, a merchant in Oran."},
-  quote:{o:'fr', fr:'« fils de Joseph Dubois, négociant, et de Rachel Attal »', he:'"בן ליוסף דובואה, סוחר, ולרחל אטל"', en:'"son of Joseph Dubois, merchant, and of Rachel Attal"'},
+  occ:{o:'fr', fr:'Tailleur', en:'Tailor'},
+  lang:{o:'fr', fr:'Français, arabe, judéo-espagnol', en:'French, Arabic, Judeo-Spanish'},
+  rel:{o:'es', es:'Judío', en:'Jewish', fr:'Juif'},
+  d1:{o:'fr', fr:'Acte de naissance', en:'Birth certificate'},
+  d2:{o:'en', en:'Wedding photo, 1948', fr:'Photo de mariage, 1948'},
+  d3:{o:'es', es:'Esquela', en:'Death notice', fr:'Avis de décès'},
+  note:{o:'fr', fr:"D'après l'acte de mariage de Marcel, son père s'appelait Joseph Dubois, négociant à Oran.", en:"According to Marcel's marriage record, his father was Joseph Dubois, a merchant in Oran."},
+  quote:{o:'fr', fr:'« fils de Joseph Dubois, négociant, et de Rachel Attal »', en:'"son of Joseph Dubois, merchant, and of Rachel Attal"'},
 };
-const S = {lang:'he', br:'ready', downloaded:false, auto:true, allOrig:false, orig:new Set(), pct:0};
+const S = {lang:'en', br:'ready', downloaded:false, auto:true, allOrig:false, orig:new Set(), pct:0};
 const can = () => S.auto && S.br !== 'none' && (S.br === 'ready' || S.downloaded);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const dirOf = (l) => l === 'he' ? 'rtl' : 'ltr';
+const dirOf = () => 'ltr';
 /** what to show for one field: the viewer's language if it was written in another and translation is on */
 const show = (k) => {
   const c = C[k];
@@ -186,7 +185,7 @@ function render() {
   const st = document.getElementById('settings');
   st.dir = u.dir;
   st.innerHTML = `<h3>${u.set}</h3>
-    <div class="row"><label for="langSel">${u.setLang}</label><select id="langSel"><option value="he"${S.lang === 'he' ? ' selected' : ''}>עברית</option><option value="en"${S.lang === 'en' ? ' selected' : ''}>English</option><option value="fr" disabled>Français</option></select></div>
+    <div class="row"><label for="langSel">${u.setLang}</label><select id="langSel"><option value="en"${S.lang === 'en' ? ' selected' : ''}>English</option><option value="fr"${S.lang === 'fr' ? ' selected' : ''}>Français</option><option value="es" disabled>Español</option></select></div>
     ${S.br === 'none' ? `<p class="small" style="padding-top:8px;border-top:1px solid var(--line)">${u.setNone}</p>` : `<div class="row"><div><div>${u.setAuto}</div><p class="small">${u.setHint}</p></div><button class="sw" id="auto" role="switch" aria-checked="${S.auto}" aria-label="${u.setAuto}"></button></div>`}`;
 
   document.querySelectorAll('#langSeg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === S.lang));

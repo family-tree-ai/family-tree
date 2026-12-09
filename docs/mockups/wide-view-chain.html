@@ -1,4 +1,4 @@
-<title>תצוגה רחבה משולבת</title>
+<title>Joined Wide View</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -31,7 +31,7 @@ h1{font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0
 svg.links{position:absolute;top:0;left:0;overflow:visible}
 .ln{fill:none;stroke:var(--link);stroke-width:1.6;transition:opacity .4s}
 .ln.path{stroke:var(--gold);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
-.card{position:absolute;width:132px;height:56px;display:flex;align-items:center;gap:8px;padding:0 10px 0 8px;direction:rtl;background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--male);border-radius:12px;box-shadow:0 1px 2px rgb(0 0 0/.12);font:inherit;color:var(--ink);text-align:right;cursor:pointer;transition:transform .45s ease,opacity .4s,box-shadow .2s}
+.card{position:absolute;width:132px;height:56px;display:flex;align-items:center;gap:8px;padding:0 10px 0 8px;direction:ltr;background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--male);border-radius:12px;box-shadow:0 1px 2px rgb(0 0 0/.12);font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform .45s ease,opacity .4s,box-shadow .2s}
 .card.F{border-inline-start-color:var(--female)}
 .av{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:600;background:var(--male)}
 .card.F .av{background:var(--female)}
@@ -59,9 +59,9 @@ svg.links{position:absolute;top:0;left:0;overflow:visible}
 .x{margin-inline-start:auto;border:0;background:none;font-size:22px;color:var(--ink2);cursor:pointer;align-self:flex-start}
 .panel h3{margin:6px 0 0;font-size:14px;color:var(--ink2);font-weight:600}
 .steps{list-style:none;margin:0;padding:0;display:grid;gap:0}
-.steps li{position:relative;padding:4px 26px 4px 0;font-size:15px}
-.steps li::before{content:"";position:absolute;right:5px;top:11px;width:10px;height:10px;border-radius:50%;background:var(--gold)}
-.steps li:not(:last-child)::after{content:"";position:absolute;right:9px;top:21px;bottom:-11px;width:2px;background:var(--gold)}
+.steps li{position:relative;padding:4px 0 4px 26px;font-size:15px}
+.steps li::before{content:"";position:absolute;left:5px;top:11px;width:10px;height:10px;border-radius:50%;background:var(--gold)}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:9px;top:21px;bottom:-11px;width:2px;background:var(--gold)}
 .steps small{color:var(--ink2)}
 .note{font-size:13px;color:var(--ink2);margin:0}
 .empty{color:var(--ink2);font-size:15px;margin:auto 0}
@@ -74,45 +74,45 @@ svg.links{position:absolute;top:0;left:0;overflow:visible}
 @media(prefers-reduced-motion:reduce){.card,.ln,.world{transition:none}}
 </style>
 
-<div class="band" dir="rtl">
-  <h1>תצוגה רחבה: שני עצים והקשר ביניהם</h1>
-  <p class="lede">לוחצים על אדם, והעץ שלו נפתח לצד העץ שלך. מי שנוסף מהעץ שלו מסומן ב־+, ושרשרת האנשים שמחברת ביניכם מודגשת בזהב. אפשר ללחוץ על כל כרטיס.</p>
+<div class="band" dir="ltr">
+  <h1>Wide View: Two Trees &amp; Their Connection</h1>
+  <p class="lede">Click any person and their tree opens alongside yours. Relatives added from their tree are marked with +, and the chain of people connecting you is highlighted in gold. Click any card to explore.</p>
 
   <div class="app">
     <div class="chips" id="chips">
-      <button class="chip on"><span class="ck">✓</span>כל המשפחה</button>
-      <button class="chip">צד אבא</button>
-      <button class="chip">צד אמא</button>
+      <button class="chip on"><span class="ck">✓</span>All family</button>
+      <button class="chip">Father's side</button>
+      <button class="chip">Mother's side</button>
       <button class="chip" dir="ltr">⚙ 2 ↑ · 1 ↓</button>
-      <button class="chip" id="home">◎ חזרה אליי</button>
-      <button class="chip on" id="wide"><span class="ck">✓</span>תצוגה רחבה</button>
-      <button class="chip new" id="dimBtn">עמעום שאר העץ</button>
+      <button class="chip" id="home">◎ Back to me</button>
+      <button class="chip on" id="wide"><span class="ck">✓</span>Wide view</button>
+      <button class="chip new" id="dimBtn">Dim rest of tree</button>
     </div>
-    <div class="try">לנסות:
-      <button data-p="michal">מיכל (אשתך)</button>
-      <button data-p="avraham">סבא אברהם</button>
-      <button data-p="yosef">הדוד יוסף</button>
-      <button data-p="daniel">בן הדוד דניאל</button>
-      <button data-p="yaakov">החותן יעקב</button>
-      <button data-p="tamar">תמר (אשת בן הדוד)</button>
+    <div class="try">Try:
+      <button data-p="michal">Michal (wife)</button>
+      <button data-p="avraham">Grandfather Avraham</button>
+      <button data-p="yosef">Uncle Yosef</button>
+      <button data-p="daniel">Cousin Daniel</button>
+      <button data-p="yaakov">Father-in-law Yaakov</button>
+      <button data-p="tamar">Tamar (cousin's wife)</button>
     </div>
     <div class="body">
       <div class="stage" id="stage"><div class="world" id="world"><div class="inner" id="inner"><svg class="links" id="links"></svg></div></div></div>
       <aside class="panel" id="panel"></aside>
     </div>
     <div class="legend">
-      <span><i class="sw"></i>הקשר ביניכם</span>
-      <span><i class="dot">+</i>נוסף מהעץ של האדם שנבחר</span>
-      <span><i class="ring"></i>האדם שנבחר</span>
+      <span><i class="sw"></i>Connection between you</span>
+      <span><i class="dot">+</i>Added from selected person's tree</span>
+      <span><i class="ring"></i>Selected person</span>
     </div>
   </div>
 
   <div class="notes">
-    <div><b>שני עצים יחד</b><p>העץ שלך נשאר. אליו מצטרפים ההורים, האחים, בני הזוג והילדים של מי שבחרת, לפי אותו מספר דורות. כל אדם מופיע פעם אחת.</p></div>
-    <div><b>שרשרת הקשר בזהב</b><p>הכרטיסים והקווים שמובילים ממך אליו מודגשים, ובחלונית מופיעה השרשרת צעד אחר צעד, עם הקשר של כל אחד אליך.</p></div>
-    <div><b>לבחירתך: עמעום</b><p>"עמעום שאר העץ" (מסומן בזהב בסרגל) מחליש את מי שלא בשרשרת, כדי שהקשר יבלוט. אפשר להשאיר אותו או לוותר עליו.</p></div>
+    <div><b>Two trees together</b><p>Your tree stays in place. The parents, siblings, spouses, and children of the selected person join around it at the same generation depth. Every person appears once.</p></div>
+    <div><b>Gold relationship chain</b><p>Cards and lines leading from you to them are highlighted, and the side panel lists the chain step by step with each person's relation to you.</p></div>
+    <div><b>Optional dimming</b><p>"Dim rest of tree" (outlined in gold in the bar) softens everyone outside the chain so the connection stands out. Toggle it on or off anytime.</p></div>
   </div>
-  <p class="sample">השמות והמשפחה כאן לדוגמה בלבד.</p>
+  <p class="sample">Names and family structure here are fictional examples.</p>
 </div>
 
 <script>
@@ -120,16 +120,16 @@ svg.links{position:absolute;top:0;left:0;overflow:visible}
 const UNIT=150, ROW=108, CW=132, CH=56;
 // fictional family: x in card units (father's side to the right, as in the app in Hebrew), r = generation row
 const P={
-  yitzhak:{n:'יצחק',s:'M',x:5.3,r:0,rel:'סבא רבא'}, rivka:{n:'רבקה',s:'F',x:4.3,r:0,rel:'סבתא רבתא'},
-  avraham:{n:'אברהם',s:'M',x:4.8,r:1,rel:'סבא'}, sara:{n:'שרה',s:'F',x:3.8,r:1,rel:'סבתא'},
-  moshe:{n:'משה',s:'M',x:2.6,r:1,rel:'סבא'}, ester:{n:'אסתר',s:'F',x:1.6,r:1,rel:'סבתא'},
-  yosef:{n:'יוסף',s:'M',x:5.6,r:2,rel:'דוד'}, lea:{n:'לאה',s:'F',x:6.6,r:2,rel:'דודה'},
-  david:{n:'דוד',s:'M',x:3.4,r:2,rel:'אבא'}, rachel:{n:'רחל',s:'F',x:2.4,r:2,rel:'אמא'},
-  yaakov:{n:'יעקב',s:'M',x:0.9,r:2,rel:'חותן'}, hana:{n:'חנה',s:'F',x:-0.1,r:2,rel:'חותנת'},
-  daniel:{n:'דניאל',s:'M',x:6.1,r:3,rel:'בן דוד'}, tamar:{n:'תמר',s:'F',x:7.1,r:3,rel:'אשת בן הדוד'},
-  omer:{n:'עומר',s:'M',x:3.4,r:3,rel:'אח'}, me:{n:'יונתן',s:'M',x:2.4,r:3,rel:'אני'},
-  michal:{n:'מיכל',s:'F',x:1.4,r:3,rel:'אשה'}, roni:{n:'רוני',s:'F',x:0.2,r:3,rel:'גיסה'},
-  noa:{n:'נועה',s:'F',x:1.4,r:4,rel:'בת'}, itai:{n:'איתי',s:'M',x:2.4,r:4,rel:'בן'}, uri:{n:'אורי',s:'M',x:6.6,r:4,rel:'בן של בן הדוד'},
+  yitzhak:{n:'Yitzhak',s:'M',x:5.3,r:0,rel:'Great-grandfather'}, rivka:{n:'Rivka',s:'F',x:4.3,r:0,rel:'Great-grandmother'},
+  avraham:{n:'Avraham',s:'M',x:4.8,r:1,rel:'Grandfather'}, sara:{n:'Sara',s:'F',x:3.8,r:1,rel:'Grandmother'},
+  moshe:{n:'Moshe',s:'M',x:2.6,r:1,rel:'Grandfather'}, ester:{n:'Ester',s:'F',x:1.6,r:1,rel:'Grandmother'},
+  yosef:{n:'Yosef',s:'M',x:5.6,r:2,rel:'Uncle'}, lea:{n:'Lea',s:'F',x:6.6,r:2,rel:'Aunt'},
+  david:{n:'David',s:'M',x:3.4,r:2,rel:'Father'}, rachel:{n:'Rachel',s:'F',x:2.4,r:2,rel:'Mother'},
+  yaakov:{n:'Yaakov',s:'M',x:0.9,r:2,rel:'Father-in-law'}, hana:{n:'Hana',s:'F',x:-0.1,r:2,rel:'Mother-in-law'},
+  daniel:{n:'Daniel',s:'M',x:6.1,r:3,rel:'Cousin'}, tamar:{n:'Tamar',s:'F',x:7.1,r:3,rel:"Cousin's wife"},
+  omer:{n:'Omer',s:'M',x:3.4,r:3,rel:'Brother'}, me:{n:'Yonatan',s:'M',x:2.4,r:3,rel:'Me'},
+  michal:{n:'Michal',s:'F',x:1.4,r:3,rel:'Wife'}, roni:{n:'Roni',s:'F',x:0.2,r:3,rel:'Sister-in-law'},
+  noa:{n:'Noa',s:'F',x:1.4,r:4,rel:'Daughter'}, itai:{n:'Itai',s:'M',x:2.4,r:4,rel:'Son'}, uri:{n:'Uri',s:'M',x:6.6,r:4,rel:"Cousin's son"},
 };
 const U=[['yitzhak','rivka',['avraham']],['avraham','sara',['david','yosef']],['moshe','ester',['rachel']],['david','rachel',['me','omer']],
   ['yosef','lea',['daniel']],['yaakov','hana',['michal','roni']],['me','michal',['noa','itai']],['daniel','tamar',['uri']]];
@@ -217,16 +217,16 @@ function render(){
 }
 function drawPanel(path,base){
   const id=st.sel;
-  if(!id){panel.innerHTML='<p class="empty">לחצו על כרטיס בעץ, או על אחת האפשרויות למעלה.</p>';return}
+  if(!id){panel.innerHTML='<p class="empty">Click a card in the tree or choose one of the options above.</p>';return}
   const p=P[id];
   const added=st.wide?new Set([...hourglass(id),...path].filter(x=>!base.has(x))).size:0;
-  let h=`<div class="ph"><div class="big ${p.s}"></div><div><h2></h2><span class="tag"></span></div><button class="x" aria-label="סגירה">×</button></div>`;
-  if(path.length>1){h+='<h3>הקשר אליך</h3><ol class="steps">'+path.map(i=>`<li data-i="${i}"></li>`).join('')+'</ol>'}
-  if(st.wide&&id!=='me')h+=`<p class="note">${added?`נוספו לעץ ${added} אנשים מהעץ של ${p.n}.`:`כל הקרובים של ${p.n} כבר מופיעים בעץ שלך.`}</p>`;
-  if(!st.wide)h+='<p class="note">בלי תצוגה רחבה העץ עובר להיות סביב האדם שנבחר, והעץ שלך נעלם.</p>';
+  let h=`<div class="ph"><div class="big ${p.s}"></div><div><h2></h2><span class="tag"></span></div><button class="x" aria-label="Close">×</button></div>`;
+  if(path.length>1){h+='<h3>Connection to you</h3><ol class="steps">'+path.map(i=>`<li data-i="${i}"></li>`).join('')+'</ol>'}
+  if(st.wide&&id!=='me')h+=`<p class="note">${added?`Added ${added} people from ${p.n}'s tree.`:`All of ${p.n}'s relatives are already visible in your tree.`}</p>`;
+  if(!st.wide)h+='<p class="note">Without wide view, the tree re-centers on the selected person and your tree disappears.</p>';
   panel.innerHTML=h;
   panel.querySelector('.big').textContent=p.n[0];panel.querySelector('h2').textContent=p.n;panel.querySelector('.tag').textContent=p.rel;
-  panel.querySelectorAll('.steps li').forEach(li=>{const q=P[li.dataset.i];li.textContent=q.n+' ';const sm=document.createElement('small');sm.textContent=li.dataset.i==='me'?'(את/ה)':`(${q.rel})`;li.appendChild(sm)});
+  panel.querySelectorAll('.steps li').forEach(li=>{const q=P[li.dataset.i];li.textContent=q.n+' ';const sm=document.createElement('small');sm.textContent=li.dataset.i==='me'?'(you)':`(${q.rel})`;li.appendChild(sm)});
   panel.querySelector('.x').onclick=()=>pick(null);
 }
 function pick(id){st.sel=id;render()}
