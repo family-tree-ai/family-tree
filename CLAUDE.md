@@ -61,7 +61,7 @@ npm run prepare-upload                     # upload.local/ = entire project exce
 
 | What | Where |
 |---|---|
-| Live site | https://yanivoiknine-creator.github.io/family-tree/ |
+| Live site | https://family-tree-ai.github.io/family-tree/ |
 | Database source of truth | `supabase/schema.sql` (always idempotent) |
 | Application documentation | `docs/` (index in `docs/README.md`) |
 | Mockups (copies for republishing from another Claude account) | `docs/mockups/` |

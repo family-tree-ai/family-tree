@@ -50,8 +50,9 @@ flowchart LR
 ### Google OAuth & Supabase Redirect Configuration
 
 For production and local environments (see [`SETUP.md`](../SETUP.md)):
-- **Google Cloud Console:** Authorized JavaScript origins include `http://localhost:5173` and the live site origin; Authorized redirect URI points to `https://<project-ref>.supabase.co/auth/v1/callback`.
-- **Supabase Auth URL Configuration:** `Site URL` is set to the live site URL, with `http://localhost:5173/**` and live URLs listed under `Redirect URLs`.
+- **Google Cloud Console:** Authorized JavaScript origins include `http://localhost:5173` and the live site origin (`https://family-tree-ai.github.io`); Authorized redirect URI points to `https://<project-ref>.supabase.co/auth/v1/callback`.
+- **Supabase Auth URL Configuration:** `Site URL` is set to the live site URL (`https://family-tree-ai.github.io/family-tree/`), with `http://localhost:5173/**` and `https://family-tree-ai.github.io/family-tree/**` listed under `Redirect URLs`.
+- **Troubleshooting Post-Login 404 Redirects:** `AuthGate.tsx` passes `location.origin + location.pathname` dynamically as `redirectTo`. If that URL is missing from Supabase's **Redirect URLs** allowlist, Supabase Auth silently falls back to the configured **Site URL** (which causes a `404` if `Site URL` still points to a previous repository or domain). Update both **Site URL** and **Redirect URLs** in **Supabase Dashboard -> Authentication -> URL Configuration**.
 
 ## Planned Deployment & CI/CD Architecture (Issue `#9` Epic)
 
