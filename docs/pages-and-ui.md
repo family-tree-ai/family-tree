@@ -1,0 +1,109 @@
+# Pages, Views & UI Architecture
+
+This document describes all screens, views, navigation patterns, modals, URL deep-linking, and visual design standards in **My Family Tree**.
+
+## Entry & Authentication Screens (`AuthGate.tsx`)
+
+When running in Cloud Mode (`CLOUD === true`), `<AuthGate />` controls access before rendering `<App />`:
+
+1. **Sign-In Screen:**
+   - Displays the app branding, a language switcher (`he`, `en`, `fr`), a **Sign in with Google** button (PKCE OAuth flow), and a **Continue as guest** option.
+   - Links to `public/privacy.html`.
+2. **First-Time Registration ("Who are you?"):**
+   - Shown after a user's first Google sign-in if they are not yet linked to a person card (`person_id === null`).
+   - Collects Hebrew/native and English/Latin first & last names plus father's and mother's first names.
+   - Calls `register_profile(...)` to attempt automatic matching (up to 3 attempts).
+   - If matched uniquely, upgrades the user to `member` and centers the tree on their card; otherwise enters the app in `pending` mode (names and relationships only) awaiting admin approval.
+
+## Main Application Views (`App.tsx`)
+
+The main application switches between three top-level views (`view: 'tree' | 'map' | 'admin'`):
+
+| View | Hash Param | Who Can Access | Primary Component(s) |
+|---|---|---|---|
+| **Tree** (default) | *(none)* | All roles (`guest`, `pending`, `member`, `admin`) | `TreeView.tsx`, `PersonPanel.tsx`, `EventsBell.tsx`, `SearchBox.tsx` |
+| **Places Map** | `#view=map` | `guest`, `member`, `admin` (hidden for `pending` names-only accounts) | `MapView.tsx` |
+| **Admin** | `#view=admin` | `admin` only | `AdminPage.tsx` and its tab components |
+
+### Tree View (`TreeView.tsx`)
+- **Top Bar & Navigation (`MobileChrome.tsx`):**
+  - Search input (`SearchBox.tsx`) to find and jump to any person.
+  - View switcher (Tree, Map, Admin for admins).
+  - **Upcoming Events Bell** (`EventsBell.tsx`) with badge count and dropdown list.
+  - **Account Menu** (`AccountMenu`): Language selector, auto-translate toggle (when supported by browser), Export ZIP trigger (for `member`/`admin`), sign-in/register/sign-out actions, and dev admin toggle in local mode.
+- **Filter Chips (`FilterChips`):**
+  - Lineage side (`all`, `father`, `mother`).
+  - Ancestor depth (`up`) and descendant depth (`down`).
+  - **Wide view** (`keepView`) toggle and **Dim others** (`dimOthers`) toggle.
+- **Today Strip (`TodayStrip`):** Banner shown above the tree canvas whenever a family birthday, memorial day, or anniversary falls on today's date.
+- **Interactive SVG Canvas:** Renders person cards, union connectors, generation tiers, and gold relationship chain highlights.
+
+### Person Panel / Sheet (`PersonPanel.tsx`, `PersonSheet.tsx`)
+Selecting any person in the tree opens their detail view:
+- **Desktop (`> 720px`):** Docked **side panel** beside the tree canvas.
+- **Mobile (`<= 720px`):** Swipeable **bottom sheet** over the tree (`useIsMobile` hook in `src/lib/useMobile.ts`).
+
+The panel contains up to four tabs (persisted in URL hash via `pt`):
+1. **`details`:** Avatar/photo, full Latin & native names, relationship to the viewer, gold relationship chain path (in wide view), life events (birth, death, burial with Hebrew calendar dates), biography (with in-browser translation bar), and custom facts.
+2. **`family`:** Parents, spouses/partners (with marriage/divorce details and union edit button), siblings, and children — each clickable to navigate directly to that person.
+3. **`docs`:** Thumbnails of attached photos and documents, plus buttons to open the full gallery or add new files.
+4. **`review`** *(admins only, when pending findings exist)*: Inline `PersonReview.tsx` showing research findings specific to the selected person.
+
+Action buttons allow editing the person, adding a relative (`parent`, `partner`, `child`, `sibling`), or deleting the person (admins edit directly; members submit suggestions).
+
+### Places Map View (`MapView.tsx`)
+- Full-bleed Leaflet map showing geocoded family locations.
+- Filter toggles for event kinds (`birth`, `death`, `burial`, `marriage`) and migration/journey arcs (`mr`).
+- Interactive marker popups listing people and dates at each location, with one-click navigation back to the person in the tree.
+
+### Admin View (`AdminPage.tsx`)
+Accessible only to `admin` users, organized into five tabs (`#view=admin&tab=<tab>`):
+
+| Tab Key | Component | Purpose |
+|---|---|---|
+| `suggestions` | `SuggestionsList.tsx` | Review, inspect diffs, approve, or reject member-submitted edit suggestions |
+| `research` | `ReviewPage.tsx` | Filterable list of research findings with confidence scores, evidence breakdown, source quotes, and approve/reject/undo controls |
+| `researchTree` | `ResearchTree.tsx` | Full-width visual tree overlay showing proposed research findings and new relatives in context |
+| `users` | `UsersAdmin.tsx` | Manage Google accounts, inspect registration claims, link accounts to tree cards, approve pending users, and manage admin roles |
+| `import` | `AdminTools` / `ImportPanel` (`AdminPage.tsx`) | Upload new local findings, update cloud findings, attach source copies, clean up rejected Storage files, download JSON backup, and one-time cloud migration |
+
+## Modals & Dialogs
+
+- **Person Form (`PersonForm.tsx`):** Create or edit a person (Latin & native names, native language picker, sex, birth/death/burial dates & places, photo upload, biography, custom facts).
+- **Union Form (`UnionForm.tsx`):** Edit a couple's relationship kind (`married` / `partners`), marriage event, divorce status, and divorce event, or delete the union.
+- **Documents Gallery (`Documents.tsx`):** Lightbox viewer for images/PDFs/files with download, source link, metadata, upload, and delete actions.
+- **Export Dialog (`ExportDialog.tsx`):** Configures and triggers client-side ZIP export (SVG chart, per-person pages, GEDCOM).
+- **Action Sheet (`ActionSheet` in `PersonSheet.tsx`):** Mobile bottom sheet / desktop dialog for choosing a relative type to add.
+
+## URL Hash State & Deep-Linking (`src/lib/urlState.ts`)
+
+Screen state is mirrored to `location.hash` using `replaceState`/`pushState` and synchronized with `popstate` (Back/Forward). Priority order: **URL hash > saved browser preference (`prefs.ts`) > default**.
+
+| Hash Key | Meaning |
+|---|---|
+| `view` | Active top-level view (`map`, `admin`; omitted for `tree`) |
+| `tab` | Active admin tab (`suggestions`, `research`, `researchTree`, `users`, `import`) |
+| `p` | Currently selected person ID |
+| `pt` | Active tab inside `PersonSheet` (`details`, `family`, `docs`, `review`) |
+| `f` | Focus person ID (when different from `p` or viewer) |
+| `side` | Lineage side filter (`father`, `mother`; omitted for `all`) |
+| `up` / `down` | Ancestor / descendant generation depth (integer or `all`) |
+| `keep` / `dim` | Wide view (`1`) and dim non-chain cards (`1`) |
+| `mk` / `mr` | Map event kind filters and journey arcs toggle (`MAP_KEYS`) |
+| `REVIEW_KEYS` / `RTREE_KEYS` | Filter state for the Research list and Research Tree tabs |
+
+## Design System & Responsive Rules
+
+Defined in `src/styles.css` and `src/material.css` (see the "Classic colours" block at the bottom of `material.css`):
+
+- **Structure:** Google Material 3 layout structure with custom CSS.
+- **Warm Classic Color Palette:**
+  - **Page background:** Warm cream (never pure white, never greenish Material surface).
+  - **Person cards:** White cards with a **blue** accent strip (male) or **pink** accent strip (female).
+  - **Highlights:** **Gold** for "me", counts, and the active relationship chain; **green** for current selection.
+  - **Top bar:** Clean white surface.
+- **UI Guardrails:**
+  - Do **not** use floating action buttons (FABs).
+  - Do **not** add duplicate buttons for the same action.
+  - Every new screen or visual change starts as an HTML mockup in `docs/mockups/` and must be verified on both **desktop** and **mobile (`720px` breakpoint)**.
+  - Full **RTL** (Hebrew) and **LTR** (English, French) layout mirroring via `document.documentElement.dir`.
