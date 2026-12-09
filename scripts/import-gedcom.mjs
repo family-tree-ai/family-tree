@@ -10,7 +10,7 @@ let file = process.argv[2];
 if (!file) {
   const found = readdirSync(projectRoot).filter((f) => f.toLowerCase().endsWith('.ged'));
   if (found.length !== 1) {
-    console.error(found.length ? `נמצאו כמה קבצי GEDCOM, ציין איזה: ${found.join(', ')}` : 'לא נמצא קובץ .ged בתיקיית הפרויקט');
+    console.error(found.length ? `Multiple GEDCOM files found, please specify one: ${found.join(', ')}` : 'No .ged file found in project directory');
     process.exit(1);
   }
   file = resolve(projectRoot, found[0]);
@@ -21,6 +21,6 @@ const out = resolve(projectRoot, 'src/data/family.local.json');
 writeFileSync(out, JSON.stringify(data, null, 2), 'utf8');
 
 const people = Object.values(data.people);
-console.log(`יובאו ${people.length} אנשים ו-${Object.keys(data.unions).length} משפחות`);
-console.log(`  נפטרו: ${people.filter((p) => p.deceased).length}, עם תאריך לידה: ${people.filter((p) => p.birth?.date).length}`);
-console.log(`נשמר אל: ${out}`);
+console.log(`Imported ${people.length} people and ${Object.keys(data.unions).length} families`);
+console.log(`  Deceased: ${people.filter((p) => p.deceased).length}, with birth date: ${people.filter((p) => p.birth?.date).length}`);
+console.log(`Saved to: ${out}`);

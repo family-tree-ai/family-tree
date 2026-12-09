@@ -1,142 +1,142 @@
-# My Family Tree – מסמך העברה לשותף
+# My Family Tree — Partner Handoff Document
 
-> **למי:** האח של יניב, השותף שממשיך לעבוד על הפרויקט, ו-Claude שלו.
-> **Claude:** קרא את כל הקובץ לפני שאתה עושה משהו. כללי הברזל בסעיף 2 גוברים על כל ברירת מחדל. ליד הקובץ הזה יש `CLAUDE.md`, שנטען אוטומטית בכל שיחה ומפנה לכאן. ה-repo ציבורי: לא כותבים כאן שמות של בני משפחה.
-> **עודכן:** 5.12.2026, במעבר לחשבון Claude חדש ובשיתוף עם שותף.
-
----
-
-## 0. איך מתחילים
-
-1. **הקוד:** הכול ב-repo `family-tree` בחשבון ה-GitHub של יניב: הקוד, המסמכים האלה וההדמיות (`docs/mockups/`). יניב מוסיף אותך כ-collaborator (Settings ← Collaborators ← Add people), ואז עושים clone.
-2. **מה אין ב-repo:** הקבצים של המשפחה (העץ, קבצי המחקר, מקורות שמורים, הערות והשיחות הקודמות עם Claude). הם נשארים במחשב של יניב. את כל האנשים והממצאים רואים באתר, שעובד מול Supabase.
-3. **Claude:** פותחים את Claude Code בתיקייה. הוא קורא את `CLAUDE.md` לבד, ומשם מגיע לכאן.
-4. **הרצה:** `npm install`, יוצרים `.env.local` מ-`.env.example` עם ה-URL וה-publishable key של Supabase (יניב שולח; אלה ערכים ציבוריים), ואז `npm run dev`. נכנסים עם Google, ויניב מאשר אותך בניהול ← משתמשים.
-5. **Supabase:** לגישה ללוח הבקרה, יניב מזמין אותך ב-Organization ← Team ← Invite. זה המסד האמיתי של אתר המשפחה, ולכן את שלב 0 של המוצר הכללי עדיף לבנות על פרויקט Supabase חדש לבדיקות.
-6. **עבודה משותפת:** במחשב של יניב אין git, והוא מעלה מהדפדפן (`npm run prepare-upload`). לכן מושכים (pull) לפני שמתחילים לעבוד, ומספרים זה לזה על מה כל אחד עובד, כדי לא לערוך את אותו קובץ במקביל. כל push ל-main מפרסם את האתר שבאוויר.
+> **Audience:** The partner continuing work on the project, and their Claude coding agent.
+> **Claude:** Read this entire file before doing anything. The Iron Rules in Section 2 override all defaults. Next to this file is `CLAUDE.md`, which is loaded automatically in every session and points here. This repository is **public**: never write family member names here.
+> **Updated:** 2026-12-05, upon moving to a new Claude account and collaborating with a partner.
 
 ---
 
-## 1. מה זה
+## 0. Getting Started
 
-- **היום:** אתר אילן יוחסין פרטי למשפחה של יניב ("אילן היוחסין שלנו"). באוויר ב-GitHub Pages: https://yanivoiknine-creator.github.io/family-tree/ . הנתונים ב-Supabase. כ-80 אנשים מיובאים מקובץ GEDCOM, ועוד מאות ממצאי מחקר שאושרו.
-- **הכיוון:** **My Family Tree** (שם עבודה) – אותו מוצר, פתוח לכל משפחה בעולם: נרשמים, בונים עץ, מזמינים קרובים, כל אחד מריץ מחקר על מפתחות API אישיים, והמערכת מחפשת ברקע קשרים בין עצים של משפחות שונות. המוצר חינם, עם תמיכה במייל.
-- **הדמיה + תוכנית מלאה:** https://claude.ai/artifact/2nb6o2f7kgDqqXnsfvEbvn – **פרטית**. צריך לבקש מיניב לשתף אותה איתך (תפריט Share). שמונה מסכים: דף נחיתה, כניסה, התחלה, עץ, משפחה והרשאות, מחקר, חיבורים, ובסוף "התוכנית" בעברית.
+1. **The code:** Everything is in the `family-tree` repository: the source code, these docs, and the mockups (`docs/mockups/`). The owner adds you as a collaborator (`Settings -> Collaborators -> Add people`), and then you clone the repo.
+2. **What is NOT in the repo:** Private family files (the GEDCOM tree, research files, saved sources, notes, and previous Claude conversations). They remain on the owner's computer. All people and findings are visible in the live app, which runs against Supabase.
+3. **Claude:** Open Claude Code in the project directory. It reads `CLAUDE.md` automatically, which directs it here.
+4. **Running locally:** Run `npm install`, create `.env.local` from `.env.example` with the Supabase URL and publishable key (the owner will share these; they are public values), then run `npm run dev`. Sign in with Google, and the owner will approve you under `Admin -> Users`.
+5. **Supabase:** For dashboard access, the owner invites you under `Organization -> Team -> Invite`. That project holds the live family database, so Phase 0 of the general product should be built on a separate Supabase project for testing.
+6. **Collaboration workflow:** On the owner's computer there is no `git`, and they upload via the browser (`npm run prepare-upload`). Always `git pull` before starting work and coordinate on who is editing what to avoid concurrent edits to the same file. Every push to `main` deploys the live site.
 
-## 2. כללי ברזל
+---
 
-1. **מידע אישי של המשפחה לא עולה לשום מקום:** `*.ged`, `src/data/*.local.json`, `src/data/sources.local/`, `.env.local`, `*.local.md`, `notes.local/`, `upload.local/`, `design-backup.local/`. כולם מוחרגים. `npm run build` נכשל אם שם משפחה דלף ל-`dist` (`scripts/check-dist.mjs`).
-2. **סודות לא עוברים בצ'אט:** לא סיסמת מסד הנתונים, לא מפתח service_role/secret של Supabase, לא Client Secret של Google, לא מפתחות API של משתמשים. הם מוזנים רק באתרים עצמם. המפתח הציבורי (publishable) של Supabase מותר.
-3. **מחקר על אנשים חיים:** רק שם וקשר משפחתי, ורק ממקורות גנאלוגיים או מהודעות אבל. בלי כתובות, טלפונים, רשתות חברתיות או תמונות של אנשים חיים.
-4. **לא עוקפים הגנות של אתרים** (בדיקות בוט, חסימות). אם אתר חוסם – מסתפקים בקישור, ומנהל יכול לצרף עותק ידנית.
-5. **לא מזכירים בשם את אתר הגנאלוגיה שממנו יובא העץ המקורי**, ולא אתרי גנאלוגיה מסחריים אחרים: לא באתר, בקוד, בכותרות מקור, בהדמיות או במסמכים. אומרים "GEDCOM" או "תוכנות ואתרי גנאלוגיה".
-6. **על המחשב של יניב לא מריצים git** (ה-git שם שייך לעבודה). שם ההעלאה ידנית (סעיף 5). אצלך – לתאם עם יניב לפני דחיפה ל-repo (הוא בחשבון ה-GitHub הפרטי שלו; צריך הרשאת collaborator).
+## 1. What This Project Is
 
-## 3. איך עובדים
+- **Today:** A private family tree website live on GitHub Pages: https://yanivoiknine-creator.github.io/family-tree/ . Data lives in Supabase. Roughly 80 people were imported from a GEDCOM file, plus hundreds of approved research findings.
+- **Direction:** **My Family Tree** (working title) — the same product, open to any family worldwide: sign up, build a tree, invite relatives, let anyone run AI research using their own personal API keys, and have the system search in the background for connections between trees of different families. Free product, with email support.
+- **Mockup + full plan:** https://claude.ai/artifact/2nb6o2f7kgDqqXnsfvEbvn — **private** (ask the owner to share via the Share menu). Eight screens: Landing, Sign in, Start, Tree, Family & Permissions, Research, Connections, and the full Plan tab.
 
-- **שפה:** יניב כותב בעברית (לפעמים באנגלית). עונים בשפה שבה כתב, קצר וברור, בלי ז'רגון.
-- **הדמיה לפני שינוי חזותי:** כל שינוי עיצוב או מסך חדש – קודם הדמיה כ-Artifact ב-claude.ai, ומחכים לאישור ("מאשר", "DO THIS"). רק אז בונים.
-- **עיצוב:** מבנה בסגנון Google (Material 3), בצבעים הקלאסיים החמים: רקע שמנת, כרטיסים לבנים עם פס כחול (גבר) / ורוד (אישה), זהב ל"אני", למספרים ולשרשרת קשר, ירוק לבחירה. **לא:** רקע ירקרק של Material, רקע לבן לגמרי, כפתור צף, כפתורים מיותרים.
-- **"עובד" רק אחרי בדיקה:** `npm run build` עובר, ובדיקה בדפדפן אמיתי (Edge/Chrome headless דרך CDP) במחשב ובטלפון (נקודת שבירה 720px).
-- **סיום משימה:** מעדכנים את קובץ ההעברה, מריצים `npm run prepare-upload`, ואומרים ליניב כמה קבצים להעלות ואם צריך להריץ את `supabase/schema.sql` מחדש.
+## 2. Iron Rules
 
-## 4. טכנולוגיה ומבנה
+1. **Private family data is never uploaded anywhere:** `*.ged`, `src/data/*.local.json`, `src/data/sources.local/`, `.env.local`, `*.local.md`, `notes.local/`, `upload.local/`, `design-backup.local/`. All are gitignored. `npm run build` fails if a family name leaks into `dist` (`scripts/check-dist.mjs`).
+2. **Secrets never go through chat:** No database password, no Supabase `service_role`/secret key, no Google Client Secret, no user API keys. Enter them only in the provider dashboards directly. The Supabase public (`publishable`) key is allowed.
+3. **Research on living people:** Name and family relationship only, and only from genealogical sources or obituaries. No addresses, phone numbers, social media profiles, or photos of living people.
+4. **Never bypass website protections** (bot checks, blocks). If a site blocks access, save the link and allow an admin to attach a copy manually.
+5. **Never mention the commercial genealogy website** from which the original tree was imported, or other commercial genealogy sites by name: not on the site, in code, in source titles, in mockups, or in docs. Say "GEDCOM" or "genealogy software and websites".
+6. **Never run `git` on the owner's machine** (the `git` installation there is for work). Uploads there are manual (Section 5). On your machine, coordinate with the owner before pushing to the repo.
+7. **Repository language is English only:** All documentation, comments, scripts, mockups, commits, issues, and PRs must be in English. Other languages are only for application translation/i18n purposes.
 
-Vite + React 18 + TypeScript, ‏Supabase (Auth עם Google, Postgres עם RLS, Storage), d3-zoom לעץ, Leaflet למפה. בלי ספריית UI – CSS משלנו.
+## 3. How We Work
 
-| קובץ / תיקייה | מה יש בו |
+- **Language:** Repository docs and code are in English. In conversation, reply in the language the user writes in, concisely and clearly, without jargon.
+- **Mockup before visual changes:** Every design change or new screen starts as a mockup Artifact in claude.ai, waiting for explicit approval ("approved" / "DO THIS") before implementation.
+- **Design:** Google Material 3 structure with warm classic colors: cream background, white cards with blue (male) / pink (female) accent strip, gold for "me", counts, and relationship chain, green for selection. **Do not use:** greenish Material background, pure white page background, floating action buttons, or unnecessary buttons.
+- **"Working" means verified:** `npm run build` passes, and verified in a real browser (Edge/Chrome headless via CDP) on desktop and mobile (720px breakpoint).
+- **Finishing a task:** Update the handoff doc, run `npm run prepare-upload`, and tell the owner how many files to upload and whether `supabase/schema.sql` needs to be re-run.
+
+## 4. Tech Stack & Architecture
+
+Vite + React 18 + TypeScript, Supabase (Google Auth, Postgres with RLS, Storage), `d3-zoom` for the tree, Leaflet for the map. No UI component library — custom CSS.
+
+| File / Directory | Purpose |
 |---|---|
-| `src/App.tsx` | מצב האפליקציה, ניתוב לפי הכתובת (`urlState`), החלונית, הניהול |
+| `src/App.tsx` | App state, URL-based routing (`urlState`), side sheet, admin |
 | `src/types.ts` | `Person`, `Union`, `FamilyData`, `Finding`, `Evidence`, `DecisionRecord` |
-| `src/lib/graph.ts` | מי קשור למי: הורים, ילדים, בני זוג, אחים, `chain` (שרשרת קשר), `chainTops` |
-| `src/lib/layout.ts`, `joinLayout.ts`, `fullLayout.ts` | פריסת העץ (שעון חול), העץ המשולב בתצוגה רחבה, תרשים של כולם לייצוא |
-| `src/lib/i18n.ts` | כל הטקסטים בעברית / אנגלית / צרפתית, שמות, תאריכים (כולל עבריים), קרבה משפחתית |
-| `src/lib/score.ts` | ציון ביטחון באחוזים לממצא מחקר |
-| `src/lib/ops.ts` | פעולות על הנתונים: הוספת קרוב, החלת ממצא, צירוף עותק מקור |
-| `src/lib/translate.tsx` | תרגום אוטומטי בדפדפן (Chrome Translator API) |
-| `src/lib/nativeLangs.ts` | 74 שפות לשם המקורי ("Hebrew - עברית") |
-| `src/lib/exporter.ts`, `zip.ts` | ייצוא ZIP (SVG, דף לכל אדם, GEDCOM) |
-| `src/components/TreeView.tsx` | העץ, זום, תצוגה רחבה, שרשרת זהב |
-| `src/components/PersonSheet.tsx` | חלונית האדם (צד במחשב, גיליון מלמטה בטלפון) |
-| `src/components/PersonForm.tsx` | טופס עריכה: שם לועזי + שם מקורי, אירועים, פרטים נוספים |
-| `src/components/ReviewPage.tsx`, `ResearchTree.tsx`, `PersonReview.tsx` | אישור ממצאי מחקר: רשימה, עץ הצעות, לשונית בחלונית |
-| `src/components/AdminPage.tsx`, `UsersAdmin.tsx`, `SuggestionsList.tsx` | ניהול: משתמשים, הצעות שינוי, כלים וגיבוי |
-| `src/data/cloudStore.ts` / `store.ts` | גישה ל-Supabase / האב-טיפוס המקומי (localStorage) |
-| `src/material.css`, `src/styles.css` | העיצוב. בסוף `material.css` בלוק "Classic colours" |
-| `supabase/schema.sql` | **מקור האמת למסד הנתונים**: טבלאות, RLS, פונקציות (`guest_tree`, `tree_names`, `register_profile`) |
-| `scripts/` | ייבוא GEDCOM, בדיקת dist, הכנת העלאה, גיאוקוד |
+| `src/lib/graph.ts` | Relationships: parents, children, spouses, siblings, `chain` (relationship chain), `chainTops` |
+| `src/lib/layout.ts`, `joinLayout.ts`, `fullLayout.ts` | Hourglass tree layout, joined tree in wide view, full chart for export |
+| `src/lib/i18n.ts` | All UI translations (Hebrew / English / French), names, dates (including Hebrew calendar), kinship terms |
+| `src/lib/score.ts` | Confidence percentage score for research findings |
+| `src/lib/ops.ts` | Data operations: adding a relative, applying a finding, attaching a source copy |
+| `src/lib/translate.tsx` | In-browser automatic translation (Chrome Translator API) |
+| `src/lib/nativeLangs.ts` | 74 languages for native names (e.g., "Hebrew - <native name>") |
+| `src/lib/exporter.ts`, `zip.ts` | ZIP export (SVG, per-person page, GEDCOM) |
+| `src/components/TreeView.tsx` | Tree canvas, zoom, wide view, gold relationship chain |
+| `src/components/PersonSheet.tsx` | Person details panel (side sheet on desktop, bottom sheet on mobile) |
+| `src/components/PersonForm.tsx` | Edit form: Latin name + native name, events, additional details |
+| `src/components/ReviewPage.tsx`, `ResearchTree.tsx`, `PersonReview.tsx` | Research finding review: list, proposal tree, tab in person sheet |
+| `src/components/AdminPage.tsx`, `UsersAdmin.tsx`, `SuggestionsList.tsx` | Admin: users, change suggestions, tools & backup |
+| `src/data/cloudStore.ts` / `store.ts` | Supabase data access / local prototype (`localStorage`) |
+| `src/material.css`, `src/styles.css` | Styling. At the bottom of `material.css` is the "Classic colours" block |
+| `supabase/schema.sql` | **Database source of truth**: tables, RLS, functions (`guest_tree`, `tree_names`, `register_profile`) |
+| `scripts/` | GEDCOM import, dist check, upload preparation, geocoding |
 
-## 5. הרצה ופריסה
+## 5. Running & Deploying
 
-```
+```bash
 npm install
-cp .env.example .env.local        # להזין את ה-URL וה-publishable key של Supabase (לבקש מיניב; זה המפתח הציבורי)
-npm run dev                       # http://localhost:5173, מחובר לענן
-VITE_BACKEND=local npx vite --port 5174   # אב-טיפוס מקומי בלי ענן (localStorage)
-npm run build                     # טיפוסים + בנייה + check-dist
-npm run prepare-upload            # יוצר upload.local/ עם הקבצים הבטוחים בלבד
+cp .env.example .env.local                # fill in Supabase URL and publishable key (public key)
+npm run dev                               # http://localhost:5173, connected to cloud
+VITE_BACKEND=local npx vite --port 5174   # local prototype without cloud (localStorage)
+npm run build                             # typecheck + build + check-dist
+npm run prepare-upload                    # creates upload.local/ with safe files only
 ```
 
-- **הקבצים של המשפחה לא ב-repo.** בלי ענן, האב-טיפוס המקומי עולה עם עץ ריק. לבדיקות יוצרים `src/data/family.local.json` עם משפחה **בדויה** במבנה `FamilyData` מ-`types.ts` (הקובץ מוחרג ולא יעלה). לבדיקות של המוצר הכללי עדיף משפחה בדויה במבנה `FamilyData` מ-`types.ts`.
-- **פריסה היום:** יניב גורר את התוכן של `upload.local/` ל-GitHub (Add file ← Upload files), ו-GitHub Actions (`.github/workflows/deploy.yml`) בונה ומפרסם ל-Pages תוך כ-2 דקות.
-- **שינוי במסד הנתונים:** עורכים את `supabase/schema.sql` (תמיד אידמפוטנטי: `create or replace`, `add column if not exists`), ויניב מריץ אותו ב-SQL Editor של Supabase.
+- **Private family files are not in the repo.** Without cloud config, the local prototype starts with an empty tree. For testing, create `src/data/family.local.json` with a **synthetic** family matching `FamilyData` in `types.ts` (gitignored).
+- **Current deployment:** The owner drags the contents of `upload.local/` to GitHub (`Add file -> Upload files`), and GitHub Actions (`.github/workflows/deploy.yml`) builds and publishes to GitHub Pages in ~2 minutes.
+- **Database changes:** Edit `supabase/schema.sql` (always idempotent: `create or replace`, `add column if not exists`), and run it in the Supabase SQL Editor.
 
-## 6. מושגים
+## 6. Domain Concepts
 
-- **שם לועזי / שם מקורי:** `firstName`, `lastName` וכו' = לועזי. השדות עם סיומת `He` (`firstNameHe`, `lastNameHe`, `middleNameHe`, `nicknameHe`, `marriedNameHe`) = **השם המקורי בכל שפה**, והשפה ב-`nativeLang` (בלי ערך = עברית; המפתחות לא שונו כדי לא להסב נתונים). העץ מציג את השם המקורי כשהוא בשפת הצופה, אחרת את הלועזי (`prefersNative` ב-`i18n.ts`).
-- **ממצא (Finding):** הצעה ממחקר, עם `evidence` שממנו מחושב אחוז (80%+ חזק, 55–79 לבדיקה, מתחת ל-55 חלש), ציטוט מהמקור, עותק שמור, "הוצע / אושר / נדחה ע״י" עם תאריך.
-- **הצעת שינוי (Suggestion):** שינוי שבן משפחה ביקש; מנהל מאשר.
-- **תפקידים היום:** guest (אורח, רואה פרטים מלאים רק של נפטרים), pending (שמות בלבד), member (מציע שינויים), admin (משנה ומאשר). נאכף ב-RLS.
-- **תצוגה רחבה ושרשרת:** בחירת אדם לא מזיזה את העץ; העץ שלו נוסף מסביב, והשרשרת בינך לבינו מודגשת בזהב, כולל שני בני הזוג בראשה.
-- **אירועים קרובים:** פעמון בסרגל העליון עם ימי הולדת, ימי זיכרון (לפי הלוח העברי כברירת מחדל) וימי נישואין, ופס "היום" מעל העץ. הלוגיקה ב-`src/lib/events.ts`, התצוגה ב-`src/components/EventsBell.tsx`.
-- **תרגום אוטומטי:** טקסט חופשי (סיפור חיים, פרטים, כותרות מסמכים, הערות) מתורגם בדפדפן לשפת הצופה, עם "הצג מקור". שמות, מקומות ותאריכים לא מתורגמים. תרגום אף פעם לא נשמר.
+- **Latin name / Native name:** `firstName`, `lastName`, etc. = Latin script. Fields with the `He` suffix (`firstNameHe`, `lastNameHe`, `middleNameHe`, `nicknameHe`, `marriedNameHe`) = **the native name in any language**, with the language stored in `nativeLang` (empty = Hebrew; keys were kept unchanged to avoid data migration). The tree displays the native name when it matches the viewer's language, otherwise the Latin name (`prefersNative` in `i18n.ts`).
+- **Finding:** A research proposal with `evidence` from which a confidence percentage is computed (80%+ strong, 55–79 review, below 55 weak), source quote, saved copy, and "proposed / approved / rejected by" with date.
+- **Suggestion:** A change requested by a family member; approved by an admin.
+- **Current roles:** `guest` (sees full details of deceased people only), `pending` (names only), `member` (can suggest changes), `admin` (can edit and approve). Enforced via RLS.
+- **Wide view & relationship chain:** Selecting a person does not shift the whole tree; their branch is joined around the current view, and the relationship chain between you and them is highlighted in gold, including both spouses at the top.
+- **Upcoming events:** Bell in the top bar showing birthdays, memorials (Hebrew calendar by default), and anniversaries, plus a "Today" banner above the tree. Logic in `src/lib/events.ts`, UI in `src/components/EventsBell.tsx`.
+- **Automatic translation:** Free text (biography, details, document titles, notes) is translated in-browser to the viewer's language, with a "Show original" toggle. Names, places, and dates are not translated. Translations are never persisted.
 
-## 7. מצב אתר המשפחה – מה פתוח
+## 7. Family Site Status — Open Items
 
-- להעלות את `upload.local` האחרון ל-GitHub : תרגום, שם מקורי, אירועים קרובים, שני בני הזוג בראש השרשרת, הסרת האזכורים של אתר הגנאלוגיה, ומעכשיו גם המסמכים וההדמיות.
-- **להריץ את `supabase/schema.sql`** – עמודות "הוצע/אושר ע״י", הסתרת עותקי מקור מאורחים, ו-`nativeLang` לאורחים.
-- בכלים וגיבוי בלוקאלהוסט: "עדכון הצעות קיימות מקבצי המחקר" ו"הוספת עותקי מקור להצעות שכבר אושרו".
-- לבדוק פעם אחת את התרגום ב-Chrome אמיתי (נבדק רק עם מתרגם מדומה).
+- Upload the latest `upload.local` to GitHub: translation, native names, upcoming events, both spouses at the top of the chain, removal of commercial genealogy site references, and docs/mockups.
+- **Run `supabase/schema.sql`** — "proposed/approved by" columns, hiding source copies from guests, and exposing `nativeLang` to guests.
+- In Tools & Backup on localhost: run "Update existing suggestions from research files" and "Attach source copies to already-approved suggestions".
+- Test automatic translation once in real Chrome (only tested with a mocked translator so far).
 
-## 8. התוכנית הגלובלית
+## 8. Global Roadmap
 
-**מה יניב כבר החליט (29.11, עודכן 5.12):**
-- שם עבודה: **My Family Tree**.
-- **עשר שפות ממשק** דרך בחירת שפה אחת (בלי לכתוב את רשימת השפות בכל מקום באתר): English, עברית, Français, Español, Português, Deutsch, Русский, العربية, 日本語, 中文. כולל ימין לשמאל.
-- **חינם, תמיכה במייל, בלי מודל עסקי.** אין מנויים, קרדיטים או חיוב דרכנו. כל המחקר רץ על מפתחות API אישיים: **Anthropic, OpenAI או Google Gemini**, שמוגדרים בהגדרות ← "AI research keys" (מוצפנים, משמשים רק בשרת לריצות של המשתמש; כל ספק מחייב אותו ישירות). **אין תקרת הוצאה ואין הערכת עלות** מצדנו (יניב הסיר את שורת ההערכה ממסך המחקר ב-5.12).
-- **שלושה תפקידים בלבד:** צופה (רואה את כל העץ), עורך (צופה + עריכה ישירה + **אישור הצעות, גם שלו**), בעלים (עורך + ניהול אנשים ותפקידים, **קביעה אם העץ פרטי או ציבורי**, ומחיקת העץ). אפשר כמה בעלים, אף פעם לא פחות מאחד. בלי כללי אישור.
-- **כל משתמש, בכל תפקיד, יכול להריץ מחקר, גם כשבעץ יש רק אותו** (בלי דרישת דורות). התוצאות הן **הצעות פרטיות** שרק מי שהריץ רואה; מה שהוא שולח הופך **להצעה רגילה**, וכל עורך מאשר אותה, כולל מי ששלח אם הוא עורך (גם מנהל עובר באותו מסלול). מתחילים מהאדם בעץ (לשונית **מחקר** בחלונית האדם) או מעמוד המחקר.
-- **כמה מפתחות יחד:** המשתמש בוחר מפתח אחד או כמה לריצה (ברירת מחדל בהגדרות). כל מודל חוקר לבד, ובשרת מתבצעת הצלבה ומיזוג: התאמה לפי אדם + שדה + ערך, ציון גבוה יותר כשמודלים מסכימים ("both models"), ומחלוקות מוצגות זו לצד זו.
-- **Gemini:** התחברות עם Google לבדה לא נותנת לאתר מפתח. בהדמיה: "Connect Gemini" פותח את Google AI Studio, המשתמש יוצר מפתח בלחיצה ומדביק. אפשרות ה-OAuth על מכסת המשתמש לא ברורה (ההרשאה מסומנת כמיושנת) – **לברר מול Google לפני בנייה**.
+**Decisions already made (Nov 29, updated Dec 5):**
+- Working title: **My Family Tree**.
+- **Ten UI languages** via a single language picker (without repeating the language list across the site): English, Hebrew, French, Spanish, Portuguese, German, Russian, Arabic, Japanese, Chinese — including RTL support.
+- **Free, email support, no commercial billing model.** No subscriptions, credits, or billing through us. All AI research runs on personal API keys: **Anthropic, OpenAI, or Google Gemini**, configured under `Settings -> AI research keys` (encrypted, used server-side only for the user's runs; each provider bills the user directly). **No spending cap and no cost estimate** on our side (removed from the research screen on Dec 5).
+- **Three roles only:** Viewer (sees the entire tree), Editor (Viewer + direct editing + **approving proposals, including their own**), Owner (Editor + managing people and roles, **setting tree visibility private or public**, and deleting the tree). Multiple owners allowed, never fewer than one. No complex approval rules.
+- **Any user, in any role, can run research, even when the tree only contains themselves** (no minimum generation requirement). Results are **private proposals** visible only to the user who ran the research; anything they submit becomes a **standard proposal** that any Editor can approve, including themselves if they are an Editor (admins follow the same flow). Started from a person in the tree (**Research** tab in the person sheet) or from the Research page.
+- **Multiple keys together:** The user selects one or more keys per run (default configured in Settings). Each model researches independently, and the server cross-references and merges results: matched by person + field + value, higher confidence when models agree ("both models"), and conflicts shown side by side.
+- **Gemini:** Signing in with Google alone does not give the site an API key. In the mockup: "Connect Gemini" opens Google AI Studio so the user creates a key in one click and pastes it. OAuth against user quota is unclear (the scope is marked deprecated) — **verify with Google before building**.
 
-**ההמלצות בתוכנית:**
-- **עץ לכל משפחה:** `tree_id` בכל שורה, RLS לפי עץ ותפקיד. העץ של המשפחה של יניב הופך לעץ מספר 1.
-- **עץ ציבורי:** הבעלים בוחר פרטי (רק מוזמנים) או ציבורי (כל מי שיש לו קישור רואה את מי שנפטר; אנשים חיים רק למשפחה המוזמנת).
-- **הזמנות:** קישור ב-WhatsApp / מייל / QR.
-- **מנוע מחקר:** פורמט ריצה אחד, שלושה מנועים, תמיד על המפתחות של המשתמש. Claude: Managed Agents (הסוכן נוצר בחשבון של המשתמש), Claude Opus 5.5 מתכנן ו-Claude Haiku 5.5 קורא דפים, web search + web fetch. OpenAI ו-Gemini: לולאה שלנו עם החיפוש של כל ספק. שלב מיזוג אחד לכל התוצאות.
-- **חיבורים בין עצים:** עבודת לילה שמשווה רק אנשים שנפטרו (שמות בכל כתב ותעתיק, תאריכים, מקומות, הורים); התאמות גבוליות נבדקות ב-Claude Haiku 5.5 דרך Batch API. **מתחברים רק בהסכמת שני הבעלים**, אפשר לבטל, אנשים חיים לא נחשפים.
-- **עלות למשתמש:** החיוב והמגבלות בחשבון שלו אצל כל ספק. במסך המפתחות בהגדרות רואים כמה כל מפתח כבר עלה, ובכרטיס של ריצה פעילה יש מונה "עד עכשיו". בבטא נמדוד עלות אמיתית לאדם.
-- **שלבים:** 0 יסודות (עץ לכל משתמש, חשבונות ואחסון פרטיים) ← 1 בטא סגורה (הרשמה, הזמנות, שלושה תפקידים, מחקר על מפתח אישי Claude ו-OpenAI, 10–20 משפחות) ← 2 מנוע חיבורים, Gemini, מיזוג בין כמה מודלים, מדידת עלות לאדם ← 3 פתיחה לכולם, PWA.
+**Plan recommendations:**
+- **One tree per family:** `tree_id` on every row, RLS scoped by tree and role. The original family tree becomes Tree #1.
+- **Public tree:** The owner chooses Private (invited members only) or Public (anyone with the link sees deceased individuals; living people remain visible only to invited family).
+- **Invites:** Link via WhatsApp / email / QR code.
+- **Research engine:** One run format, three engines, always using the user's keys. Claude: Managed Agents (agent created in the user's account), Claude Opus 5.5 plans and Claude Haiku 5.5 reads pages, web search + web fetch. OpenAI and Gemini: our own loop using each provider's search. One shared merge step for all results.
+- **Cross-tree connections:** Nightly job comparing deceased individuals only (names across scripts and transliterations, dates, places, parents); borderline matches reviewed by Claude Haiku 5.5 via Batch API. **Trees connect only with consent from both owners**, reversible at any time, living people never exposed.
+- **User cost:** Billing and limits live in the user's account at each provider. The Settings keys screen shows how much each key has spent so far, and active run cards show a running "spent so far" counter. During beta we will measure real cost per person.
+- **Phases:** Phase 0 Foundations (multi-tree schema, private accounts and storage) -> Phase 1 Closed Beta (sign-up, invites, 3 roles, research with personal Claude & OpenAI keys, 10–20 families) -> Phase 2 Cross-tree connection engine, Gemini, multi-model merge, cost-per-person measurement -> Phase 3 Public launch, PWA.
 
-**החלטות שעוד פתוחות:** חברה או ישות שתחזיק את המוצר (תנאי שימוש ופרטיות); כתובת המייל לתמיכה ומי עונה; האם עץ ציבורי מופיע גם במנועי חיפוש.
+**Open decisions:** Legal entity holding the product (Terms of Service & Privacy Policy); support email address and who handles it; whether public trees are indexed by search engines.
 
-**הצעד הבא הטכני (שלב 0):** תכנון סכמה רב-עצית ב-`schema.sql` – טבלאות `trees`, `tree_members (tree_id, user_id, role: viewer | editor | owner)`, `trees.visibility` (private / public), `research_runs` (עם רשימת הספקים שנבחרו) ו-`research_proposals` (פרטיים למי שהריץ, עם מספר המודלים שהסכימו), `user_api_keys` (anthropic / openai / gemini, מוצפן ב-Vault), `tree_invites`, הוספת `tree_id` ל-`people`, `unions`, `findings`, `suggestions`, `finding_decisions` וקבצי Storage, מדיניות RLS לפי תפקיד, והסבה של העץ הקיים לעץ 1 – בלי לשבור את האתר שבאוויר.
+**Next technical step (Phase 0):** Design multi-tree schema in `schema.sql` — tables `trees`, `tree_members (tree_id, user_id, role: viewer | editor | owner)`, `trees.visibility` (`private` / `public`), `research_runs` (with selected providers list) and `research_proposals` (private to the runner, with agreeing model count), `user_api_keys` (`anthropic` / `openai` / `gemini`, encrypted in Vault), `tree_invites`; add `tree_id` to `people`, `unions`, `findings`, `suggestions`, `finding_decisions`, and Storage files; role-based RLS policies; and migrate the existing tree to Tree #1 without breaking the live site.
 
-## 9. הדמיות (כולן פרטיות – לבקש מיניב שיתוף)
+## 9. Mockups (All Private — Ask Owner to Share)
 
-ההדמיות שייכות לחשבון Claude הקודם של יניב. מחשבון אחר אי אפשר לערוך אותן, רק לצפות אחרי שיתוף. כדי לשנות הדמיה מחשבון חדש, מפרסמים אותה מחדש מהעותק המקומי (`docs/mockups/`).
+The mockups belong to the owner's previous Claude account. From another account they are view-only once shared. To modify a mockup from a new account, republish it from the local copy in `docs/mockups/`.
 
+- Global roadmap: https://claude.ai/artifact/2nb6o2f7kgDqqXnsfvEbvn
+- Upcoming events (built): https://claude.ai/artifact/QQetTEr8sabPs7e7G1CggG
+- Latin & native names (built): https://claude.ai/artifact/TzfofGoN4wccz1S9QW9diJ
+- Automatic translation (built): https://claude.ai/artifact/SQMym2WU1G8XZohQYhCyW6
+- Wide view & relationship chain (built): https://claude.ai/artifact/HKLgNCpVrL4X87SPJXomAK
+- Design canvas (Material + classic colors): https://claude.ai/artifact/F5675xLDKazoD3EcNeswP7
 
-- התוכנית הגלובלית: https://claude.ai/artifact/2nb6o2f7kgDqqXnsfvEbvn
-- אירועים קרובים (נבנה): https://claude.ai/artifact/QQetTEr8sabPs7e7G1CggG
-- שם לועזי ושם מקורי (נבנה): https://claude.ai/artifact/TzfofGoN4wccz1S9QW9diJ
-- תרגום אוטומטי (נבנה): https://claude.ai/artifact/SQMym2WU1G8XZohQYhCyW6
-- תצוגה רחבה ושרשרת קשר (נבנה): https://claude.ai/artifact/HKLgNCpVrL4X87SPJXomAK
-- קנבס העיצוב (Material + צבעים קלאסיים): https://claude.ai/artifact/F5675xLDKazoD3EcNeswP7
+## 10. Additional Documents
 
-## 10. מסמכים נוספים
-
-- **ב-repo:** `README.md` (הרצה וייבוא GEDCOM), `SETUP.md` (הקמת Google + Supabase, הרשאות, זיהוי נרשמים).
-- **ב-repo:** `docs/mockups/` (עותקי ההדמיות), `My Family Tree - mockup.pdf`.
-- **רק אצל יניב (פרטי, כולל שמות בני משפחה):** `HANDOFF.local.md` (מצב מפורט של אתר המשפחה), `notes.local/` (חומרי מחקר, השיחות המלאות עם Claude, גיבוי הזיכרון של Claude).
-- **שאלה פתוחה ליניב:** מה הוא התכוון ב-"deep learning" במיזוג תוצאות מכמה מפתחות. כרגע זה מתואר כהצלבה ומיזוג בשרת, בלי אימון מודל.
+- **In the repo:** `README.md` (running locally and GEDCOM import), `SETUP.md` (Google + Supabase setup, permissions, sign-up matching).
+- **In the repo:** `docs/mockups/` (mockup copies), `My Family Tree - mockup.pdf`.
+- **Owner's machine only (private, includes family member names):** `HANDOFF.local.md` (detailed family site status), `notes.local/` (research materials, full Claude conversations, Claude memory backup).
+- **Open question for the owner:** What was meant by "deep learning" for merging results from multiple keys. Currently described as server-side cross-referencing and merging, without training a model.

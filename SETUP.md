@@ -1,86 +1,86 @@
-# הקמת ההתחברות עם Google ו-Supabase
+# Setting Up Google Sign-In & Supabase
 
-> ⚠️ **אף פעם לא להדביק בצ'אט** את ה-Client Secret של Google, את סיסמת מסד הנתונים או את מפתח ה-service_role / secret של Supabase.
-> הם מוזנים רק באתרים של Google ו-Supabase עצמם.
+> ⚠️ **Never paste in chat** your Google Client Secret, database password, or Supabase `service_role` / secret key.
+> Enter them only directly in the Google and Supabase dashboards.
 
 ---
 
-## שלב 1 – Google: יצירת "מפתח התחברות"
-1. נכנסים ל-https://console.cloud.google.com, מתחברים עם חשבון ה-Google הפרטי שלך.
-2. למעלה, ליד הלוגו: **Select a project** ← **New project**. שם: `Family Tree` ← **Create**. מוודאים שהפרויקט החדש נבחר.
-3. בתפריט: **APIs & Services** ← **OAuth consent screen**. אם מופיע **Get started**, לוחצים עליו.
-   - **App name:** אילן היוחסין שלנו.
-   - **User support email:** המייל שלך.
-   - **Audience:** בוחרים **External**.
-   - **Contact information:** המייל שלך ← מסכימים לתנאים ← **Create**.
-4. בתפריט של Google Auth Platform: **Audience** ← **Test users** ← **Add users** ← כתובת ה-Gmail שלך ← **Save**.
-   - כרגע האפליקציה במצב **Testing**, ורק משתמשי בדיקה (עד 100) יכולים להתחבר. זה מספיק לבדיקות.
-   - **אחרי שהאתר עולה לאוויר:**
-     - בדף **Branding** ממלאים את כתובת האתר ב-Application home page.
-     - ב-Privacy policy מזינים את הכתובת `<כתובת האתר>/privacy.html`.
-     - ב-Authorized domains מוסיפים את הדומיין של האתר.
-     - חוזרים ל-**Audience** ← **Publish app**.
-   - האתר מבקש רק שם, מייל ותמונה, ולכן Google לא דורשת אימות מיוחד.
-5. **Clients** ← **Create client**:
+## Step 1 — Google: Create an OAuth Client
+1. Go to https://console.cloud.google.com and sign in with your Google account.
+2. At the top, next to the logo: **Select a project** -> **New project**. Name: `Family Tree` -> **Create**. Make sure the new project is selected.
+3. In the menu: **APIs & Services** -> **OAuth consent screen**. If **Get started** appears, click it.
+   - **App name:** `My Family Tree`.
+   - **User support email:** your email address.
+   - **Audience:** choose **External**.
+   - **Contact information:** your email address -> agree to the terms -> **Create**.
+4. In the Google Auth Platform menu: **Audience** -> **Test users** -> **Add users** -> your Gmail address -> **Save**.
+   - While the app is in **Testing** mode, only test users (up to 100) can sign in. That is sufficient for testing.
+   - **After the site goes live:**
+     - On the **Branding** page, fill in your site URL under **Application home page**.
+     - Under **Privacy policy**, enter `<site-url>/privacy.html`.
+     - Under **Authorized domains**, add your site's domain.
+     - Return to **Audience** -> **Publish app**.
+   - The app only requests name, email, and profile picture, so Google does not require special verification.
+5. **Clients** -> **Create client**:
    - **Application type:** Web application.
-   - **Name:** Family Tree Web.
-   - **Authorized JavaScript origins** ← **Add URI**: `http://localhost:5173`
-   - **Authorized redirect URIs** ← **Add URI**: `https://kemlqehosrtrqytdthzh.supabase.co/auth/v1/callback`
+   - **Name:** `Family Tree Web`.
+   - **Authorized JavaScript origins** -> **Add URI**: `http://localhost:5173`
+   - **Authorized redirect URIs** -> **Add URI**: `https://<your-project-ref>.supabase.co/auth/v1/callback`
    - **Create**.
-6. מופיעים **Client ID** ו-**Client secret**. משאירים את החלון פתוח לשלב הבא.
+6. **Client ID** and **Client secret** are displayed. Keep this window open for the next step.
 
-## שלב 2 – Supabase: חיבור Google
-1. https://supabase.com/dashboard ← הפרויקט **family-tree**.
-2. **Authentication** ← **Sign In / Providers** ← **Google**:
-   - מפעילים את **Enable Sign in with Google**.
-   - מדביקים את **Client ID** ואת **Client Secret** מ-Google.
+## Step 2 — Supabase: Connect Google
+1. Open https://supabase.com/dashboard -> select the **family-tree** project.
+2. **Authentication** -> **Sign In / Providers** -> **Google**:
+   - Toggle on **Enable Sign in with Google**.
+   - Paste the **Client ID** and **Client Secret** from Google.
    - **Save**.
-3. **Authentication** ← **URL Configuration**:
-   - **Site URL:** `http://localhost:5173` (אחרי העלייה לאוויר נחליף לכתובת האתר).
-   - **Redirect URLs** ← **Add URL**: `http://localhost:5173/**` ← **Save**.
+3. **Authentication** -> **URL Configuration**:
+   - **Site URL:** `http://localhost:5173` (update to the live site URL once deployed).
+   - **Redirect URLs** -> **Add URL**: `http://localhost:5173/**` -> **Save**.
 
-## שלב 3 – Supabase: יצירת הטבלאות
-1. **SQL Editor** ← **New query**.
-2. פותחים את הקובץ `supabase/schema.sql` מתיקיית הפרויקט, מעתיקים את **כל** התוכן ומדביקים.
-3. **Run**. אמורה להופיע ההודעה `Success. No rows returned`.
-   - אם מופיעה אזהרה על "destructive operation" – זה בסדר. הקובץ רק מחליף הרשאות ופונקציות, הוא לא מוחק נתונים.
+## Step 3 — Supabase: Create the Tables
+1. **SQL Editor** -> **New query**.
+2. Open `supabase/schema.sql` from the project directory, copy its **entire** contents, and paste into the editor.
+3. Click **Run**. You should see `Success. No rows returned`.
+   - If a warning about a "destructive operation" appears, that is expected: the script only replaces policies and functions and does not delete data.
 
-## שלב 4 – ההתחברות הראשונה שלך, והפיכה למנהל
-1. בדפדפן שבו עבדת עד עכשיו פותחים את http://localhost:5173.
-2. **התחברות עם Google** ← בוחרים את החשבון שלך.
-   - יופיע טופס "מי את/ה?". העץ בענן עדיין ריק, אז אפשר למלא ולהמשיך.
-3. ב-Supabase ← **SQL Editor** ← New query. מריצים את השורה הזאת, עם כתובת ה-Gmail שלך:
+## Step 4 — First Sign-In and Promoting Yourself to Admin
+1. In your browser, open http://localhost:5173.
+2. Click **Sign in with Google** and pick your account.
+   - A "Who are you?" form will appear. The cloud tree is still empty, so fill it in and continue.
+3. In Supabase -> **SQL Editor** -> **New query**, run the following statement with your Gmail address:
    ```sql
-   update public.profiles set role = 'admin' where email = 'הכתובת-שלך@gmail.com';
+   update public.profiles set role = 'admin' where email = 'your-email@gmail.com';
    ```
-4. מרעננים את האתר. עכשיו מופיע כפתור **ניהול**.
+4. Refresh the site. The **Admin** button should now appear.
 
-## שלב 5 – העברת כל הנתונים מהדפדפן לענן
-1. **ניהול** ← הלשונית **העברה לענן** ← **העלאה לענן**.
-   - עולים כל העדכונים ששמרת בדפדפן הזה, ממצאי המחקר וההחלטות שלך עליהם.
-2. אחרי הטעינה מחדש: **ניהול** ← **משתמשים** ← ליד השם שלך ← **קישור לאדם בעץ** ← בוחרים את עצמך.
-   - העץ יתמרכז עלייך, ותמונת ה-Google שלך תיכנס לכרטיס אם אין בו כבר תמונה.
+## Step 5 — Migrate Local Browser Data to the Cloud
+1. Go to **Admin** -> **Cloud Migration** tab -> **Upload to Cloud**.
+   - This uploads all updates saved in your browser, along with research findings and your decisions on them.
+2. After the page reloads: **Admin** -> **Users** -> next to your name -> **Link to person in tree** -> select yourself.
+   - The tree will center on you, and your Google profile photo will be added to your card if it does not already have one.
 
-## שלב 6 – בדיקה עם חשבון נוסף (מומלץ)
-- מתחברים מחלון גלישה בסתר עם חשבון Google אחר. כדאי לנסות עם השם של מישהו שההורים שלו מופיעים בעץ.
-- אם האתר מזהה אותו – הוא נכנס כבן משפחה, וכל שינוי שהוא עושה מגיע אליך ל**ניהול ← הצעות שינוי**.
-- אם לא מזהה – הוא רואה רק שמות, ואצלך מופיע ב**משתמשים** עם כפתור **אישור צפייה**.
+## Step 6 — Test with a Second Account (Recommended)
+- Sign in from an incognito window with a different Google account. Try using the name of someone whose parents are already in the tree.
+- If the site matches them automatically, they enter as a family member, and any edits they propose appear under **Admin -> Suggestions**.
+- If not matched automatically, they see names only, and appear under **Admin -> Users** with an **Approve access** button.
 
 ---
 
-## איך האתר מזהה מי נרשם
-- **התנאים לזיהוי אוטומטי:**
-  - השם הפרטי ושם המשפחה תואמים (בעברית או באנגלית).
-  - **כל** ההורים שרשומים בעץ תואמים לשמות ההורים שהוקלדו.
-  - יש בדיוק אדם אחד כזה, והוא עוד לא מקושר לחשבון אחר.
-- **מי לא יזוהה אוטומטית:** מי שההורים שלו לא רשומים בעץ, למשל בני זוג שנכנסו למשפחה. מקשרים אותם ידנית ב**משתמשים**.
-- **הגבלה:** לכל חשבון יש 3 ניסיונות. זה מונע שימוש בטופס כדי לגלות מי נמצא בעץ.
+## How Automatic Sign-Up Matching Works
+- **Conditions for automatic matching:**
+  - First name and last name match (in Latin or native script).
+  - **All** parents recorded in the tree match the parent names entered.
+  - Exactly one person matches, and they are not already linked to another account.
+- **Who will not be matched automatically:** Anyone whose parents are not in the tree (for example, spouses who married into the family). Link them manually under **Users**.
+- **Rate limit:** Each account gets 3 attempts, preventing the form from being used to probe who is in the tree.
 
-## הרשאות
-| מצב | מה רואים | מה אפשר לעשות |
+## Permissions
+| Role | What they can see | What they can do |
 |---|---|---|
-| ממתין | שמות וקשרים בלבד | כלום |
-| בן/בת משפחה | הכול | להציע שינויים |
-| מנהל | הכול | לשנות ישירות, לאשר הצעות, לנהל משתמשים ומנהלים |
+| Pending | Names and relationships only | Nothing |
+| Family member | Everything | Suggest changes |
+| Admin | Everything | Edit directly, approve suggestions, manage users and admins |
 
-את ההרשאות אוכף מסד הנתונים עצמו (Row Level Security), לא רק המסך.
+Permissions are enforced by the database itself (Row Level Security), not just the UI.

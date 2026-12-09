@@ -6,6 +6,11 @@ This file is automatically loaded by Antigravity (and other `AGENTS.md`-compatib
 
 ## Mandatory Guidelines
 
+### Repository Language (English Only)
+
+- All repository content — documentation, code comments, scripts, mockups, commit messages, GitHub Issues, and Pull Requests — **must be written in English**.
+- Non-English languages are permitted **only** for application translation/internationalization purposes (such as `src/lib/i18n.ts`, `src/lib/nativeLangs.ts`, localized app pages, or Unicode/script handling for multilingual user data).
+
 @[Issue Tracking](docs/ISSUE-TRACKING.md)
 
 ### Skill Selection (`blueprint`)

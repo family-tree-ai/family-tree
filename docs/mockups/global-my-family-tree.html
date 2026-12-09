@@ -208,8 +208,8 @@ input[type=range]{height:auto;padding:0;border:0;background:transparent;accent-c
 .krow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
 .krow h3{margin:0 0 6px}
 .ck{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:15px}.ck input{width:18px;height:18px;padding:0;accent-color:var(--green)}
-/* plan (Hebrew) */
-.plan{direction:rtl;text-align:right}
+/* plan */
+.plan{direction:ltr;text-align:left}
 .plan h2{font-size:clamp(24px,3vw,32px);margin:28px 0 8px;line-height:1.15}
 .plan h3{font-size:19px;margin:0 0 4px}
 .plan p{max-width:72ch}
@@ -229,36 +229,36 @@ th{font-weight:600;color:var(--ink2);font-size:14px}
 .phase div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;font-size:14px}
 .phase div:first-child{border:2px solid var(--green)}
 .phase b{display:block;font-family:Rubik,sans-serif;font-size:16px;margin-bottom:4px}
-.phase ul{margin:0;padding-right:18px;display:grid;gap:3px}
+.phase ul{margin:0;padding-left:18px;display:grid;gap:3px}
 .decide{background:var(--goldSoft);border-radius:16px;padding:14px 18px}
-.decide ol{margin:6px 0 0;padding-right:20px;display:grid;gap:6px}
+.decide ol{margin:6px 0 0;padding-left:20px;display:grid;gap:6px}
 @media(max-width:1000px){.app{grid-template-columns:64px minmax(0,1fr)}.panel{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.prices,.steps4{grid-template-columns:repeat(2,minmax(0,1fr))}.pillars{grid-template-columns:repeat(2,minmax(0,1fr))}.phase{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.setg{grid-template-columns:minmax(0,1fr)}.snav{display:flex;flex-wrap:wrap}.hero,.two,.auth,.ob,.mem,.rs,.lock{grid-template-columns:minmax(0,1fr)}.authR{min-height:200px}.cmp{grid-template-columns:minmax(0,1fr)}.mid{padding:4px 0}.app{grid-template-columns:minmax(0,1fr)}.rail{flex-direction:row;justify-content:space-around;border-right:0;border-bottom:1px solid var(--line)}.arch{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.prices,.steps4,.pillars,.phase{grid-template-columns:minmax(0,1fr)}.mini{grid-template-columns:minmax(0,1fr)}.est{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}.treearea{transform:scale(.55);transform-origin:top left;width:182%;height:215px}.lnav nav{display:none}.kv{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
-<header class="top" dir="rtl">
+<header class="top" dir="ltr">
   <div class="wrap">
-    <b>הדמיה: האתר לכל העולם</b>
+    <b>Mockup: Global Product</b>
     <div class="tabs" id="tabs">
-      <button data-v="landing">דף נחיתה</button>
-      <button data-v="signin">כניסה</button>
-      <button data-v="start">התחלה</button>
-      <button data-v="tree">העץ</button>
-      <button data-v="family">משפחה והרשאות</button>
-      <button data-v="research">מחקר</button>
-      <button data-v="connect">חיבורים</button>
-      <button data-v="settings">הגדרות</button>
-      <button data-v="plan">התוכנית</button>
+      <button data-v="landing">Landing</button>
+      <button data-v="signin">Sign in</button>
+      <button data-v="start">Start</button>
+      <button data-v="tree">Tree</button>
+      <button data-v="family">Family &amp; Roles</button>
+      <button data-v="research">Research</button>
+      <button data-v="connect">Connections</button>
+      <button data-v="settings">Settings</button>
+      <button data-v="plan">The Plan</button>
     </div>
   </div>
 </header>
 
 <main class="wrap">
-  <div class="intro" dir="rtl">
-    <h1>אילן יוחסין לכל משפחה, עם מחקר שעושה את העבודה</h1>
-    <p>כל מה שבנינו לאתר המשפחה, פתוח לכל אחד: נרשמים, בונים עץ, מזמינים קרובים, וכל אחד יכול להריץ מחקר עם מפתח API אישי אחד או כמה (Anthropic, OpenAI, Google Gemini), גם כשבעץ יש רק אותו. המוצר חינם, עם תמיכה במייל. ברקע המערכת מחפשת קשרים בין עצים של משפחות שונות. המסכים באנגלית, ובדף הנחיתה אפשר לבחור שפה ולראות אותו מתחלף. האנשים בהדמיה בדויים.</p>
+  <div class="intro" dir="ltr">
+    <h1>A family tree for every family, with AI research that does the heavy lifting</h1>
+    <p>Everything built for the family site, opened to everyone: sign up, build a tree, invite relatives, and let anyone run research with one or more personal API keys (Anthropic, OpenAI, Google Gemini), even when the tree only contains themselves. The product is free, with email support. In the background, the system searches for connections between trees of different families. On the landing page you can switch languages to preview localization. People in this mockup are fictional.</p>
   </div>
 
   <div class="frame">
@@ -393,7 +393,7 @@ th{font-weight:600;color:var(--ink2);font-size:14px}
           <div class="acts"><button class="btn sm pri" data-ptab="research">Research Rachel</button><button class="btn sm">Edit</button><button class="btn sm">Photos · 4</button></div>
           <div class="ptabs" id="ptabs"><button data-ptab="details">Details</button><button data-ptab="family">Family</button><button data-ptab="docs">Documents</button><button data-ptab="research" aria-current="true">Research <span class="cnt">3</span></button></div>
           <div data-pane="details" hidden>
-            <dl class="box kv"><dt>Born</dt><dd>4 March 1902, Oran</dd><dt>Died</dt><dd>1989, Marseille</dd><dt>Native name</dt><dd dir="rtl" style="text-align:left">רחל אטל <span class="chip b" style="margin-left:4px">Hebrew</span></dd><dt>Occupation</dt><dd>Seamstress</dd></dl>
+            <dl class="box kv"><dt>Born</dt><dd>4 March 1902, Oran</dd><dt>Died</dt><dd>1989, Marseille</dd><dt>Native name</dt><dd dir="rtl" style="text-align:left">راحيل عتال <span class="chip b" style="margin-left:4px">Arabic</span></dd><dt>Occupation</dt><dd>Seamstress</dd></dl>
             <div class="box" style="margin-top:10px"><b style="display:block;margin-bottom:4px">Life story</b>Rachel grew up above her father's shop in Oran and moved to Marseille in 1962 with her three children. <span class="muted" style="font-size:13px;display:block;margin-top:4px">Translated from French · Show original</span></div>
           </div>
           <div data-pane="family" hidden><div class="box">Parents, husband, children and siblings, as today.</div></div>
@@ -489,7 +489,7 @@ th{font-weight:600;color:var(--ink2);font-size:14px}
         <h2 class="disp" style="font-size:30px;margin:0 0 4px;line-height:1.1">Your tree may connect with the Haddad family tree</h2>
         <p class="muted" style="margin:0 0 16px">We compare people who have died across all trees. Nothing is linked and nothing private is shown until both owners agree.</p>
         <div class="cmp">
-          <div class="side"><span class="chip g" style="justify-self:start">Your tree</span><b style="font-size:18px">Joseph Haddad</b><span dir="rtl" style="text-align:left">יוסף חדאד</span><dl class="kv"><dt>Born</dt><dd>1871, Fès</dd><dt>Wife</dt><dd>Messaouda</dd><dt>Children</dt><dd>Moïse, Rachel, Elie</dd></dl></div>
+          <div class="side"><span class="chip g" style="justify-self:start">Your tree</span><b style="font-size:18px">Joseph Haddad</b><span dir="rtl" style="text-align:left">يوسف حداد</span><dl class="kv"><dt>Born</dt><dd>1871, Fès</dd><dt>Wife</dt><dd>Messaouda</dd><dt>Children</dt><dd>Moïse, Rachel, Elie</dd></dl></div>
           <div class="mid"><span class="score">87%</span><span class="muted" style="font-size:13px">likely the<br>same person</span></div>
           <div class="side y"><span class="chip b" style="justify-self:start">Haddad family tree · 96 people</span><b style="font-size:18px">Youssef Haddad</b><span dir="rtl" style="text-align:left">يوسف حداد</span><dl class="kv"><dt>Born</dt><dd>about 1870, Fès</dd><dt>Wife</dt><dd>Messaouda Elbaz</dd><dt>Children</dt><dd>Moshe, Elie, Simha</dd></dl></div>
         </div>
@@ -545,22 +545,22 @@ th{font-weight:600;color:var(--ink2);font-size:14px}
       </div>
     </section>
 
-    <!-- ============ PLAN (Hebrew) ============ -->
+    <!-- ============ PLAN ============ -->
     <section class="screen plan pad" id="v-plan" hidden>
-      <h2 style="margin-top:0">התוכנית בקצרה</h2>
-      <p>להפוך את אתר המשפחה למוצר שכל משפחה יכולה לפתוח בעצמה בעשר דקות: עץ פרטי כברירת מחדל, הזמנת קרובים בקישור, מחקר שמביא הצעות עם מקור, שהמשתמש בוחר מה מהן לשלוח לעץ, וחיבור אוטומטי בין עצים של משפחות שונות, רק בהסכמת שני הצדדים. כמעט כל החלקים כבר קיימים אצלנו ועובדים על המשפחה שלנו. מה שחסר הוא בעיקר להפוך עץ אחד להרבה עצים, ומנוע מחקר שרץ בענן במקום אצלנו במחשב. המוצר חינם, עם תמיכה במייל, וכל משתמש מריץ מחקר על המפתחות שלו.</p>
+      <h2 style="margin-top:0">The Plan in Brief</h2>
+      <p>Turn the family site into a product any family can launch on their own in ten minutes: a private tree by default, link-based invites for relatives, AI research that produces sourced proposals for the user to submit, and automatic cross-tree connections between families — only with mutual consent from both sides. Almost all pieces already exist and work on our family tree. What remains is mainly multi-tree support and a cloud research engine instead of running locally. The product is free, with email support, and each user runs research on their own API keys.</p>
 
-      <h2>שישה עמודים</h2>
+      <h2>Six Pillars</h2>
       <div class="pillars">
-        <div><h3>עץ לכל משפחה</h3>הרשמה עם Google, Apple או קישור במייל. מתחילים מעצמך ומההורים, או מייבאים GEDCOM. כל עץ נפרד לגמרי, עם הכללים שלו.</div>
-        <div><h3>משפחה והרשאות</h3>קישור הזמנה ב-WhatsApp. שלושה תפקידים: צופה (רואה את כל העץ), עורך (צופה + עריכה ישירה + אישור הצעות, גם שלו), בעלים (עורך + ניהול אנשים ותפקידים, קביעה אם העץ פרטי או ציבורי, ומחיקת העץ). אפשר כמה בעלים, אף פעם לא פחות מאחד. בלי כללי אישור: כל עורך מאשר הצעות.</div>
-        <div><h3>מחקר</h3>כל משתמש, בכל תפקיד, יכול להריץ מחקר, גם כשבעץ יש רק אותו: מהאדם בעץ (לשונית "מחקר" בחלונית) או מעמוד המחקר. רץ על מפתח אישי אחד או כמה (Anthropic, OpenAI, Gemini) מההגדרות, בלי תקרת הוצאה. עם כמה מפתחות, כל מודל חוקר לבד והתוצאות מוצלבות וממוזגות. התוצאות הן הצעות פרטיות; מה שנשלח הופך להצעה שכל עורך מאשר, גם מי ששלח אם הוא עורך.</div>
-        <div><h3>חיבורים בין עצים</h3>כל לילה המערכת משווה אנשים שנפטרו בין כל העצים: שמות בכל כתב, תאריכים, מקומות והורים. התאמה מוצגת לשני הבעלים, ורק אם שניהם מסכימים הענפים מתחברים.</div>
-        <div><h3>קל לכולם</h3>"הצעד הבא" על המסך, עבודה מהטלפון, בחירת שפה אחת שמחליפה את כל האתר (עשר שפות, כולל ערבית ועברית מימין לשמאל), תרגום אוטומטי ושם מקורי (כבר בנינו). בלי מונחים של גנאלוגים.</div>
-        <div><h3>פרטיות</h3>אנשים חיים מוצגים רק למשפחה המוזמנת. לא חוקרים אנשים חיים מעבר לשמות וקשרים. ייצוא ומחיקה בכל רגע. עומדים ב-GDPR ובחוק הגנת הפרטיות.</div>
+        <div><h3>A tree for every family</h3>Sign up with Google, Apple, or email magic link. Start with yourself and your parents, or import a GEDCOM file. Each tree is completely isolated, with its own settings.</div>
+        <div><h3>Family &amp; permissions</h3>Invite links via WhatsApp, email, or QR code. Three roles: Viewer (sees the whole tree), Editor (Viewer + direct editing + approving suggestions, including their own), Owner (Editor + managing people and roles, setting the tree private or public, and deleting the tree). Multiple owners allowed, never fewer than one. No complex approval rules: any editor approves suggestions.</div>
+        <div><h3>AI Research</h3>Any user, in any role, can run research — even when the tree only contains themselves: from a person in the tree (Research tab in the person panel) or from the Research page. Runs on one or more personal API keys (Anthropic, OpenAI, Gemini) configured in Settings, with no spending cap. With multiple keys, each model researches independently and results are cross-referenced and merged. Results are private proposals; submitted items become standard suggestions that any editor can approve, including the sender if they are an editor.</div>
+        <div><h3>Cross-tree connections</h3>Every night the system compares deceased individuals across all trees: names across scripts, dates, places, and parents. Matches are shown to both owners, and branches connect only if both consent.</div>
+        <div><h3>Easy for everyone</h3>"Next step" prompts on screen, mobile-first experience, a single language picker that switches the entire site (ten languages including RTL support), automatic content translation, and native names (already built). No genealogy jargon.</div>
+        <div><h3>Privacy</h3>Living people are shown only to invited family members. Living people are never researched beyond names and relationships. Export and delete anytime. GDPR and privacy-law compliant.</div>
       </div>
 
-      <h2>איך זה בנוי</h2>
+      <h2>Architecture</h2>
       <div class="arch">
         <div class="a1"><b>Web app (what we have today, grown up)</b>React + Vite, installable on phones (PWA). One language picker: English, Hebrew, French, Spanish, Portuguese, German, Russian, Arabic, Japanese, Chinese; right-to-left built in. Hosted on our own account (not the work GitHub).</div>
         <div><b>Supabase</b>Sign-in, Postgres with a <code>tree_id</code> on every row and row-level security per tree and role, file storage per tree, encrypted vault for users' API keys.</div>
@@ -571,59 +571,59 @@ th{font-weight:600;color:var(--ink2);font-size:14px}
         <div class="a2"><b>Jobs and safety</b>Research runs as queued jobs with status, logs, spend and a stop button. Source copies saved only from public pages; no bypassing bot protection. Living-people filter applied before anything leaves a tree.</div>
       </div>
 
-      <h2>מפתחות אישיים למחקר</h2>
+      <h2>Personal AI Research Keys</h2>
       <div class="scroll"><table>
         <thead><tr><th></th><th>Anthropic (Claude)</th><th>OpenAI (GPT)</th><th>Google Gemini</th></tr></thead>
         <tbody>
-          <tr><td>איפה מגדירים</td><td colspan="3">בהגדרות ← AI research keys. אפשר אחד או כמה, ולבחור אילו משמשים כברירת מחדל.</td></tr>
-          <tr><td>איך מתחברים</td><td>מפתח מ-Anthropic Console</td><td>מפתח מ-OpenAI Platform</td><td>"Open Google AI Studio", יוצרים מפתח ומדביקים</td></tr>
-          <tr><td>איך זה רץ</td><td>סוכן המחקר נוצר בחשבון של המשתמש</td><td colspan="2">הלולאה שלנו עם החיפוש של הספק</td></tr>
-          <tr><td>כמה מפתחות יחד</td><td colspan="3">כל מודל חוקר לבד, ואז מיזוג: התאמה לפי אדם + שדה + ערך, ציון גבוה יותר כשמודלים מסכימים, ומחלוקות מוצגות זו לצד זו.</td></tr>
-          <tr><td>מי משלם</td><td colspan="3">המשתמש, ישירות לכל ספק. אנחנו לא גובים כלום, ואין מצדנו תקרת הוצאה או הערכת עלות. המפתחות מוצפנים ב-Vault ומשמשים רק בשרת, רק לריצות שלו.</td></tr>
+          <tr><td>Where to configure</td><td colspan="3">In Settings -> AI research keys. Add one or several, and choose which ones are used by default.</td></tr>
+          <tr><td>How to connect</td><td>API key from Anthropic Console</td><td>API key from OpenAI Platform</td><td>"Open Google AI Studio", create a key and paste it</td></tr>
+          <tr><td>How it runs</td><td>Research agent created in the user's account</td><td colspan="2">Our own loop using the provider's search</td></tr>
+          <tr><td>Multiple keys together</td><td colspan="3">Each model researches independently, then merges: matched by person + field + value, higher confidence when models agree, and disagreements shown side by side.</td></tr>
+          <tr><td>Who pays</td><td colspan="3">The user, directly to each provider. We charge nothing, and enforce no spending cap or cost estimate. Keys are encrypted in Vault and used server-side only for the user's own runs.</td></tr>
         </tbody>
       </table></div>
-      <p class="muted" style="font-size:14px">מחירי המודלים היום, לכל מיליון טוקנים (קלט / פלט): Claude Opus 5.5 ‏$4 / $20, Claude Sonnet 5.5 ‏$2 / $10, Claude Haiku 5.5 ‏$0.10 / $0.50. ב-Managed Agents משלמים גם על זמן הריצה. את העלות האמיתית לאדם נמדוד בבטא על העץ שלנו, כדי שההערכה לפני כל ריצה תהיה מדויקת. היום אנחנו כבר יודעים להריץ את המחקר, רק ידנית.</p>
-      <p class="muted" style="font-size:14px">על Gemini: התחברות עם Google לבדה לא נותנת לאתר מפתח Gemini. קיימת אפשרות OAuth שבה האתר קורא ל-Gemini בשם המשתמש, אבל ההרשאה שמחייבת את המכסה של המשתמש מסומנת כמיושנת, ואין תשובה רשמית מי משלם. לכן בהדמיה המשתמש יוצר מפתח ב-Google AI Studio ומדביק אותו. צריך לבדוק את זה מול Google לפני הבנייה. כדאי גם להשוות בבטא את איכות המחקר בין שני המנועים על אותם אנשים.</p>
+      <p class="muted" style="font-size:14px">Current model pricing per million tokens (input / output): Claude Opus 5.5 $4 / $20, Claude Sonnet 5.5 $2 / $10, Claude Haiku 5.5 $0.10 / $0.50. Managed Agents also bills for runtime. We will measure real cost per person during beta on our own tree so users know what to expect. Today we already run this research workflow, just manually.</p>
+      <p class="muted" style="font-size:14px">About Gemini: Signing in with Google alone does not grant a Gemini API key. There is an OAuth option where the site calls Gemini on behalf of the user, but the scope that bills user quota is marked deprecated with no official answer on billing. Therefore, in this mockup the user creates a key in Google AI Studio and pastes it. Verify with Google before building, and compare research quality across engines during beta.</p>
 
-      <h2>מה כבר יש לנו, ומה חסר</h2>
+      <h2>What We Have vs. What We Need</h2>
       <div class="scroll"><table>
-        <thead><tr><th>חלק</th><th>היום באתר המשפחה</th><th>מה צריך בשביל העולם</th></tr></thead>
+        <thead><tr><th>Area</th><th>Today (Family Site)</th><th>Needed for Global Product</th></tr></thead>
         <tbody>
-          <tr><td>עץ, חלונית, מפה, ייצוא</td><td>קיים</td><td>עץ לכל משתמש (<code>tree_id</code>), בחירת עץ פעיל</td></tr>
-          <tr><td>הרשמה ושיוך לאדם בעץ</td><td>קיים, לעץ אחד</td><td>הזמנה לעץ מסוים, תפקידים לכל עץ</td></tr>
-          <tr><td>הצעות, ציון באחוזים, עותקי מקור</td><td>קיים (מנהל מאשר)</td><td>הצעות מחקר פרטיות למי שהריץ, ושליחה לעץ כהצעות</td></tr>
-          <tr><td>מחקר</td><td>רץ אצלנו ידנית, נטען כקבצים</td><td>מנוע בענן, תור, מפתחות אישיים, מיזוג בין כמה מודלים</td></tr>
-          <tr><td>תרגום, שם מקורי, תצוגה רחבה ושרשרת</td><td>קיים</td><td>שימוש חוזר בשרשרת לחיבור בין עצים</td></tr>
-          <tr><td>חיבור בין עצים</td><td>אין</td><td>מנוע התאמה, הסכמה דו-צדדית, ביטול</td></tr>
-          <tr><td>משפטי</td><td>מדיניות פרטיות למשפחה</td><td>חברה, תנאי שימוש, מדיניות פרטיות ל-GDPR, גיל מינימום</td></tr>
+          <tr><td>Tree, person sheet, map, export</td><td>Built</td><td>Per-user tree (<code>tree_id</code>), active tree switcher</td></tr>
+          <tr><td>Sign-up &amp; linking to a person</td><td>Built, single tree</td><td>Tree-specific invites, per-tree roles</td></tr>
+          <tr><td>Suggestions, confidence score, source copies</td><td>Built (admin approves)</td><td>Private research proposals for runner, submit to tree as suggestions</td></tr>
+          <tr><td>AI Research</td><td>Run manually locally, loaded as files</td><td>Cloud engine, job queue, personal keys, multi-model merge</td></tr>
+          <tr><td>Translation, native names, wide view &amp; chain</td><td>Built</td><td>Reuse relationship chain for cross-tree connections</td></tr>
+          <tr><td>Cross-tree connections</td><td>Not yet built</td><td>Matching engine, mutual consent, disconnect</td></tr>
+          <tr><td>Legal</td><td>Family privacy policy</td><td>Legal entity, Terms of Service, GDPR privacy policy, minimum age</td></tr>
         </tbody>
       </table></div>
 
-      <h2>שלבים</h2>
+      <h2>Phases</h2>
       <div class="phase">
-        <div><b>0 · יסודות</b><ul><li>עץ לכל משתמש במסד הנתונים</li><li>העץ שלנו הופך לעץ מספר 1</li><li>חשבון GitHub ואחסון פרטיים</li></ul></div>
-        <div><b>1 · בטא סגורה</b><ul><li>הרשמה, התחלה, הזמנות ושלושה תפקידים</li><li>מחקר על מפתח אישי (Claude ו-OpenAI)</li><li>10–20 משפחות שאנחנו מכירים</li></ul></div>
-        <div><b>2 · חיבורים</b><ul><li>מנוע חיבורים והסכמה דו-צדדית</li><li>מדידת עלות אמיתית לאדם</li><li>Gemini, ומיזוג תוצאות בין כמה מודלים</li></ul></div>
-        <div><b>3 · פתיחה לכולם</b><ul><li>דף נחיתה ושיווק</li><li>אפליקציה לטלפון (PWA)</li><li>עוד שפות, דפי זיכרון ציבוריים לפי בחירה</li></ul></div>
+        <div><b>0 · Foundations</b><ul><li>Multi-tree database schema</li><li>Existing tree becomes Tree #1</li><li>Dedicated GitHub &amp; storage</li></ul></div>
+        <div><b>1 · Closed Beta</b><ul><li>Sign-up, onboarding, invites &amp; 3 roles</li><li>Personal-key research (Claude &amp; OpenAI)</li><li>10–20 families we know</li></ul></div>
+        <div><b>2 · Connections</b><ul><li>Connection engine &amp; mutual consent</li><li>Measure real cost per person</li><li>Gemini &amp; multi-model result merge</li></ul></div>
+        <div><b>3 · Public Launch</b><ul><li>Landing page &amp; outreach</li><li>Mobile app (PWA)</li><li>More languages, optional public memorial pages</li></ul></div>
       </div>
 
-      <h2>סיכונים, ואיך נטפל בהם</h2>
+      <h2>Risks &amp; Mitigations</h2>
       <div class="scroll"><table>
-        <thead><tr><th>סיכון</th><th>מה עושים</th></tr></thead>
+        <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
         <tbody>
-          <tr><td>מחקר שעולה למשתמש יותר ממה שציפה</td><td>החיוב והמגבלות בחשבון שלו אצל כל ספק, ובמסך המפתחות רואים כמה כל מפתח כבר עלה</td></tr>
-          <tr><td>חיבור שגוי בין שתי משפחות</td><td>רק בהסכמת שני הצדדים, אפשר לבטל, לא ממזגים אנשים חיים</td></tr>
-          <tr><td>פרטיות של אנשים חיים</td><td>מסננים לפני כל שיתוף, לא חוקרים אותם, לוג של מי ראה מה</td></tr>
-          <tr><td>אתרי מקור שלא רוצים זחלנים</td><td>רק חיפוש וקריאה של דפים ציבוריים, בלי לעקוף חסימות, קישור במקום העתקה כשאין רשות</td></tr>
-          <tr><td>תמיכה ועומס</td><td>תמיכה במייל, הדרכה בתוך המסך, בטא קטנה לפני פתיחה</td></tr>
+          <tr><td>Research costing a user more than expected</td><td>Billing and limits stay in the user's provider account, and the Keys screen displays spend per key</td></tr>
+          <tr><td>False match between two families</td><td>Mutual consent from both owners required, reversible anytime, living people never merged</td></tr>
+          <tr><td>Privacy of living individuals</td><td>Filtered before any sharing, never researched, access audit log</td></tr>
+          <tr><td>Source sites blocking crawlers</td><td>Public search and page fetch only, never bypass protections, link instead of copying when restricted</td></tr>
+          <tr><td>Support load</td><td>Email support, in-app guidance, small closed beta before public launch</td></tr>
         </tbody>
       </table></div>
 
-      <h2>החלטות שצריך מכם</h2>
+      <h2>Open Decisions</h2>
       <div class="decide"><ol>
-        <li>חברה או ישות שתחזיק את המוצר (תנאי שימוש ומדיניות פרטיות)</li>
-        <li>כתובת המייל לתמיכה, ומי עונה בה</li>
-        <li>עץ ציבורי: האם הוא מופיע גם במנועי חיפוש, או רק למי שיש לו קישור</li>
+        <li>Legal entity holding the product (Terms of Service and Privacy Policy)</li>
+        <li>Support email address and who responds to it</li>
+        <li>Public trees: whether they appear in search engines or only via direct link</li>
       </ol></div>
     </section>
   </div>
@@ -632,7 +632,7 @@ th{font-weight:600;color:var(--ink2);font-size:14px}
 <script>
 {
 const V = ['landing', 'signin', 'start', 'tree', 'family', 'research', 'connect', 'settings', 'plan'];
-const URLS = {landing: 'My Family Tree · home', signin: 'My Family Tree · sign in', start: 'My Family Tree · new tree', tree: 'My Family Tree · Cohen family tree', family: 'My Family Tree · Cohen family · family & permissions', research: 'My Family Tree · research', settings: 'My Family Tree · settings', connect: 'My Family Tree · connections', plan: 'התוכנית'};
+const URLS = {landing: 'My Family Tree · home', signin: 'My Family Tree · sign in', start: 'My Family Tree · new tree', tree: 'My Family Tree · Cohen family tree', family: 'My Family Tree · Cohen family · family & permissions', research: 'My Family Tree · research', settings: 'My Family Tree · settings', connect: 'My Family Tree · connections', plan: 'The Plan'};
 function show(v) {
   if (!V.includes(v)) v = 'landing';
   for (const x of V) document.getElementById('v-' + x).hidden = x !== v;
@@ -648,7 +648,7 @@ show(location.hash.slice(1));
 // ---- one language picker: the landing hero switches to show it working (Arabic and Hebrew right to left) ----
 const LANGS = [
   ['en', 'English', 'ltr', 'Build your family tree. Let research fill in the rest.', 'Start with what you know and invite your relatives. An AI researcher searches records, graves and archives for you, and every finding comes with its source and waits for your approval.', 'Start free', 'See a sample tree'],
-  ['he', 'עברית', 'rtl', 'בנו את אילן היוחסין שלכם. המחקר ישלים את השאר.', 'מתחילים ממה שאתם יודעים ומזמינים את הקרובים. חוקר מבוסס בינה מלאכותית מחפש בשבילכם ברשומות, בבתי קברות ובארכיונים, וכל ממצא מגיע עם המקור שלו ומחכה לאישור שלכם.', 'להתחיל בחינם', 'לראות עץ לדוגמה'],
+  ['it', 'Italiano', 'ltr', 'Costruisci il tuo albero genealogico. La ricerca farà il resto.', 'Inizia da ciò che sai e invita i tuoi parenti. Un ricercatore IA cerca per te registri, tombe e archivi, e ogni scoperta arriva con la sua fonte in attesa della tua approvazione.', 'Inizia gratis', 'Vedi un albero di esempio'],
   ['fr', 'Français', 'ltr', 'Construisez votre arbre généalogique. La recherche fait le reste.', 'Commencez par ce que vous savez et invitez vos proches. Un chercheur IA fouille pour vous les actes, les tombes et les archives, et chaque trouvaille arrive avec sa source et attend votre accord.', 'Commencer gratuitement', 'Voir un arbre exemple'],
   ['es', 'Español', 'ltr', 'Construye tu árbol genealógico. La investigación hará el resto.', 'Empieza con lo que sabes e invita a tus familiares. Un investigador con IA busca por ti en registros, tumbas y archivos, y cada hallazgo llega con su fuente y espera tu aprobación.', 'Empezar gratis', 'Ver un árbol de ejemplo'],
   ['pt', 'Português', 'ltr', 'Construa sua árvore genealógica. A pesquisa completa o resto.', 'Comece pelo que você sabe e convide seus parentes. Um pesquisador com IA procura por você em registros, túmulos e arquivos, e cada descoberta vem com a fonte e aguarda sua aprovação.', 'Começar grátis', 'Ver uma árvore de exemplo'],

@@ -1,79 +1,80 @@
-# אילן היוחסין שלנו / My Family Tree – הוראות ל-Claude
+# My Family Tree — Instructions for Claude
 
-> הקובץ נטען אוטומטית בכל שיחה של Claude Code בתיקייה הזו, מכל חשבון. הוא נמצא ב-repo `family-tree`, שהוא **ציבורי**: לא כותבים כאן שום מידע אישי.
-> **עודכן:** 7.12.2026: repo אחד לכל הפרויקט, בלי הקבצים של המשפחה.
+> This file is automatically loaded in every Claude Code session in this directory, from any account. It lives in the `family-tree` repository, which is **public**: never write any personal information here.
+> **Updated:** 2026-12-07: Single repo for the entire project, without private family files.
 
-## מי עובד כאן
+## Who Works Here
 
-- **יניב**, הבעלים. כותב בעברית, לפעמים באנגלית. עונים בשפה שבה כתב, קצר וברור, בלי ז'רגון. הוא לא מתכנת: הוראות לפעולות ידניות נותנים צעד אחרי צעד.
-- **האח של יניב**, השותף. עובד עם ה-Claude שלו על מחשב אחר, דרך אותו repo. את המידע על המשפחה הוא רואה באתר עצמו (Supabase), לא בקבצים.
-- **המטרות:** להמשיך את אתר המשפחה, ולבנות ממנו את המוצר הכללי My Family Tree (ראו `PARTNER-HANDOFF.md` סעיף 8).
+- **Owner:** Writes in Hebrew or English. Respond in the language they use, concisely and clearly, without jargon. Not a programmer: give step-by-step instructions for any manual actions.
+- **Partner:** Works with their own Claude setup on another machine, via the same repository. Sees the family data on the live site (Supabase), not in repository files.
+- **Goals:** Continue developing the family site, and evolve it into the general **My Family Tree** product (see `PARTNER-HANDOFF.md`, Section 8).
 
-## בתחילת כל שיחה, לקרוא לפי הסדר
+## At the Start of Every Session, Read in Order
 
-1. את הקובץ הזה.
-2. `docs/ISSUE-TRACKING.md`: חובת מעקב אחרי כל שינוי דרך GitHub Issues, פתיחה/קישור של משימה ועדכון סטטוס.
-3. `PARTNER-HANDOFF.md`: המוצר, הטכנולוגיה, מבנה הקוד, המושגים, וכל התוכנית הגלובלית עם ההחלטות.
-4. **אם קיים** `HANDOFF.local.md` (רק במחשב של יניב): המצב המפורט של אתר המשפחה, קבצי המחקר והשאלות הפתוחות. פרטי, כולל שמות בני משפחה.
-5. את ההיסטוריה המלאה ב-`notes.local/conversations/` קוראים רק כשצריך פרט מסוים, כי היא ארוכה מאוד.
+1. This file (`CLAUDE.md`).
+2. `docs/ISSUE-TRACKING.md`: Mandatory GitHub Issue tracking for every change — opening/linking an issue and updating its status.
+3. `PARTNER-HANDOFF.md`: Product overview, tech stack, codebase structure, domain concepts, and the full global roadmap with decisions.
+4. **If present**, `HANDOFF.local.md` (owner's machine only): Detailed status of the family site, research files, and open questions. Private — includes family member names.
+5. Full conversation history in `notes.local/conversations/` is only read when a specific detail is needed, as it is very long.
 
 @docs/ISSUE-TRACKING.md
 
-## כללי ברזל (גוברים על כל ברירת מחדל)
+## Iron Rules (Override All Defaults)
 
-1. **במחשב של יניב Claude לא מריץ git ולא gh בכלל.** ה-git שם שייך לעבודה.
-   - **repo אחד, `family-tree`**, לכל הפרויקט: הקוד, המסמכים, ההדמיות. כל push ל-main גם מפרסם את האתר.
-   - יניב מעלה מהדפדפן: `npm run prepare-upload` מעתיק ל-`upload.local` את כל הפרויקט **חוץ מהקבצים של המשפחה**, ויניב גורר את התוכן ל-Add file ← Upload files. אם יש יותר מ-100 קבצים, הסקריפט מחלק לתיקיות 01, 02 וכן הלאה. קובץ שנמחק מהפרויקט צריך למחוק גם ב-GitHub ידנית.
-   - האח עובד עם git כרגיל אצלו. לפני שיניב מתחיל לעבוד, מעדכנים את התיקייה אצלו עם מה שהאח העלה.
-2. **הקבצים של המשפחה לא עולים ל-repo ולשום מקום אחר:** `*.ged`, `src/data/*.local.json`, `src/data/sources.local/`, `*.local.md`, `notes.local/`, `.env.local` ו-`design-backup.local/`. כולם מוחרגים ב-`.gitignore`. גם בקבצים שכן עולים (כולל הקובץ הזה, `PARTNER-HANDOFF.md` וההדמיות) לא כותבים שמות של בני משפחה. `npm run build` נכשל אם שם משפחה דלף ל-`dist`, ו-`prepare-upload` נעצר אם מצא שם כזה באחד הקבצים.
-3. **סודות לא עוברים בצ'אט:** סיסמת מסד הנתונים, מפתח service_role/secret של Supabase, ה-Client Secret של Google ומפתחות API של משתמשים. לא מבקשים ולא מקבלים אותם. מזינים אותם רק באתרים עצמם או ב-`.env.local`. המפתח הציבורי (publishable) של Supabase מותר.
-4. **מחקר על אנשים חיים:** רק שם וקשר משפחתי, ורק ממקורות גנאלוגיים או מהודעות אבל. בלי כתובות, טלפונים, רשתות חברתיות או תמונות.
-5. **לא עוקפים הגנות של אתרים** (בדיקות בוט, חסימות).
-6. **לא מזכירים בשם את אתר הגנאלוגיה שממנו יובא העץ המקורי**, ולא אתרי גנאלוגיה מסחריים אחרים: לא באתר, לא בקוד, לא בכותרות מקור, לא בהדמיות ולא במסמכים. אומרים "GEDCOM" או "תוכנות ואתרי גנאלוגיה". `prepare-upload` בודק את זה ונעצר אם מצא.
-7. **לא מוחקים את `design-backup.local/`.** יניב ביקש לשמור את העיצוב הקודם. הוא נשאר רק במחשב שלו.
-8. **לא מציעים "איפוס"** של נתונים. הנתונים האמיתיים בענן (Supabase) הם של המשפחה.
+1. **Repository language is English only:** All documentation, comments, scripts, mockups, commits, issues, and PRs must be written in **English**. Non-English languages are permitted **only** for application translation/internationalization purposes (e.g. `src/lib/i18n.ts`, `src/lib/nativeLangs.ts`, localized app pages, and multilingual script-handling logic).
+2. **On the owner's machine, Claude never runs `git` or `gh` at all.** The `git` installation there belongs to work.
+   - **One repo, `family-tree`**, for the entire project: code, docs, mockups. Every push to `main` also deploys the site.
+   - The owner uploads via browser: `npm run prepare-upload` copies the entire project **except the family's private files** into `upload.local`, and the owner drags the contents to GitHub (`Add file -> Upload files`). If there are more than 100 files, the script splits them into folders `01`, `02`, etc. Files deleted from the project must also be deleted manually on GitHub.
+   - The partner works with `git` normally on their machine. Before the owner starts working, sync their local folder with what the partner pushed.
+3. **Private family files are never uploaded to the repo or anywhere else:** `*.ged`, `src/data/*.local.json`, `src/data/sources.local/`, `*.local.md`, `notes.local/`, `.env.local`, and `design-backup.local/`. All are excluded in `.gitignore`. Even in tracked files (including this file, `PARTNER-HANDOFF.md`, and mockups), never write family member names. `npm run build` fails if a family name leaks into `dist`, and `prepare-upload` aborts if one is found in any file.
+4. **Secrets never go through chat:** Database password, Supabase `service_role`/secret key, Google Client Secret, and user API keys. Never ask for or accept them in chat. Enter them only directly in the provider dashboards or in `.env.local`. The public (`publishable`) Supabase key is fine.
+5. **Research on living people:** Name and family relationship only, and only from genealogical sources or obituaries. Never addresses, phone numbers, social media profiles, or photos.
+6. **Never bypass site protections** (bot checks, access blocks).
+7. **Never mention the commercial genealogy website** from which the original tree was imported, or other commercial genealogy sites by name: not on the site, not in code, not in source titles, not in mockups, and not in docs. Use generic terms such as "GEDCOM" or "genealogy software and websites". `prepare-upload` checks for this and aborts if found.
+8. **Never delete `design-backup.local/`.** The owner asked to keep the previous design backup. It stays on their machine only.
+9. **Never suggest "resetting" data.** The real data in the cloud (Supabase) belongs to the family.
 
-## איך עובדים
+## How We Work
 
-- **הדמיה לפני שינוי חזותי:** כל מסך חדש או שינוי עיצוב מתחיל בהדמיה (Artifact ב-claude.ai). בונים רק אחרי אישור ("מאשר", "approved").
-- **עיצוב:** מבנה בסגנון Google (Material 3) בצבעים הקלאסיים החמים: רקע שמנת, כרטיסים לבנים עם פס כחול/ורוד, זהב ל"אני" ולשרשרת, סרגל עליון לבן. **לא:** רקע ירקרק, רקע לבן לגמרי, כפתור צף, כפתורים כפולים לאותה פעולה.
-- **"עובד" רק אחרי בדיקה:** `npm run build` עובר, ובדיקה בדפדפן אמיתי (Edge או Chrome headless דרך CDP) במחשב ובטלפון (נקודת שבירה 720px).
-- **סיום משימה:**
-  1. מוסיפים שורה ל-`HANDOFF.local.md`, ואם השתנה משהו במוצר או במבנה, גם ל-`PARTNER-HANDOFF.md`.
-  2. מריצים `npm run prepare-upload`, ואומרים ליניב כמה קבצים (או תיקיות) להעלות מ-`upload.local`, עם תיאור קצר ל-commit.
-  3. אם השתנה `supabase/schema.sql`: אומרים ליניב להריץ אותו מחדש ב-SQL Editor של Supabase.
+- **Mockup before visual changes:** Every new screen or design change starts with a mockup (Artifact in claude.ai). Only build after explicit approval ("approved").
+- **Design:** Google Material 3 structure with warm classic colors: cream background, white cards with blue/pink accent strip, gold for "me" and the relationship chain, white top bar. **Do not use:** greenish Material background, pure white page background, floating action buttons, or duplicate buttons for the same action.
+- **"Working" means verified:** `npm run build` passes, and verified in a real browser (Edge or headless Chrome via CDP) on desktop and mobile (720px breakpoint).
+- **Finishing a task:**
+  1. Add a line to `HANDOFF.local.md`, and if anything in the product or structure changed, update `PARTNER-HANDOFF.md` as well.
+  2. Run `npm run prepare-upload`, and tell the owner how many files (or folders) to upload from `upload.local`, along with a short commit description.
+  3. If `supabase/schema.sql` changed: tell the owner to re-run it in the Supabase SQL Editor.
 
-## הרצה
+## Running Locally
 
-```
+```bash
 npm install
-npm run dev                                # http://localhost:5173, מחובר לענן לפי .env.local
-VITE_BACKEND=local npx vite --port 5174    # אב-טיפוס מקומי בלי ענן (localStorage)
-npm run build                              # טיפוסים + בנייה + check-dist
-npm run prepare-upload                     # upload.local/ = כל הפרויקט חוץ מהקבצים של המשפחה
+npm run dev                                # http://localhost:5173, connected to cloud via .env.local
+VITE_BACKEND=local npx vite --port 5174    # local prototype without cloud (localStorage)
+npm run build                              # typecheck + build + check-dist
+npm run prepare-upload                     # upload.local/ = entire project except private family files
 ```
 
-## איפה הדברים
+## Where Things Live
 
-| מה | איפה |
+| What | Where |
 |---|---|
-| האתר באוויר | https://yanivoiknine-creator.github.io/family-tree/ |
-| מקור האמת למסד הנתונים | `supabase/schema.sql` (תמיד אידמפוטנטי) |
-| הדמיות (עותקים, לפרסום מחדש מחשבון Claude אחר) | `docs/mockups/` |
-| ההדמיה הגלובלית כ-PDF וכקיצור דרך | `My Family Tree - mockup.pdf`, `My Family Tree - mockup.url` |
-| סקריפטים שימושיים (PDF מההדמיה, תמלול שיחה) | `scripts/mockup-to-pdf.mjs`, `scripts/session-to-markdown.mjs` |
-| קבצי המחקר ומקורותיהם (`src/data/research*.local.json`, `src/data/sources.local/`, `notes.local/research-*` ועוד) | **רק במחשב של יניב.** כל הממצאים כבר במסד הנתונים, ומי שאין לו את הקבצים עובד מול Supabase |
-| גיבוי של הזיכרון של Claude מהחשבון הקודם, והשיחות הקודמות | `notes.local/claude-memory/`, `notes.local/conversations/` (רק במחשב של יניב) |
+| Live site | https://yanivoiknine-creator.github.io/family-tree/ |
+| Database source of truth | `supabase/schema.sql` (always idempotent) |
+| Mockups (copies for republishing from another Claude account) | `docs/mockups/` |
+| Global mockup as PDF and shortcut | `My Family Tree - mockup.pdf`, `My Family Tree - mockup.url` |
+| Utility scripts (PDF from mockup, session transcript) | `scripts/mockup-to-pdf.mjs`, `scripts/session-to-markdown.mjs` |
+| Research files and sources (`src/data/research*.local.json`, `src/data/sources.local/`, `notes.local/research-*`, etc.) | **Owner's machine only.** All findings are already in the database; collaborators without those files work against Supabase |
+| Backup of Claude memory from previous account & past conversations | `notes.local/claude-memory/`, `notes.local/conversations/` (owner's machine only) |
 
-## נקודת העצירה (7.12.2026)
+## Checkpoint (2026-12-07)
 
-**אתר המשפחה:** נבנו ועוד לא הועלו: תרגום אוטומטי, שם לועזי + שם מקורי, אירועים קרובים (כולל ימי הולדת של נפטרים), שני בני הזוג בראש השרשרת, והסרת האזכורים של אתר הגנאלוגיה. ליניב נשאר:
-1. להעלות את כל התוכן של `upload.local` ל-GitHub (מעכשיו כולל גם את המסמכים וההדמיות).
-2. להריץ את `supabase/schema.sql` מחדש.
-3. ב-localhost: ניהול ← כלים וגיבוי ← "עדכון הצעות קיימות מקבצי המחקר".
-4. לבדוק פעם אחת את התרגום ב-Chrome אמיתי.
+**Family site:** Built and pending upload: automatic translation, Latin + native name, upcoming events (including birthdays of deceased relatives), both spouses at the top of the relationship chain, and removal of commercial genealogy site references. Remaining manual steps for the owner:
+1. Upload the full contents of `upload.local` to GitHub (now including docs and mockups).
+2. Re-run `supabase/schema.sql`.
+3. On localhost: Admin -> Tools & Backup -> "Update existing suggestions from research files".
+4. Verify automatic translation once in real Chrome.
 
-**התוכנית הגלובלית (My Family Tree):** ההדמיה מעודכנת לכל ההחלטות. הפרטים ב-`PARTNER-HANDOFF.md` סעיף 8.
-- **הצעד הטכני הבא:** שלב 0, סכמה רב-עצית בלי לשבור את האתר שבאוויר.
-- **החלטות פתוחות:** הישות המשפטית, כתובת המייל לתמיכה ומי עונה, והאם עצים ציבוריים מופיעים במנועי חיפוש.
-- **כדאי לברר עם יניב:** מה הוא התכוון ב-"deep learning" במיזוג תוצאות מכמה מפתחות. כרגע זה מתואר כהצלבה ומיזוג בשרת.
+**Global roadmap (My Family Tree):** The mockup is updated with all decisions. Details are in `PARTNER-HANDOFF.md`, Section 8.
+- **Next technical step:** Phase 0 — multi-tree schema without breaking the live site.
+- **Open decisions:** Legal entity, support email address and who answers it, and whether public trees are indexed by search engines.
+- **Clarify with owner:** What was meant by "deep learning" when merging results from multiple keys. Currently described as server-side cross-referencing and merging.
