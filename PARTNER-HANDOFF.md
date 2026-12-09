@@ -19,7 +19,7 @@
 
 ## 1. What This Project Is
 
-- **Today:** A private family tree website live on GitHub Pages: https://yanivoiknine-creator.github.io/family-tree/ . Data lives in Supabase. Roughly 80 people were imported from a GEDCOM file, plus hundreds of approved research findings.
+- **Today:** A private family tree website live on GitHub Pages: https://family-tree-ai.github.io/family-tree/ . Data lives in Supabase. Roughly 80 people were imported from a GEDCOM file, plus hundreds of approved research findings.
 - **Direction:** **My Family Tree** (working title) — the same product, open to any family worldwide: sign up, build a tree, invite relatives, let anyone run AI research using their own personal API keys, and have the system search in the background for connections between trees of different families. Free product, with email support.
 - **Mockup + full plan:** https://claude.ai/artifact/2nb6o2f7kgDqqXnsfvEbvn — **private** (ask the owner to share via the Share menu). Eight screens: Landing, Sign in, Start, Tree, Family & Permissions, Research, Connections, and the full Plan tab.
 
