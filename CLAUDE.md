@@ -13,9 +13,10 @@
 
 1. This file (`CLAUDE.md`).
 2. `docs/ISSUE-TRACKING.md`: Mandatory GitHub Issue tracking for every change — opening/linking an issue and updating its status.
-3. `PARTNER-HANDOFF.md`: Product overview, tech stack, codebase structure, domain concepts, and the full global roadmap with decisions.
-4. **If present**, `HANDOFF.local.md` (owner's machine only): Detailed status of the family site, research files, and open questions. Private — includes family member names.
-5. Full conversation history in `notes.local/conversations/` is only read when a specific detail is needed, as it is very long.
+3. `docs/README.md`: Application documentation index (architecture, features, pages/UI, database & API, deployment/CI/CD, and processes).
+4. `PARTNER-HANDOFF.md`: Product overview, tech stack, codebase structure, domain concepts, and the full global roadmap with decisions.
+5. **If present**, `HANDOFF.local.md` (owner's machine only): Detailed status of the family site, research files, and open questions. Private — includes family member names.
+6. Full conversation history in `notes.local/conversations/` is only read when a specific detail is needed, as it is very long.
 
 @docs/ISSUE-TRACKING.md
 
@@ -39,10 +40,12 @@
 - **Mockup before visual changes:** Every new screen or design change starts with a mockup (Artifact in claude.ai). Only build after explicit approval ("approved").
 - **Design:** Google Material 3 structure with warm classic colors: cream background, white cards with blue/pink accent strip, gold for "me" and the relationship chain, white top bar. **Do not use:** greenish Material background, pure white page background, floating action buttons, or duplicate buttons for the same action.
 - **"Working" means verified:** `npm run build` passes, and verified in a real browser (Edge or headless Chrome via CDP) on desktop and mobile (720px breakpoint).
+- **Keep `docs/` synchronized:** Whenever a task changes architecture, features, pages/UI, database schema/API, deployments/CI/CD, or processes/workflows, update the relevant Markdown file(s) under `docs/` (`architecture.md`, `features.md`, `pages-and-ui.md`, `database-and-api.md`, `deployment-and-cicd.md`, `processes-and-workflows.md`, and `README.md`) in the same change/PR.
 - **Finishing a task:**
-  1. Add a line to `HANDOFF.local.md`, and if anything in the product or structure changed, update `PARTNER-HANDOFF.md` as well.
-  2. Run `npm run prepare-upload`, and tell the owner how many files (or folders) to upload from `upload.local`, along with a short commit description.
-  3. If `supabase/schema.sql` changed: tell the owner to re-run it in the Supabase SQL Editor.
+  1. Update any affected documentation in `docs/` so it stays accurate as the app evolves.
+  2. Add a line to `HANDOFF.local.md`, and if anything in the product or structure changed, update `PARTNER-HANDOFF.md` as well.
+  3. Run `npm run prepare-upload`, and tell the owner how many files (or folders) to upload from `upload.local`, along with a short commit description.
+  4. If `supabase/schema.sql` changed: tell the owner to re-run it in the Supabase SQL Editor.
 
 ## Running Locally
 
@@ -60,6 +63,7 @@ npm run prepare-upload                     # upload.local/ = entire project exce
 |---|---|
 | Live site | https://yanivoiknine-creator.github.io/family-tree/ |
 | Database source of truth | `supabase/schema.sql` (always idempotent) |
+| Application documentation | `docs/` (index in `docs/README.md`) |
 | Mockups (copies for republishing from another Claude account) | `docs/mockups/` |
 | Global mockup as PDF and shortcut | `My Family Tree - mockup.pdf`, `My Family Tree - mockup.url` |
 | Utility scripts (PDF from mockup, session transcript) | `scripts/mockup-to-pdf.mjs`, `scripts/session-to-markdown.mjs` |

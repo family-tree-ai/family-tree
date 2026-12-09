@@ -24,7 +24,20 @@ This file is automatically loaded by Antigravity (and other `AGENTS.md`-compatib
   2. Make and commit your changes in that worktree/branch, push it to the remote, and open a **Pull Request** targeting `develop`.
   3. Provide the **PR link** in your response to the user.
 
+### Keep Application Documentation Up to Date (`docs/`)
+
+- The Markdown files under `docs/` (indexed in `docs/README.md`) are **living documentation** describing the entire application.
+- Whenever you add, modify, or remove functionality, architecture, UI views, database schema, deployment pipelines, or contributor processes, you **must** update the corresponding file(s) in `docs/` in the **same branch/PR**:
+  - `docs/architecture.md` — tech stack, build plugins, backend modes, directory layout, or privacy/security boundaries
+  - `docs/features.md` — user or admin features, domain concepts, scoring/event logic, i18n, export, or product roadmap
+  - `docs/pages-and-ui.md` — screens, tabs, modals, URL hash parameters, design system, or responsive rules
+  - `docs/database-and-api.md` — `supabase/schema.sql`, migrations, tables, RLS policies, RPCs, triggers, Storage, or `cloudStore.ts`/`store.ts`
+  - `docs/deployment-and-cicd.md` — `.github/workflows/`, Cloudflare Workers, env vars, build scripts, or release pipelines
+  - `docs/processes-and-workflows.md` — dev setup, npm scripts, branching/PR workflow, mockup process, upload workflow, or documentation rules
+  - `docs/README.md` — update the index whenever doc files are added or removed
+
 ## Additional Project Context
 
+- Read `docs/README.md` for the full application documentation index.
 - Read `CLAUDE.md` for repository iron rules, privacy constraints, and contributor workflow.
 - Read `PARTNER-HANDOFF.md` for product context, architecture, data model, and global roadmap.
