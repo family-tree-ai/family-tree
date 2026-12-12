@@ -15,20 +15,21 @@ The entire database schema is defined in [`supabase/schema.sql`](../supabase/sch
 |---|---|---|---|
 | `people` | `id text` | `data jsonb`, `updated_at`, `updated_by` | One row per person; `data` stores the `Person` JSON object (`src/types.ts`) |
 | `unions` | `id text` | `data jsonb`, `updated_at`, `updated_by` | One row per couple/parent unit; `data` stores the `Union` JSON object |
-| `profiles` | `user_id uuid` (FK `auth.users`) | `email`, `display_name`, `avatar_url`, `role` (`pending`/`member`/`admin`), `person_id` (unique FK `people`), `claim jsonb`, `attempts`, `registered_at`, `created_at` | One row per Google account, auto-created on first sign-in |
-| `pending_users` | `email text` (lowercased) | `role` (`member`/`admin`), `person_id` (unique FK `people`), `invited_by`, `created_at` | Admin-invited emails waiting for their first Google sign-in; auto-deleted on first login |
+| `profiles` | `user_id uuid` (FK `auth.users`) | `email`, `display_name`, `avatar_url`, `role` (`pending`/`viewer`/`member`/`admin`), `person_id` (unique FK `people`), `claim jsonb`, `attempts`, `registered_at`, `created_at` | One row per Google account, auto-created on first sign-in |
+| `pending_users` | `email text` (lowercased) | `role` (`viewer`/`member`/`admin`), `person_id` (unique FK `people`), `invited_by`, `created_at` | Admin-invited emails waiting for their first Google sign-in; auto-deleted on first login |
 | `suggestions` | `id uuid` | `created_by`, `created_at`, `summary`, `change jsonb`, `status` (`pending`/`approved`/`rejected`), `decided_by`, `decided_at` | Diff-based edit requests submitted by `member` users |
 | `findings` | `id text` | `data jsonb`, `added_by`, `added_at` | Genealogical research proposals (`Finding` JSON) |
 | `finding_decisions` | `finding_id text` | `record jsonb`, `decided_by`, `decided_at` | Admin approval/rejection history and undo snapshots (`DecisionRecord`) |
 
 ## Roles & Row Level Security (RLS)
 
-All seven tables have RLS enabled. Direct table privileges are revoked from `anon` and granted to `authenticated`, with access strictly gated by RLS policies and helper functions (`is_member()`, `is_admin()`):
+All seven tables have RLS enabled. Direct table privileges are revoked from `anon` and granted to `authenticated`, with access strictly gated by RLS policies and helper functions (`can_read_tree()`, `is_member()`, `is_admin()`):
 
 | Role | Where Defined | `people` / `unions` | `profiles` | `pending_users` | `suggestions` | `findings` / `finding_decisions` |
 |---|---|---|---|---|---|---|
 | `guest` | Client-side only (unauthenticated `anon`) | No direct table access; reads via `guest_tree()` RPC only (full details for deceased, names/links only for living, `fromSource` docs excluded) | None | None | None | None |
 | `pending` | `profiles.role = 'pending'` | No direct table access; reads via `guest_tree()` / `tree_names()` RPC | Select own row | None | None | None |
+| `viewer` | `profiles.role = 'viewer'` | `SELECT` all rows (read-only, not linked to a person) | Select own row | None | None | None |
 | `member` | `profiles.role = 'member'` | `SELECT` all rows | Select own row | None | `INSERT` own (`created_by = auth.uid()`), `SELECT` own | None |
 | `admin` | `profiles.role = 'admin'` | Full `SELECT/INSERT/UPDATE/DELETE` | `SELECT` & `UPDATE` all rows | `SELECT`, `INSERT`, `DELETE` all rows | `SELECT`, `UPDATE`, `DELETE` all rows | Full `SELECT/INSERT/UPDATE/DELETE` |
 

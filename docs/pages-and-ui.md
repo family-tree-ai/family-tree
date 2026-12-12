@@ -21,8 +21,8 @@ The main application switches between three top-level views (`view: 'tree' | 'ma
 
 | View | Hash Param | Who Can Access | Primary Component(s) |
 |---|---|---|---|
-| **Tree** (default) | *(none)* | All roles (`guest`, `pending`, `member`, `admin`) | `TreeView.tsx`, `PersonPanel.tsx`, `EventsBell.tsx`, `SearchBox.tsx` |
-| **Places Map** | `#view=map` | `guest`, `member`, `admin` (hidden for `pending` names-only accounts) | `MapView.tsx` |
+| **Tree** (default) | *(none)* | All roles (`guest`, `pending`, `viewer`, `member`, `admin`) | `TreeView.tsx`, `PersonPanel.tsx`, `EventsBell.tsx`, `SearchBox.tsx` |
+| **Places Map** | `#view=map` | `guest`, `viewer`, `member`, `admin` (hidden for `pending` names-only accounts) | `MapView.tsx` |
 | **Admin** | `#view=admin` | `admin` only | `AdminPage.tsx` and its tab components |
 
 ### Tree View (`TreeView.tsx`)
@@ -64,7 +64,7 @@ Accessible only to `admin` users, organized into five tabs (`#view=admin&tab=<ta
 | `suggestions` | `SuggestionsList.tsx` | Review, inspect diffs, approve, or reject member-submitted edit suggestions |
 | `research` | `ReviewPage.tsx` | Filterable list of research findings with confidence scores, evidence breakdown, source quotes, and approve/reject/undo controls |
 | `researchTree` | `ResearchTree.tsx` | Full-width visual tree overlay showing proposed research findings and new relatives in context |
-| `users` | `UsersAdmin.tsx` | Invite users by email into a Pending Users table (auto-removed on first login), manage registered Google accounts, inspect registration claims, link accounts to tree cards, approve pending users, and manage admin roles |
+| `users` | `UsersAdmin.tsx` | Invite users by email (`viewer`, `member`, or `admin`) into a Pending Users table (auto-removed on first login), manage registered Google accounts, inspect registration claims, link accounts to tree cards, approve pending users, and manage roles |
 | `import` | `AdminTools` / `ImportPanel` (`AdminPage.tsx`) | Upload new local findings, update cloud findings, attach source copies, clean up rejected Storage files, download JSON backup, and one-time cloud migration |
 
 ## Modals & Dialogs

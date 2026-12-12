@@ -68,8 +68,10 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [devAdmin, setDevAdmin] = useState(prefs.get('admin') !== 'false');
   const isAdmin = cloud ? role === 'admin' : devAdmin;
   const isGuest = role === 'guest';
+  const isViewer = role === 'viewer';
   const namesOnly = role === 'pending';
-  const editMode = namesOnly || isGuest ? 'none' : cloud && !isAdmin ? 'suggest' : 'edit';
+  const editMode = namesOnly || isGuest || isViewer ? 'none' : cloud && !isAdmin ? 'suggest' : 'edit';
+  const unlinkedCloud = Boolean(cloud && (isGuest || isViewer || !cloud.profile.person_id));
 
   const [data, setData] = useState<FamilyData | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -77,19 +79,19 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   // translate free text into the viewer's language in the browser (on by default; this browser's choice)
   const [autoTranslate, setAutoTranslate] = useState(() => recall<{ on: boolean }>('translate').on ?? true);
   useEffect(() => remember('translate', { on: autoTranslate }), [autoTranslate]);
-  const [viewerId, setViewerId] = useState<string>(isGuest ? '' : cloud?.profile.person_id ?? prefs.get('viewer') ?? '');
+  const [viewerId, setViewerId] = useState<string>(cloud ? (cloud.profile.person_id ?? '') : prefs.get('viewer') ?? '');
   const [focusId, setFocusId] = useState('');
   const [selectedId, setSelectedId] = useState<string>();
   // the tree filter: a link (#side=…&up=…) wins, then this browser's last choice, then the default
   const [start] = useState(() => {
     const link = hashParams();
-    const saved = isGuest ? {} : recall<{ side: Side; up: number; down: number; keep: boolean; dim: boolean }>('tree');
+    const saved = unlinkedCloud ? {} : recall<{ side: Side; up: number; down: number; keep: boolean; dim: boolean }>('tree');
     return {
       side: pick(oneOf<Side>('all', 'father', 'mother')(link.get('side')), saved.side, 'all'),
-      // guests start with the whole tree from afar, nobody highlighted, until they pick someone
-      up: pick(gens(ALL_GENS)(link.get('up')), saved.up, isGuest ? ALL_GENS : 3),
-      down: pick(gens(ALL_GENS)(link.get('down')), saved.down, isGuest ? ALL_GENS : 2),
-      overview: isGuest && !link.get('p') && !link.get('f'),
+      // guests and unlinked accounts start with the whole tree from afar, nobody highlighted, until they pick someone
+      up: pick(gens(ALL_GENS)(link.get('up')), saved.up, unlinkedCloud ? ALL_GENS : 3),
+      down: pick(gens(ALL_GENS)(link.get('down')), saved.down, unlinkedCloud ? ALL_GENS : 2),
+      overview: unlinkedCloud && !link.get('p') && !link.get('f'),
       // "wide view": picking a person keeps the tree where it is
       keep: pick(flag(link.get('keep')), saved.keep, false),
       // wide view: fade everyone not on the chain to the picked person
@@ -119,8 +121,8 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [invitedUsers, setInvitedUsers] = useState<PendingUser[]>([]);
   const [toast, setToast] = useState('');
   const [exporting, setExporting] = useState(false);
-  // every signed-in family member may export (not guests, not accounts waiting for approval)
-  const canExport = !isGuest && !namesOnly;
+  // every signed-in family member may export (not guests, viewers, or accounts waiting for approval)
+  const canExport = !isGuest && !namesOnly && !isViewer;
   const toastTimer = useRef<number>();
 
   const t = useMemo(() => (key: Parameters<typeof translate>[1], vars?: Record<string, string>) => translate(lang, key, vars), [lang]);
@@ -149,10 +151,12 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
         setData(d);
         const own = cloud?.profile.person_id;
         const firstId = Object.keys(d.people)[0] ?? '';
-        // a guest has no card of their own: the tree is drawn around the family's home person
-        const viewer = isGuest ? '' : [own, viewerId].find((id) => id && d.people[id]) ?? firstId;
+        // guests and unlinked cloud accounts have no card of their own
+        const viewer = cloud
+          ? (own && d.people[own] ? own : '')
+          : ([viewerId].find((id) => id && d.people[id]) ?? firstId);
         setViewerId(viewer);
-        const center = isGuest ? (home && d.people[home] ? home : firstId) : viewer;
+        const center = viewer || (home && d.people[home] ? home : firstId);
         setHomeId(center);
         // deep links: #p=<person shown> &f=<person in the middle> &view=map|admin &tab=<admin tab>
         const params = hashParams();

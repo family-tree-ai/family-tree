@@ -506,6 +506,7 @@ dd { margin: 0; display: flex; flex-direction: column; gap: 1px; }
 .pending-table .col-actions { text-align: end; white-space: nowrap; }
 .pending-email { font-weight: 500; word-break: break-all; }
 .pending-role { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 500; background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.pending-role.role-viewer { background: var(--surface-2); color: var(--ink-2); }
 .pending-role.role-admin { background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }
 .btn.danger-text { color: var(--danger); }
 .btn.danger-text:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); }

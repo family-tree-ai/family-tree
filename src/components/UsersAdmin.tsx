@@ -17,8 +17,8 @@ interface Props {
   onShowPerson: (id: string) => void;
 }
 
-const ROLES: Role[] = ['pending', 'member', 'admin'];
-const INVITE_ROLES: InviteRole[] = ['member', 'admin'];
+const ROLES: Role[] = ['pending', 'viewer', 'member', 'admin'];
+const INVITE_ROLES: InviteRole[] = ['viewer', 'member', 'admin'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function UsersAdmin({
@@ -64,10 +64,11 @@ export function UsersAdmin({
       setInviteError(t('inviteErrDupActive'));
       return;
     }
+    const linkedPersonId = inviteRole === 'viewer' ? null : invitePersonId;
     if (
-      invitePersonId &&
-      (profiles.some((p) => p.person_id === invitePersonId) ||
-        pendingUsers.some((u) => u.person_id === invitePersonId))
+      linkedPersonId &&
+      (profiles.some((p) => p.person_id === linkedPersonId) ||
+        pendingUsers.some((u) => u.person_id === linkedPersonId))
     ) {
       setInviteError(t('inviteErrPersonTaken'));
       return;
@@ -75,7 +76,7 @@ export function UsersAdmin({
 
     setInviting(true);
     try {
-      await onInvite(email, inviteRole, invitePersonId);
+      await onInvite(email, inviteRole, linkedPersonId);
       setInviteEmail('');
       setInviteRole('member');
       setInvitePersonId(null);
@@ -124,7 +125,14 @@ export function UsersAdmin({
               <select
                 value={inviteRole}
                 disabled={inviting}
-                onChange={(e) => setInviteRole(e.target.value as InviteRole)}
+                onChange={(e) => {
+                  const next = e.target.value as InviteRole;
+                  setInviteRole(next);
+                  if (next === 'viewer') {
+                    setInvitePersonId(null);
+                    setPickingInvitePerson(false);
+                  }
+                }}
               >
                 {INVITE_ROLES.map((r) => (
                   <option key={r} value={r}>{t(`role_${r}` as MsgKey)}</option>
@@ -133,6 +141,7 @@ export function UsersAdmin({
             </label>
           </div>
 
+          {inviteRole !== 'viewer' && (
           <div className="user-link invite-person-row">
             <span className="lbl">{t('invitePersonOptional')}:</span>
             {invitePerson ? (
@@ -170,6 +179,7 @@ export function UsersAdmin({
               </button>
             )}
           </div>
+          )}
 
           <div className="invite-actions">
             {inviteError ? <p className="error small">{inviteError}</p> : <span />}
