@@ -11,7 +11,7 @@ import { displayName, isRtl, relationLabel, translate, type Lang, type MsgKey } 
 import { LangContext } from './lib/LangContext';
 import { TranslateProvider, translationSupported } from './lib/translate';
 import { initialLang, prefs } from './lib/prefs';
-import type { Profile, Role } from './lib/supabase';
+import type { PendingUser, Profile, Role } from './lib/supabase';
 import { LocalStore } from './data/store';
 import { cloudStore, type Suggestion } from './data/cloudStore';
 import { DECISIONS_KEY, LOCAL_FINDINGS, SEED_DATA, localSavedData, localSavedDecisions } from './data/localSeed';
@@ -116,6 +116,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [decisions, setDecisions] = useState<Record<string, DecisionRecord>>(() => (cloud ? {} : localSavedDecisions()));
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [invitedUsers, setInvitedUsers] = useState<PendingUser[]>([]);
   const [toast, setToast] = useState('');
   const [exporting, setExporting] = useState(false);
   // every signed-in family member may export (not guests, not accounts waiting for approval)
@@ -169,14 +170,16 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
         }
         setUrlReady(true);
         if (cloud && isAdmin) {
-          const [f, dec, sug, prof] = await Promise.all([
-            cloudStore.loadFindings(), cloudStore.loadDecisions(), cloudStore.listSuggestions(), cloudStore.listProfiles(),
+          const [f, dec, sug, prof, inv] = await Promise.all([
+            cloudStore.loadFindings(), cloudStore.loadDecisions(), cloudStore.listSuggestions(),
+            cloudStore.listProfiles(), cloudStore.listPendingUsers(),
           ]);
           if (cancelled) return;
           setFindings(f);
           setDecisions(dec);
           setSuggestions(sug);
           setProfiles(prof);
+          setInvitedUsers(inv);
         }
       } catch (e) {
         if (!cancelled) setLoadError(e instanceof Error ? e.message : String(e));
@@ -820,12 +823,21 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                           <UsersAdmin
                             graph={graph}
                             profiles={profiles}
+                            pendingUsers={invitedUsers}
                             meId={cloud.profile.user_id}
                             onRole={async (p, r) => { await cloudStore.setRole(p.user_id, r); await afterUserChange(p); }}
                             onLink={async (p, pid) => {
                               await cloudStore.link(p.user_id, pid);
                               setData(await cloudStore.load(false)); // the Google photo may have been added
                               await afterUserChange(p);
+                            }}
+                            onInvite={async (email, role, personId) => {
+                              const created = await cloudStore.inviteUser(email, role, personId);
+                              setInvitedUsers((cur) => [created, ...cur.filter((u) => u.email !== created.email)]);
+                            }}
+                            onDeletePending={async (email) => {
+                              await cloudStore.deletePendingUser(email);
+                              setInvitedUsers((cur) => cur.filter((u) => u.email !== email));
                             }}
                             onShowPerson={openPerson}
                           />,

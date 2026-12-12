@@ -75,7 +75,7 @@ This document inventories every user-facing and administrative feature currently
 
 ### 10. Administration & User Management (`AdminPage.tsx`, `UsersAdmin.tsx`, `SuggestionsList.tsx`)
 - **Member Suggestions Queue:** Review, inspect diffs, approve (applying changes to `people`/`unions`), or reject changes submitted by family members.
-- **User & Role Management:** View all registered Google accounts, inspect registration claims, link/unlink accounts to a person card (`admin_link`), approve `pending` accounts to `member`, and promote/demote `admin` accounts (enforcing at least one admin via database trigger).
+- **User & Role Management:** Invite new users by email (with optional initial role `member`/`admin` and optional linked person card) into a **Pending Users** table that automatically activates and clears each invite on the user's first Google sign-in; view all registered Google accounts, inspect registration claims, link/unlink accounts to a person card (`admin_link`), approve `pending` accounts to `member`, and promote/demote `admin` accounts (enforcing at least one admin via database trigger).
 - **Admin Tools & Backup:** Upload new local research findings to the cloud, update existing cloud findings with improved local metadata/quotes/copies, attach missing source copies to already-approved findings, clean up leftover Storage files from rejected findings, download a JSON backup, and run one-time local-to-cloud migration when the cloud tree is empty.
 
 ---

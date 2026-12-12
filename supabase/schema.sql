@@ -39,6 +39,16 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+-- Pre-authorized (invited) email addresses waiting for their first Google sign-in.
+-- On first login, handle_new_user() applies the role/person_id and removes the row.
+create table if not exists public.pending_users (
+  email text primary key check (email = lower(btrim(email)) and position('@' in email) > 1),
+  role text not null default 'member' check (role in ('member', 'admin')),
+  person_id text unique references public.people (id) on delete set null,
+  invited_by uuid default auth.uid() references auth.users on delete set null,
+  created_at timestamptz not null default now()
+);
+
 -- Changes suggested by family members, waiting for an admin.
 create table if not exists public.suggestions (
   id uuid primary key default gen_random_uuid(),
@@ -93,7 +103,8 @@ grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.people, public.unions, public.suggestions,
   public.findings, public.finding_decisions to authenticated;
 grant select, update on public.profiles to authenticated;
-revoke all on public.people, public.unions, public.profiles, public.suggestions,
+grant select, insert, delete on public.pending_users to authenticated;
+revoke all on public.people, public.unions, public.profiles, public.pending_users, public.suggestions,
   public.findings, public.finding_decisions from anon;
 
 -- ---------- row level security ----------------------------------------
@@ -101,6 +112,7 @@ revoke all on public.people, public.unions, public.profiles, public.suggestions,
 alter table public.people enable row level security;
 alter table public.unions enable row level security;
 alter table public.profiles enable row level security;
+alter table public.pending_users enable row level security;
 alter table public.suggestions enable row level security;
 alter table public.findings enable row level security;
 alter table public.finding_decisions enable row level security;
@@ -119,6 +131,9 @@ drop policy if exists "read own profile or admin" on public.profiles;
 drop policy if exists "admins update profiles" on public.profiles;
 create policy "read own profile or admin" on public.profiles for select to authenticated using (user_id = auth.uid() or public.is_admin());
 create policy "admins update profiles" on public.profiles for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "admins manage pending_users" on public.pending_users;
+create policy "admins manage pending_users" on public.pending_users for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "members suggest" on public.suggestions;
 drop policy if exists "read own suggestions or admin" on public.suggestions;
@@ -153,15 +168,51 @@ create trigger keep_one_admin before update on public.profiles for each row exec
 
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare
+  inv public.pending_users;
+  avatar text;
+  linked_pid text;
 begin
-  insert into public.profiles (user_id, email, display_name, avatar_url)
-  values (
-    new.id,
-    new.email,
-    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name'),
-    coalesce(new.raw_user_meta_data ->> 'avatar_url', new.raw_user_meta_data ->> 'picture')
-  )
-  on conflict (user_id) do nothing;
+  avatar := coalesce(new.raw_user_meta_data ->> 'avatar_url', new.raw_user_meta_data ->> 'picture');
+
+  if new.email is not null then
+    delete from public.pending_users
+     where email = lower(btrim(new.email))
+    returning * into inv;
+  end if;
+
+  if inv.email is not null then
+    if inv.person_id is not null
+       and not exists (select 1 from public.profiles where person_id = inv.person_id) then
+      linked_pid := inv.person_id;
+    end if;
+
+    insert into public.profiles (user_id, email, display_name, avatar_url, role, person_id, registered_at)
+    values (
+      new.id,
+      new.email,
+      coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name'),
+      avatar,
+      inv.role,
+      linked_pid,
+      now()
+    )
+    on conflict (user_id) do nothing;
+
+    if linked_pid is not null then
+      perform public.fill_photo(linked_pid, avatar);
+    end if;
+  else
+    insert into public.profiles (user_id, email, display_name, avatar_url)
+    values (
+      new.id,
+      new.email,
+      coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name'),
+      avatar
+    )
+    on conflict (user_id) do nothing;
+  end if;
+
   return new;
 end $$;
 

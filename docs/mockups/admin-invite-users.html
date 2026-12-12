@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Users — Invite by Email (Interactive Mockup)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Classic warm palette scoped strictly to the app preview container */
+    .app-preview {
+      --ft-bg: #f6f2ea;
+      --ft-surface: #fffdf9;
+      --ft-surface-2: #f1ece2;
+      --ft-line: #ddd3c2;
+      --ft-ink: #2a251f;
+      --ft-ink-2: #6b6256;
+      --ft-accent: #2f6b4f;
+      --ft-accent-soft: #e4efe8;
+      --ft-gold: #b8862b;
+      --ft-gold-soft: #f7eed9;
+      --ft-danger: #b5453a;
+      --ft-danger-soft: #faeae8;
+      --ft-male: #4a7ba7;
+      --ft-female: #b56576;
+      background: var(--ft-bg);
+      color: var(--ft-ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .ft-card {
+      background: var(--ft-surface);
+      border: 1px solid var(--ft-line);
+      border-radius: 16px;
+    }
+    .ft-waiting {
+      border-inline-start: 4px solid var(--ft-gold);
+    }
+    .ft-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s, transform 0.1s;
+      border: 1px solid var(--ft-line);
+      background: var(--ft-surface);
+      color: var(--ft-ink);
+    }
+    .ft-btn:hover { background: var(--ft-surface-2); }
+    .ft-btn:active { transform: scale(0.98); }
+    .ft-btn-primary {
+      background: var(--ft-accent);
+      color: #fff;
+      border-color: var(--ft-accent);
+    }
+    .ft-btn-primary:hover { background: #265740; }
+    .ft-btn-approve {
+      background: var(--ft-accent-soft);
+      color: var(--ft-accent);
+      border-color: transparent;
+    }
+    .ft-btn-approve:hover { background: #d4e6db; }
+    .ft-btn-danger {
+      background: transparent;
+      color: var(--ft-danger);
+      border-color: transparent;
+    }
+    .ft-btn-danger:hover { background: var(--ft-danger-soft); }
+    .ft-btn-sm {
+      height: 30px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+    .ft-input, .ft-select {
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--ft-line);
+      border-radius: 10px;
+      background: var(--ft-surface);
+      color: var(--ft-ink);
+      font-size: 13px;
+      outline: none;
+    }
+    .ft-input:focus, .ft-select:focus {
+      border-color: var(--ft-accent);
+      box-shadow: 0 0 0 2px rgba(47, 107, 79, 0.15);
+    }
+    .ft-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .ft-badge-gold { background: var(--ft-gold-soft); color: #8c6318; }
+    .ft-badge-green { background: var(--ft-accent-soft); color: var(--ft-accent); }
+    .ft-badge-neutral { background: var(--ft-surface-2); color: var(--ft-ink-2); }
+    .preview-shell {
+      transition: max-width 0.25s ease;
+      margin: 0 auto;
+    }
+    .preview-shell.mobile-mode {
+      max-width: 390px;
+      border-radius: 28px;
+      border: 6px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+    }
+    .toast-enter {
+      animation: fadeSlide 0.2s ease-out;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto space-y-4">
+    <!-- Mockup Controls Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-3">
+      <div>
+        <div class="text-sm font-semibold text-[var(--foreground)]">Interactive Mockup — Admin → Users (Invite by Email)</div>
+        <div class="text-xs text-[var(--muted-foreground)]">Try inviting an email, then click <strong>Simulate first login</strong> on a pending row to see it move to Registered Users.</div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)] text-xs">
+          <button id="btn-desktop" class="px-2.5 py-1 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">Desktop</button>
+          <button id="btn-mobile" class="px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]">Mobile (390px)</button>
+        </div>
+        <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)] text-xs">
+          <button id="btn-ltr" class="px-2.5 py-1 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">EN (LTR)</button>
+          <button id="btn-rtl" class="px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]">HE (RTL)</button>
+        </div>
+        <button id="btn-reset" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Reset Demo</button>
+      </div>
+    </div>
+
+    <!-- App Preview Frame -->
+    <div id="preview-shell" class="preview-shell">
+      <div id="app-root" class="app-preview rounded-2xl border border-[#ddd3c2] overflow-hidden" dir="ltr">
+        <!-- App Top Bar -->
+        <header class="bg-[#fffdf9] border-b border-[#ddd3c2] px-4 py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-full bg-[#e4efe8] text-[#2f6b4f] flex items-center justify-center font-bold text-sm shrink-0">FT</div>
+            <span id="lbl-app-title" class="font-semibold text-base truncate">My Family Tree</span>
+          </div>
+          <nav class="flex items-center gap-1 text-xs overflow-x-auto whitespace-nowrap">
+            <span class="px-2.5 py-1.5 rounded-full text-[#6b6256]" id="nav-tree">Tree</span>
+            <span class="px-2.5 py-1.5 rounded-full text-[#6b6256]" id="nav-map">Map</span>
+            <span class="px-2.5 py-1.5 rounded-full bg-[#e4efe8] text-[#2f6b4f] font-medium" id="nav-admin">Admin</span>
+          </nav>
+        </header>
+
+        <!-- Admin Tabs -->
+        <div class="bg-[#fffdf9] border-b border-[#ddd3c2] px-4 flex items-center gap-4 text-xs overflow-x-auto whitespace-nowrap">
+          <span class="py-2.5 text-[#6b6256]" id="tab-suggestions">Suggestions</span>
+          <span class="py-2.5 text-[#6b6256]" id="tab-research">Research</span>
+          <span class="py-2.5 text-[#6b6256]" id="tab-rtree">Research Tree</span>
+          <span class="py-2.5 font-semibold text-[#2f6b4f] border-b-2 border-[#2f6b4f]" id="tab-users">Users</span>
+          <span class="py-2.5 text-[#6b6256]" id="tab-tools">Tools</span>
+        </div>
+
+        <!-- Main Users Admin Content -->
+        <main class="p-4 sm:p-5 space-y-5">
+          <!-- Toast Notification -->
+          <div id="toast" class="hidden toast-enter rounded-xl bg-[#2a251f] text-[#fffdf9] px-4 py-2.5 text-xs flex items-center justify-between gap-3">
+            <span id="toast-msg"></span>
+            <button id="toast-close" class="opacity-75 hover:opacity-100 text-xs">✕</button>
+          </div>
+
+          <!-- 1. Invite User by Email Card -->
+          <section class="ft-card p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 id="lbl-invite-title" class="text-base font-semibold m-0">Invite User by Email</h2>
+                <p id="lbl-invite-desc" class="text-xs text-[#6b6256] mt-0.5 mb-0">
+                  Pre-authorize a family member's Google email. They will stay in Pending Users until their first login, when they are automatically activated.
+                </p>
+              </div>
+            </div>
+
+            <form id="invite-form" class="grid grid-cols-1 gap-2.5" novalidate>
+              <div id="invite-fields" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                <label class="sm:col-span-5 flex flex-col gap-1">
+                  <span id="lbl-email" class="text-xs font-medium text-[#6b6256]">Email address</span>
+                  <input id="inp-email" type="email" dir="ltr" placeholder="name@example.com" class="ft-input w-full" required />
+                </label>
+
+                <label class="sm:col-span-3 flex flex-col gap-1">
+                  <span id="lbl-role" class="text-xs font-medium text-[#6b6256]">Role on login</span>
+                  <select id="inp-role" class="ft-select w-full">
+                    <option value="member">Member</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </label>
+
+                <label class="sm:col-span-4 flex flex-col gap-1">
+                  <span id="lbl-link-person" class="text-xs font-medium text-[#6b6256]">Link to person (optional)</span>
+                  <select id="inp-person" class="ft-select w-full">
+                    <option value="">— Not linked yet —</option>
+                    <option value="p1">Alex Rivera (b. 1988)</option>
+                    <option value="p2">Maya Chen (b. 1992)</option>
+                    <option value="p3">Jordan Levy (b. 1961)</option>
+                    <option value="p4">Sam Cohen (b. 1995)</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span id="form-error" class="text-xs text-[#b5453a] min-h-[16px]"></span>
+                <button type="submit" id="btn-submit-invite" class="ft-btn ft-btn-primary">
+                  <span>+</span>
+                  <span id="lbl-add-btn">Add to Pending Users</span>
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- 2. Pending Users (Invited, awaiting first login) Table -->
+          <section class="ft-card ft-waiting overflow-hidden">
+            <div class="px-4 py-3 border-b border-[#ddd3c2] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h2 id="lbl-pending-title" class="text-base font-semibold m-0">Pending Users</h2>
+                <span id="pending-count" class="ft-badge ft-badge-gold">2</span>
+              </div>
+              <span id="lbl-pending-hint" class="text-xs text-[#6b6256]">Removed automatically on first Google login</span>
+            </div>
+
+            <!-- Desktop Table View -->
+            <div id="pending-table-wrap" class="overflow-x-auto">
+              <table class="w-full text-start border-collapse text-xs">
+                <thead>
+                  <tr class="bg-[#f1ece2] text-[#6b6256] border-b border-[#ddd3c2]">
+                    <th id="th-email" class="py-2.5 px-4 font-medium text-start">Email</th>
+                    <th id="th-role" class="py-2.5 px-3 font-medium text-start">Role</th>
+                    <th id="th-person" class="py-2.5 px-3 font-medium text-start">Linked Person</th>
+                    <th id="th-invited" class="py-2.5 px-3 font-medium text-start">Invited</th>
+                    <th id="th-actions" class="py-2.5 px-4 font-medium text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="pending-tbody" class="divide-y divide-[#ddd3c2]"></tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Stacked Cards View (shown when mobile preview or narrow screen) -->
+            <div id="pending-cards-wrap" class="hidden divide-y divide-[#ddd3c2]"></div>
+
+            <div id="pending-empty" class="hidden py-8 px-4 text-center text-xs text-[#6b6256]">
+              No pending invitations. Add an email above to invite a new user.
+            </div>
+          </section>
+
+          <!-- 3. Registered Users (Existing UsersAdmin list) -->
+          <section class="space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <h2 id="lbl-active-title" class="text-base font-semibold m-0">Registered Users</h2>
+                <span id="active-count" class="ft-badge ft-badge-neutral">2</span>
+              </div>
+            </div>
+            <div id="active-list" class="space-y-3"></div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PEOPLE = {
+      p1: 'Alex Rivera',
+      p2: 'Maya Chen',
+      p3: 'Jordan Levy',
+      p4: 'Sam Cohen',
+    };
+
+    const I18N = {
+      en: {
+        appTitle: 'My Family Tree',
+        navTree: 'Tree', navMap: 'Map', navAdmin: 'Admin',
+        tabSuggestions: 'Suggestions', tabResearch: 'Research', tabRtree: 'Research Tree', tabUsers: 'Users', tabTools: 'Tools',
+        inviteTitle: 'Invite User by Email',
+        inviteDesc: "Pre-authorize a family member's Google email. They will stay in Pending Users until their first login, when they are automatically activated.",
+        email: 'Email address',
+        role: 'Role on login',
+        linkPerson: 'Link to person (optional)',
+        addBtn: 'Add to Pending Users',
+        pendingTitle: 'Pending Users',
+        pendingHint: 'Removed automatically on first Google login',
+        thEmail: 'Email', thRole: 'Role', thPerson: 'Linked Person', thInvited: 'Invited', thActions: 'Actions',
+        activeTitle: 'Registered Users',
+        simLogin: 'Simulate first login',
+        revoke: 'Remove',
+        notLinked: 'Not linked',
+        linkedTo: 'Linked to',
+        you: 'you',
+        member: 'Member', admin: 'Admin', pending: 'Pending',
+        emptyPending: 'No pending invitations. Add an email above to invite a new user.',
+        errInvalid: 'Please enter a valid email address.',
+        errDupPending: 'This email is already in Pending Users.',
+        errDupActive: 'A registered user with this email already exists.',
+        toastAdded: (e) => `Added ${e} to Pending Users.`,
+        toastLoggedIn: (e, r) => `${e} signed in for the first time — removed from Pending Users and activated as ${r}.`,
+        toastRevoked: (e) => `Removed invitation for ${e}.`,
+      },
+      he: {
+        appTitle: 'עץ המשפחה שלי',
+        navTree: 'עץ', navMap: 'מפה', navAdmin: 'ניהול',
+        tabSuggestions: 'הצעות', tabResearch: 'מחקר', tabRtree: 'עץ מחקר', tabUsers: 'משתמשים', tabTools: 'כלים',
+        inviteTitle: 'הזמנת משתמש לפי אימייל',
+        inviteDesc: 'הזן כתובת Google של בן משפחה. המשתמש יופיע בטבלת הממתינים עד לכניסתו הראשונה, ואז יופעל אוטומטית.',
+        email: 'כתובת אימייל',
+        role: 'הרשאה בכניסה',
+        linkPerson: 'קישור לאדם בעץ (אופציונלי)',
+        addBtn: 'הוסף לממתינים',
+        pendingTitle: 'משתמשים ממתינים',
+        pendingHint: 'מוסר אוטומטית בכניסה הראשונה עם Google',
+        thEmail: 'אימייל', thRole: 'תפקיד', thPerson: 'אדם מקושר', thInvited: 'הוזמן', thActions: 'פעולות',
+        activeTitle: 'משתמשים רשומים',
+        simLogin: 'דמה כניסה ראשונה',
+        revoke: 'הסר',
+        notLinked: 'לא מקושר',
+        linkedTo: 'מקושר ל',
+        you: 'את/ה',
+        member: 'חבר', admin: 'מנהל', pending: 'ממתין',
+        emptyPending: 'אין הזמנות ממתינות. הוסף אימייל למעלה כדי להזמין משתמש חדש.',
+        errInvalid: 'נא להזין כתובת אימייל תקינה.',
+        errDupPending: 'אימייל זה כבר נמצא ברשימת הממתינים.',
+        errDupActive: 'משתמש עם אימייל זה כבר רשום במערכת.',
+        toastAdded: (e) => `${e} נוסף לטבלת הממתינים.`,
+        toastLoggedIn: (e, r) => `${e} התחבר לראשונה — הוסר מהממתינים והופעל בתפקיד ${r}.`,
+        toastRevoked: (e) => `ההזמנה עבור ${e} הוסרה.`,
+      }
+    };
+
+    const INITIAL_PENDING = [
+      { id: 'inv-1', email: 'maya.chen@example.com', role: 'member', personId: 'p2', invitedAt: '2 hours ago' },
+      { id: 'inv-2', email: 'jordan.levy@example.com', role: 'admin', personId: '', invitedAt: 'Yesterday' },
+    ];
+
+    const INITIAL_ACTIVE = [
+      { id: 'u-1', name: 'Admin User', email: 'admin@example.com', role: 'admin', personId: 'p1', isMe: true, justJoined: false },
+      { id: 'u-2', name: 'Sam Cohen', email: 'sam.cohen@example.com', role: 'member', personId: 'p4', isMe: false, justJoined: false },
+    ];
+
+    let state = {
+      lang: 'en',
+      mobile: false,
+      pending: structuredClone(INITIAL_PENDING),
+      active: structuredClone(INITIAL_ACTIVE),
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    let toastTimer;
+    function showToast(msg) {
+      $('toast-msg').textContent = msg;
+      $('toast').classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $('toast').classList.add('hidden'), 4500);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function render() {
+      const t = I18N[state.lang];
+      const root = $('app-root');
+      root.dir = state.lang === 'he' ? 'rtl' : 'ltr';
+      root.lang = state.lang;
+
+      // Toggle shell width & mobile layout
+      const shell = $('preview-shell');
+      shell.classList.toggle('mobile-mode', state.mobile);
+      const inviteFields = $('invite-fields');
+      if (state.mobile) {
+        inviteFields.className = 'grid grid-cols-1 gap-2.5 items-end';
+      } else {
+        inviteFields.className = 'grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end';
+      }
+
+      // Labels
+      $('lbl-app-title').textContent = t.appTitle;
+      $('nav-tree').textContent = t.navTree;
+      $('nav-map').textContent = t.navMap;
+      $('nav-admin').textContent = t.navAdmin;
+      $('tab-suggestions').textContent = t.tabSuggestions;
+      $('tab-research').textContent = t.tabResearch;
+      $('tab-rtree').textContent = t.tabRtree;
+      $('tab-users').textContent = t.tabUsers;
+      $('tab-tools').textContent = t.tabTools;
+      $('lbl-invite-title').textContent = t.inviteTitle;
+      $('lbl-invite-desc').textContent = t.inviteDesc;
+      $('lbl-email').textContent = t.email;
+      $('lbl-role').textContent = t.role;
+      $('lbl-link-person').textContent = t.linkPerson;
+      $('lbl-add-btn').textContent = t.addBtn;
+      $('lbl-pending-title').textContent = t.pendingTitle;
+      $('lbl-pending-hint').textContent = t.pendingHint;
+      $('th-email').textContent = t.thEmail;
+      $('th-role').textContent = t.thRole;
+      $('th-person').textContent = t.thPerson;
+      $('th-invited').textContent = t.thInvited;
+      $('th-actions').textContent = t.thActions;
+      $('lbl-active-title').textContent = t.activeTitle;
+      $('pending-empty').textContent = t.emptyPending;
+
+      // Counts
+      $('pending-count').textContent = String(state.pending.length);
+      $('active-count').textContent = String(state.active.length);
+
+      // Pending Users Table vs Cards
+      const hasPending = state.pending.length > 0;
+      $('pending-empty').classList.toggle('hidden', hasPending);
+      const useCards = state.mobile;
+      $('pending-table-wrap').classList.toggle('hidden', !hasPending || useCards);
+      $('pending-cards-wrap').classList.toggle('hidden', !hasPending || !useCards);
+
+      $('pending-tbody').innerHTML = state.pending.map((inv) => {
+        const personName = inv.personId ? PEOPLE[inv.personId] : null;
+        return `
+          <tr class="hover:bg-[#f6f2ea]/60 transition-colors">
+            <td class="py-3 px-4 font-medium" dir="ltr">${escapeHtml(inv.email)}</td>
+            <td class="py-3 px-3">
+              <span class="ft-badge ${inv.role === 'admin' ? 'ft-badge-gold' : 'ft-badge-green'}">${t[inv.role]}</span>
+            </td>
+            <td class="py-3 px-3">
+              ${personName ? `<span class="text-[#2f6b4f] font-medium">${escapeHtml(personName)}</span>` : `<span class="text-[#6b6256]">${t.notLinked}</span>`}
+            </td>
+            <td class="py-3 px-3 text-[#6b6256]">${escapeHtml(inv.invitedAt)}</td>
+            <td class="py-3 px-4 text-end">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" data-sim="${inv.id}" class="ft-btn ft-btn-approve ft-btn-sm">↪ ${t.simLogin}</button>
+                <button type="button" data-del="${inv.id}" class="ft-btn ft-btn-danger ft-btn-sm">${t.revoke}</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      $('pending-cards-wrap').innerHTML = state.pending.map((inv) => {
+        const personName = inv.personId ? PEOPLE[inv.personId] : null;
+        return `
+          <div class="p-3.5 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-medium text-xs break-all" dir="ltr">${escapeHtml(inv.email)}</div>
+              <span class="ft-badge shrink-0 ${inv.role === 'admin' ? 'ft-badge-gold' : 'ft-badge-green'}">${t[inv.role]}</span>
+            </div>
+            <div class="text-xs text-[#6b6256] flex flex-wrap gap-x-3 gap-y-1">
+              <span>${personName ? `${t.linkedTo}: <strong class="text-[#2f6b4f]">${escapeHtml(personName)}</strong>` : t.notLinked}</span>
+              <span>• ${escapeHtml(inv.invitedAt)}</span>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button type="button" data-sim="${inv.id}" class="ft-btn ft-btn-approve ft-btn-sm flex-1">↪ ${t.simLogin}</button>
+              <button type="button" data-del="${inv.id}" class="ft-btn ft-btn-danger ft-btn-sm">${t.revoke}</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Registered Users list
+      $('active-list').innerHTML = state.active.map((u) => {
+        const initials = u.name.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
+        const personName = u.personId ? PEOPLE[u.personId] : null;
+        return `
+          <div class="ft-card p-3.5 sm:p-4 space-y-2 ${u.justJoined ? 'ring-2 ring-[#2f6b4f]/40' : ''}">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-full bg-[#e4efe8] text-[#2f6b4f] flex items-center justify-center text-xs font-semibold shrink-0">${escapeHtml(initials)}</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-medium truncate">
+                    ${escapeHtml(u.name)}
+                    ${u.isMe ? `<span class="text-xs text-[#6b6256]">(${t.you})</span>` : ''}
+                    ${u.justJoined ? `<span class="ft-badge ft-badge-green ms-1">Just logged in</span>` : ''}
+                  </div>
+                  <div class="text-xs text-[#6b6256] truncate" dir="ltr">${escapeHtml(u.email)}</div>
+                </div>
+              </div>
+              <span class="ft-badge ${u.role === 'admin' ? 'ft-badge-gold' : 'ft-badge-neutral'}">${t[u.role]}</span>
+            </div>
+            <div class="text-xs text-[#6b6256] flex flex-wrap items-center gap-2 pt-1 border-t border-[#f1ece2]">
+              ${personName
+                ? `<span>${t.linkedTo}:</span> <span class="text-[#2f6b4f] font-medium">${escapeHtml(personName)}</span>`
+                : `<span>${t.notLinked}</span>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Wire row buttons
+      document.querySelectorAll('[data-sim]').forEach((btn) => {
+        btn.addEventListener('click', () => simulateFirstLogin(btn.getAttribute('data-sim')));
+      });
+      document.querySelectorAll('[data-del]').forEach((btn) => {
+        btn.addEventListener('click', () => revokeInvite(btn.getAttribute('data-del')));
+      });
+    }
+
+    function simulateFirstLogin(id) {
+      const idx = state.pending.findIndex((i) => i.id === id);
+      if (idx === -1) return;
+      const [inv] = state.pending.splice(idx, 1);
+      const nameGuess = inv.personId
+        ? PEOPLE[inv.personId]
+        : inv.email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
+      state.active.forEach((u) => (u.justJoined = false));
+      state.active.unshift({
+        id: 'u-' + Date.now(),
+        name: nameGuess,
+        email: inv.email,
+        role: inv.role,
+        personId: inv.personId,
+        isMe: false,
+        justJoined: true,
+      });
+      const t = I18N[state.lang];
+      showToast(t.toastLoggedIn(inv.email, t[inv.role]));
+      render();
+    }
+
+    function revokeInvite(id) {
+      const idx = state.pending.findIndex((i) => i.id === id);
+      if (idx === -1) return;
+      const [inv] = state.pending.splice(idx, 1);
+      showToast(I18N[state.lang].toastRevoked(inv.email));
+      render();
+    }
+
+    $('invite-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const t = I18N[state.lang];
+      const email = $('inp-email').value.trim().toLowerCase();
+      const role = $('inp-role').value;
+      const personId = $('inp-person').value;
+      const errEl = $('form-error');
+      errEl.textContent = '';
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        errEl.textContent = t.errInvalid;
+        return;
+      }
+      if (state.pending.some((i) => i.email.toLowerCase() === email)) {
+        errEl.textContent = t.errDupPending;
+        return;
+      }
+      if (state.active.some((u) => u.email.toLowerCase() === email)) {
+        errEl.textContent = t.errDupActive;
+        return;
+      }
+
+      state.pending.unshift({
+        id: 'inv-' + Date.now(),
+        email,
+        role,
+        personId,
+        invitedAt: state.lang === 'he' ? 'הרגע' : 'Just now',
+      });
+      $('inp-email').value = '';
+      $('inp-person').value = '';
+      showToast(t.toastAdded(email));
+      render();
+    });
+
+    $('toast-close').addEventListener('click', () => $('toast').classList.add('hidden'));
+
+    // Top control toggles
+    function setActiveToggle(activeBtn, inactiveBtn) {
+      activeBtn.className = 'px-2.5 py-1 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)]';
+      inactiveBtn.className = 'px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]';
+    }
+
+    $('btn-desktop').addEventListener('click', () => {
+      state.mobile = false;
+      setActiveToggle($('btn-desktop'), $('btn-mobile'));
+      render();
+    });
+    $('btn-mobile').addEventListener('click', () => {
+      state.mobile = true;
+      setActiveToggle($('btn-mobile'), $('btn-desktop'));
+      render();
+    });
+    $('btn-ltr').addEventListener('click', () => {
+      state.lang = 'en';
+      setActiveToggle($('btn-ltr'), $('btn-rtl'));
+      render();
+    });
+    $('btn-rtl').addEventListener('click', () => {
+      state.lang = 'he';
+      setActiveToggle($('btn-rtl'), $('btn-ltr'));
+      render();
+    });
+    $('btn-reset').addEventListener('click', () => {
+      state.pending = structuredClone(INITIAL_PENDING);
+      state.active = structuredClone(INITIAL_ACTIVE);
+      $('form-error').textContent = '';
+      $('toast').classList.add('hidden');
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
