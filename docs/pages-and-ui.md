@@ -64,7 +64,7 @@ Accessible only to `admin` users, organized into five tabs (`#view=admin&tab=<ta
 | `suggestions` | `SuggestionsList.tsx` | Review, inspect diffs, approve, or reject member-submitted edit suggestions |
 | `research` | `ReviewPage.tsx` | Filterable list of research findings with confidence scores, evidence breakdown, source quotes, and approve/reject/undo controls |
 | `researchTree` | `ResearchTree.tsx` | Full-width visual tree overlay showing proposed research findings and new relatives in context |
-| `users` | `UsersAdmin.tsx` | Manage Google accounts, inspect registration claims, link accounts to tree cards, approve pending users, and manage admin roles |
+| `users` | `UsersAdmin.tsx` | Invite users by email into a Pending Users table (auto-removed on first login), manage registered Google accounts, inspect registration claims, link accounts to tree cards, approve pending users, and manage admin roles |
 | `import` | `AdminTools` / `ImportPanel` (`AdminPage.tsx`) | Upload new local findings, update cloud findings, attach source copies, clean up rejected Storage files, download JSON backup, and one-time cloud migration |
 
 ## Modals & Dialogs

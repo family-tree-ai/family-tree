@@ -19,6 +19,16 @@ export const supabase: SupabaseClient | null = CLOUD
 /** guest = not signed in, view only (never stored in the database) */
 export type Role = 'guest' | 'pending' | 'member' | 'admin';
 
+export type InviteRole = 'member' | 'admin';
+
+export interface PendingUser {
+  email: string;
+  role: InviteRole;
+  person_id: string | null;
+  invited_by: string | null;
+  created_at: string;
+}
+
 export interface Profile {
   user_id: string;
   email: string | null;

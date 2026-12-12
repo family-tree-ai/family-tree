@@ -1,5 +1,5 @@
 import type { DecisionRecord, FamilyData, Finding, Person, Union } from '../types';
-import { supabase, type Profile, type Role } from '../lib/supabase';
+import { supabase, type InviteRole, type PendingUser, type Profile, type Role } from '../lib/supabase';
 import { diffData, type Change } from '../lib/diff';
 
 export interface Suggestion {
@@ -290,6 +290,30 @@ export class CloudStore {
 
   async link(userId: string, personId: string | null): Promise<void> {
     must(await sb().rpc('admin_link', { target: userId, pid: personId }));
+  }
+
+  async listPendingUsers(): Promise<PendingUser[]> {
+    try {
+      return must(await sb().from('pending_users').select('*').order('created_at', { ascending: false })) as PendingUser[];
+    } catch {
+      // Older databases may not have run the updated schema.sql yet.
+      return [];
+    }
+  }
+
+  async inviteUser(email: string, role: InviteRole, personId: string | null): Promise<PendingUser> {
+    const normalized = email.trim().toLowerCase();
+    return must(
+      await sb()
+        .from('pending_users')
+        .insert({ email: normalized, role, person_id: personId })
+        .select('*')
+        .single(),
+    ) as PendingUser;
+  }
+
+  async deletePendingUser(email: string): Promise<void> {
+    must(await sb().from('pending_users').delete().eq('email', email));
   }
 
   /** Adds research findings that are not in the cloud yet, after the existing ones. Never touches the tree. */

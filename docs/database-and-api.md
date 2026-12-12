@@ -16,24 +16,25 @@ The entire database schema is defined in [`supabase/schema.sql`](../supabase/sch
 | `people` | `id text` | `data jsonb`, `updated_at`, `updated_by` | One row per person; `data` stores the `Person` JSON object (`src/types.ts`) |
 | `unions` | `id text` | `data jsonb`, `updated_at`, `updated_by` | One row per couple/parent unit; `data` stores the `Union` JSON object |
 | `profiles` | `user_id uuid` (FK `auth.users`) | `email`, `display_name`, `avatar_url`, `role` (`pending`/`member`/`admin`), `person_id` (unique FK `people`), `claim jsonb`, `attempts`, `registered_at`, `created_at` | One row per Google account, auto-created on first sign-in |
+| `pending_users` | `email text` (lowercased) | `role` (`member`/`admin`), `person_id` (unique FK `people`), `invited_by`, `created_at` | Admin-invited emails waiting for their first Google sign-in; auto-deleted on first login |
 | `suggestions` | `id uuid` | `created_by`, `created_at`, `summary`, `change jsonb`, `status` (`pending`/`approved`/`rejected`), `decided_by`, `decided_at` | Diff-based edit requests submitted by `member` users |
 | `findings` | `id text` | `data jsonb`, `added_by`, `added_at` | Genealogical research proposals (`Finding` JSON) |
 | `finding_decisions` | `finding_id text` | `record jsonb`, `decided_by`, `decided_at` | Admin approval/rejection history and undo snapshots (`DecisionRecord`) |
 
 ## Roles & Row Level Security (RLS)
 
-All six tables have RLS enabled. Direct table privileges are revoked from `anon` and granted to `authenticated`, with access strictly gated by RLS policies and helper functions (`is_member()`, `is_admin()`):
+All seven tables have RLS enabled. Direct table privileges are revoked from `anon` and granted to `authenticated`, with access strictly gated by RLS policies and helper functions (`is_member()`, `is_admin()`):
 
-| Role | Where Defined | `people` / `unions` | `profiles` | `suggestions` | `findings` / `finding_decisions` |
-|---|---|---|---|---|---|
-| `guest` | Client-side only (unauthenticated `anon`) | No direct table access; reads via `guest_tree()` RPC only (full details for deceased, names/links only for living, `fromSource` docs excluded) | None | None | None |
-| `pending` | `profiles.role = 'pending'` | No direct table access; reads via `guest_tree()` / `tree_names()` RPC | Select own row | None | None |
-| `member` | `profiles.role = 'member'` | `SELECT` all rows | Select own row | `INSERT` own (`created_by = auth.uid()`), `SELECT` own | None |
-| `admin` | `profiles.role = 'admin'` | Full `SELECT/INSERT/UPDATE/DELETE` | `SELECT` & `UPDATE` all rows | `SELECT`, `UPDATE`, `DELETE` all rows | Full `SELECT/INSERT/UPDATE/DELETE` |
+| Role | Where Defined | `people` / `unions` | `profiles` | `pending_users` | `suggestions` | `findings` / `finding_decisions` |
+|---|---|---|---|---|---|---|
+| `guest` | Client-side only (unauthenticated `anon`) | No direct table access; reads via `guest_tree()` RPC only (full details for deceased, names/links only for living, `fromSource` docs excluded) | None | None | None | None |
+| `pending` | `profiles.role = 'pending'` | No direct table access; reads via `guest_tree()` / `tree_names()` RPC | Select own row | None | None | None |
+| `member` | `profiles.role = 'member'` | `SELECT` all rows | Select own row | None | `INSERT` own (`created_by = auth.uid()`), `SELECT` own | None |
+| `admin` | `profiles.role = 'admin'` | Full `SELECT/INSERT/UPDATE/DELETE` | `SELECT` & `UPDATE` all rows | `SELECT`, `INSERT`, `DELETE` all rows | `SELECT`, `UPDATE`, `DELETE` all rows | Full `SELECT/INSERT/UPDATE/DELETE` |
 
 ## Database Triggers
 
-1. **`on_auth_user_created` (`handle_new_user()`):** Fires `AFTER INSERT` on `auth.users`. Automatically inserts a `public.profiles` row with `role = 'pending'`, pulling `email`, `full_name`/`name`, and `avatar_url`/`picture` from Google OAuth metadata.
+1. **`on_auth_user_created` (`handle_new_user()`):** Fires `AFTER INSERT` on `auth.users`. Checks `public.pending_users` for a case-insensitive match on `new.email`; if found, atomically deletes the pending row and inserts `public.profiles` with the invited `role`, optional `person_id` (if still unlinked, backfilling their Google avatar via `fill_photo()`), and `registered_at = now()`. Otherwise inserts a `public.profiles` row with `role = 'pending'`, pulling `email`, `full_name`/`name`, and `avatar_url`/`picture` from Google OAuth metadata.
 2. **`keep_one_admin` (`keep_one_admin()`):** Fires `BEFORE UPDATE` on `public.profiles`. Raises an exception (`At least one admin is required`) if an update attempts to demote the last remaining `admin`.
 
 ## SQL RPC Functions (`SECURITY DEFINER`)
@@ -56,7 +57,7 @@ All six tables have RLS enabled. Direct table privileges are revoked from `anon`
 
 ## Frontend Data Access Layer
 
-- **Cloud Store (`src/data/cloudStore.ts`):** Wraps `@supabase/supabase-js` calls for loading full/guest/names-only trees, upserting/deleting `people` and `unions`, uploading/deleting Storage files, managing `suggestions`, `findings`, `finding_decisions`, and `profiles`, and invoking `register_profile` and `admin_link`.
+- **Cloud Store (`src/data/cloudStore.ts`):** Wraps `@supabase/supabase-js` calls for loading full/guest/names-only trees, upserting/deleting `people` and `unions`, uploading/deleting Storage files, managing `suggestions`, `findings`, `finding_decisions`, `profiles`, and `pending_users` (`listPendingUsers`, `inviteUser`, `deletePendingUser`), and invoking `register_profile` and `admin_link`.
 - **Local Store (`src/data/store.ts` & `src/data/localSeed.ts`):** Browser-only `localStorage` persistence used when `VITE_BACKEND=local` or when Supabase env vars are unset. Reads optional gitignored `src/data/*.local.json` files during local development (stripped to `null` in production builds by `vite.config.ts`).
 
 ## Planned Database Evolution
