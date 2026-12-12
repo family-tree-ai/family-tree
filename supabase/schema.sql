@@ -25,13 +25,13 @@ create table if not exists public.unions (
 );
 
 -- One row per signed-in Google account.
---   role: pending = names only, member = sees everything and suggests changes, admin = approves.
+--   role: pending = names only, viewer = read-only full tree (unlinked), member = sees everything and suggests changes, admin = approves.
 create table if not exists public.profiles (
   user_id uuid primary key references auth.users on delete cascade,
   email text,
   display_name text,
   avatar_url text,
-  role text not null default 'pending' check (role in ('pending', 'member', 'admin')),
+  role text not null default 'pending' check (role in ('pending', 'viewer', 'member', 'admin')),
   person_id text unique references public.people (id) on delete set null,
   claim jsonb,                  -- what they typed when registering (names + parents)
   attempts int not null default 0,
@@ -43,11 +43,17 @@ create table if not exists public.profiles (
 -- On first login, handle_new_user() applies the role/person_id and removes the row.
 create table if not exists public.pending_users (
   email text primary key check (email = lower(btrim(email)) and position('@' in email) > 1),
-  role text not null default 'member' check (role in ('member', 'admin')),
+  role text not null default 'member' check (role in ('viewer', 'member', 'admin')),
   person_id text unique references public.people (id) on delete set null,
   invited_by uuid default auth.uid() references auth.users on delete set null,
   created_at timestamptz not null default now()
 );
+
+-- allow the 'viewer' role on existing databases (safe to run again)
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check check (role in ('pending', 'viewer', 'member', 'admin'));
+alter table public.pending_users drop constraint if exists pending_users_role_check;
+alter table public.pending_users add constraint pending_users_role_check check (role in ('viewer', 'member', 'admin'));
 
 -- Changes suggested by family members, waiting for an admin.
 create table if not exists public.suggestions (
@@ -95,6 +101,11 @@ language sql stable security definer set search_path = public as $$
   select coalesce((select role in ('member', 'admin') from public.profiles where user_id = auth.uid()), false)
 $$;
 
+create or replace function public.can_read_tree() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select role in ('viewer', 'member', 'admin') from public.profiles where user_id = auth.uid()), false)
+$$;
+
 -- ---------- table access for signed-in users --------------------------
 -- (Newer Supabase projects don't expose new tables automatically.)
 -- What each user may actually see or change is decided by the RLS policies below.
@@ -119,12 +130,12 @@ alter table public.finding_decisions enable row level security;
 
 drop policy if exists "members read people" on public.people;
 drop policy if exists "admins write people" on public.people;
-create policy "members read people" on public.people for select to authenticated using (public.is_member());
+create policy "members read people" on public.people for select to authenticated using (public.can_read_tree());
 create policy "admins write people" on public.people for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "members read unions" on public.unions;
 drop policy if exists "admins write unions" on public.unions;
-create policy "members read unions" on public.unions for select to authenticated using (public.is_member());
+create policy "members read unions" on public.unions for select to authenticated using (public.can_read_tree());
 create policy "admins write unions" on public.unions for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "read own profile or admin" on public.profiles;
@@ -182,7 +193,8 @@ begin
   end if;
 
   if inv.email is not null then
-    if inv.person_id is not null
+    if inv.role <> 'viewer'
+       and inv.person_id is not null
        and not exists (select 1 from public.profiles where person_id = inv.person_id) then
       linked_pid := inv.person_id;
     end if;
