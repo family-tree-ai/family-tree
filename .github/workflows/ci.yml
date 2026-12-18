@@ -36,7 +36,7 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: v3.7.0
 
       - name: Validate Supabase migrations and synthetic seed
         run: |
@@ -45,4 +45,4 @@ jobs:
 
       - name: Stop local Supabase
         if: always()
-        run: supabase stop --no-backup
+        run: command -v supabase >/dev/null && supabase stop --no-backup || true
