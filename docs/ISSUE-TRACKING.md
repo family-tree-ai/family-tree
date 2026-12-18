@@ -79,7 +79,32 @@ The AI agent MUST keep each issue's **status** up to date in real time as work m
 
 ---
 
-## 5. Linking Changes to Issues (Branches, Commits, PRs)
+## 5. Managing the Entire Session & Artifacts in the Ticket
+
+The GitHub Issue is the **single source of truth for the entire working session** — not just an opening and closing checkbox. AI coding agents MUST run and record the full session lifecycle inside the ticket so humans and future agents can pick up complete context directly from GitHub.
+
+### A. Full-Session Lifecycle in the Ticket
+
+1. **Session Kickoff:** Immediately upon starting work, set status to `In Progress` and post a kickoff comment stating the branch/worktree name, the planned approach, and any initial assumptions or open questions.
+2. **Decisions & Scope Updates:** Whenever a technical decision, trade-off, user clarification, or scope change occurs during the session, record it as a comment on the ticket and update the issue body's **Scope & Tasks** checklist to match.
+3. **Progress Checkpoints & Blockers:** Check off completed checklist items in the issue body as work progresses. Post concise checkpoint comments after major milestones, when switching focus, or immediately if blocked (setting status to `Blocked` and explaining what is needed to unblock).
+4. **Verification & Review Handoff:** Before opening/updating a PR and moving to `In Review`, post a verification summary (build/test results, browser checks, known caveats) and link the PR (`Closes #<number>`). Ensure all completed checklist items and artifacts reflect the final state before closing (`Done`).
+
+### B. Independent Artifact Files (`issue-artifacts` Orphan Branch)
+
+Whenever a session produces standalone artifacts — such as implementation plans, technical specs, design docs, walkthroughs, audit reports, verification logs, or diagrams — the agent MUST upload each artifact as an **independent file** linked from the ticket rather than leaving it only in local scratch space or burying long documents inside chat.
+
+- **Dedicated orphan branch:** Store ticket artifacts on the `issue-artifacts` orphan branch (kept completely separate from `main` and `develop` so application git history stays clean).
+- **File path convention:** `issue-<NUMBER>/<artifact-filename>` (e.g., `issue-42/implementation-plan.md`, `issue-42/walkthrough.md`, `issue-42/test-report.md`).
+- **Linking in the ticket:** Maintain an **Artifacts** section in the issue body (or a dedicated Artifacts index comment) with direct GitHub links to every uploaded file:
+  `https://github.com/family-tree-ai/family-tree/blob/issue-artifacts/issue-<NUMBER>/<filename>`
+  along with a one-line description of each file.
+- **Keep artifacts updated (Mandatory):** Whenever an artifact changes during the session (for example, a plan is revised after feedback, a walkthrough is updated after fixes, or new test results arrive), the agent MUST **update the corresponding file in `issue-artifacts` in place** (commit and push to `issue-artifacts`) and update the ticket's Artifacts list if filenames or descriptions changed. Never leave stale artifacts linked to a ticket.
+- **Public-repo privacy rules apply:** `issue-artifacts` is a **public branch**. Every uploaded file and ticket comment MUST comply with Section 3 (English-only, zero real family names, zero secrets, zero commercial genealogy site names). Never upload `*.local.*` or private family files.
+
+---
+
+## 6. Linking Changes to Issues (Branches, Commits, PRs)
 
 | Stage | Convention |
 |---|---|
@@ -91,7 +116,7 @@ The AI agent MUST keep each issue's **status** up to date in real time as work m
 
 ---
 
-## 6. Quick `gh` CLI Reference for Agents
+## 7. Quick `gh` & `git` CLI Reference for Agents
 
 ### List open issues
 ```bash
@@ -141,3 +166,31 @@ gh project item-edit \
 gh issue edit <NUMBER> --remove-label "status:in-review" --add-label "status:done"
 gh issue close <NUMBER> --reason completed --comment "Completed and verified."
 ```
+
+### Upload or update an independent artifact in `issue-artifacts`
+Use a temporary git worktree so your active code branch is untouched:
+
+```bash
+# 1. Fetch issue-artifacts if it already exists on origin
+git fetch origin issue-artifacts 2>/dev/null || true
+
+# 2. Create a temporary worktree for issue-artifacts (or initialize the orphan branch on first use)
+if git rev-parse --verify origin/issue-artifacts >/dev/null 2>&1; then
+  git worktree add /tmp/wt-artifacts -B issue-artifacts origin/issue-artifacts
+else
+  git worktree add --orphan -b issue-artifacts /tmp/wt-artifacts
+fi
+
+# 3. Copy or overwrite the artifact file(s) under issue-<NUMBER>/
+mkdir -p /tmp/wt-artifacts/issue-<NUMBER>
+cp path/to/implementation-plan.md /tmp/wt-artifacts/issue-<NUMBER>/implementation-plan.md
+
+# 4. Commit and push the updated artifact(s), then clean up the temporary worktree
+git -C /tmp/wt-artifacts add issue-<NUMBER>/
+git -C /tmp/wt-artifacts commit -m "artifacts(#<NUMBER>): add/update implementation-plan.md"
+git -C /tmp/wt-artifacts push -u origin issue-artifacts
+git worktree remove /tmp/wt-artifacts
+```
+
+Then link (or update the link in) the issue body or an Artifacts comment:
+`https://github.com/family-tree-ai/family-tree/blob/issue-artifacts/issue-<NUMBER>/implementation-plan.md`

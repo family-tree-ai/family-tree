@@ -50,7 +50,7 @@ Because the repository is shared between collaborators with different local setu
 
 ## GitHub Issue Tracking Lifecycle
 
-Every meaningful change (code, database migrations, infrastructure, CI/CD, or documentation) must be linked to a GitHub Issue in `family-tree-ai/family-tree`. Full details and `gh` CLI commands live in [`docs/ISSUE-TRACKING.md`](ISSUE-TRACKING.md).
+Every meaningful change (code, database migrations, infrastructure, CI/CD, or documentation) must be linked to a GitHub Issue in `family-tree-ai/family-tree`. Agents must manage the **entire working session** inside the ticket — posting kickoff plans, decisions, progress checkpoints, and verification summaries, and uploading/updating standalone session artifacts (plans, specs, walkthroughs, reports) as independent files on the `issue-artifacts` orphan branch (`issue-<N>/<filename>`) linked from the ticket. Full details and CLI commands live in [`docs/ISSUE-TRACKING.md`](ISSUE-TRACKING.md).
 
 Summary of the status lifecycle:
 1. **`Todo`** (`status:todo`) — Issue created with native Issue Type (`Task`, `Feature`, or `Bug`), labels, scope checklist, and acceptance criteria.
