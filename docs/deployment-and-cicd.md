@@ -62,22 +62,28 @@ Each GitHub Environment (`develop` and `production`) stores its own isolated con
 
 > **Session Isolation:** Supabase stores browser auth tokens in `localStorage` keyed by project ref (`sb-<project-ref>-auth-token`), so separate Dev and Prod Supabase projects keep auth sessions completely isolated even under the same `github.io` origin. Legacy repository-level `VITE_SUPABASE_*` variables remain only until `#7` switches workflows to read from the `develop` and `production` environments.
 
-## Current Deployment (GitHub Pages)
+## CI/CD Pipelines (GitHub Actions + GitHub Pages `gh-pages`)
 
-The live site is currently deployed via GitHub Actions ([`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml)):
+Three GitHub Actions workflows automate validation, database migrations, and independent `develop` (`/dev/`) and `production` (`/`) deployments on the `gh-pages` branch:
+
+1. **PR & Branch CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)):**
+   - Runs on every Pull Request to `develop` or `production` (and pushes to feature branches).
+   - Executes `npm ci`, `npm run build` (`tsc -b` + `vite build` + `check-dist`), `npm run check-privacy` (prohibited-term, private-file, and secret scan), and spins up local Supabase (`supabase start` + `supabase db lint`) to validate all `supabase/migrations/` and synthetic `supabase/seed.sql`.
+2. **Develop Deployment ([`.github/workflows/deploy-develop.yml`](../.github/workflows/deploy-develop.yml)):**
+   - Triggers on push to `develop` (or `workflow_dispatch`), using the `develop` GitHub Environment.
+   - Runs `supabase db push` against `family-tree-dev` (aborts on failure before building), builds the SPA with `develop` variables, injects `<meta name="robots" content="noindex, nofollow">` + `robots.txt`, publishes `dist/` to `gh-pages` under `/dev/` (preserving root `/`), and runs a post-deploy smoke test on `https://family-tree-ai.github.io/family-tree/dev/`.
+3. **Production Deployment ([`.github/workflows/deploy-production.yml`](../.github/workflows/deploy-production.yml)):**
+   - Triggers on push to `production` (or `workflow_dispatch`), gated by the `production` GitHub Environment's **Required Reviewers** approval.
+   - Runs `supabase db push` against `family-tree-prod` (**never** runs `seed.sql`), builds the SPA with `production` variables, publishes `dist/` to `gh-pages` root `/` with `exclude_assets: 'dev'` (preserving `/dev/`), and runs a post-deploy smoke test on `/` and `/privacy.html`.
 
 ```mermaid
 flowchart LR
-    Push["Push to production (or manual workflow_dispatch)"] --> Build["Job: build (ubuntu-latest, Node 22)"]
-    Build --> CI["npm ci -> npm run build (with VITE_SUPABASE_* repo vars)"]
-    CI --> Artifact["upload-pages-artifact (dist/)"]
-    Artifact --> Deploy["Job: deploy (deploy-pages -> github-pages env)"]
+    PR["PR -> develop / production"] --> CI["ci.yml: build + check-dist + check-privacy + Supabase migration lint"]
+    DevPush["Merge -> develop"] --> DevDB["supabase db push (family-tree-dev)"] --> DevDeploy["gh-pages /dev/ (noindex) + smoke test"]
+    ProdPush["Release PR -> production"] --> Gate["Required Reviewers approval"] --> ProdDB["supabase db push (family-tree-prod)"] --> ProdDeploy["gh-pages / (preserve /dev/) + smoke test"]
 ```
 
-- **Trigger:** Every push to `production` (via merged release/hotfix PR), or manual trigger (`workflow_dispatch`).
-- **Concurrency:** `group: pages` with `cancel-in-progress: true`.
-- **GitHub Repository Variables Required:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
-- **Database Updates:** Managed exclusively via versioned Supabase CLI migrations under `supabase/migrations/` (`supabase db push`); `supabase/seed.sql` provides synthetic data for local/dev only.
+*(Legacy `.github/workflows/deploy.yml` and repository-level `VITE_SUPABASE_*` variables are retired once `gh-pages` multi-environment deployments are verified live.)*
 
 ### Google OAuth & Supabase Redirect Configuration
 
@@ -100,5 +106,5 @@ The repository has an active roadmap under the **Cloud Deployment & CI/CD** mile
 | **Phase 1 — Branches & Isolated Envs** | `#3` (done), `#4` (done) | Protected `develop` and `production` branches with GitHub Environments (`#3`), plus isolated `develop` (`family-tree-dev`) and `production` (`family-tree`) Supabase projects and Google OAuth clients (`#4`) |
 | **Phase 2 — Automated DB Migrations** | `#1` (in review) | Supabase CLI migrations (`supabase/migrations/`), `supabase/config.toml`, synthetic `supabase/seed.sql`, and `db:*` npm scripts |
 | **Phase 3 — Cloudflare Workers *(Deferred)*** | `#5`, `#6` | Deferred while public on free GitHub Pages; future upgrade to **Cloudflare Workers with Static Assets** and edge bot/AI-bot content rendering |
-| **Phase 4 — Full GitHub Actions CI/CD** | `#7` | Add PR validation workflows, automated `deploy-develop` on merges to `develop`, and gated `deploy-production` releases |
+| **Phase 4 — Full GitHub Actions CI/CD** | `#7` (in review) | `ci.yml` PR checks (build, privacy scan, Supabase migration validation), automated `deploy-develop.yml` (`/dev/`), and gated `deploy-production.yml` (`/`) via `gh-pages` |
 | **Phase 5 — Releases & Quality Gates** | `#8` | Add semantic versioning, automated GitHub Releases, and baseline lint/test CI gates |
