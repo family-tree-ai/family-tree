@@ -10,7 +10,10 @@
     "import:gedcom": "node scripts/import-gedcom.mjs",
     "geocode": "node scripts/geocode.ts",
     "check-dist": "node scripts/check-dist.mjs",
-    "prepare-upload": "node scripts/prepare-upload.mjs"
+    "prepare-upload": "node scripts/prepare-upload.mjs",
+    "db:migration:new": "supabase migration new",
+    "db:lint": "supabase db lint",
+    "db:reset:local": "supabase db reset"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

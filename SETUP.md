@@ -47,11 +47,28 @@ For each project in https://supabase.com/dashboard:
    - **Save**.
 2. Open **Authentication** -> **URL Configuration** and verify the **Site URL** and **Redirect URLs** match the environment table above.
 
-## Step 3 — Supabase: Create the Tables
-1. **SQL Editor** -> **New query**.
-2. Open `supabase/schema.sql` from the project directory, copy its **entire** contents, and paste into the editor.
-3. Click **Run**. You should see `Success. No rows returned`.
-   - If a warning about a "destructive operation" appears, that is expected: the script only replaces policies and functions and does not delete data.
+## Step 3 — Supabase: Apply Database Migrations (Zero Manual SQL Edits)
+Schema changes are managed exclusively through **Supabase CLI migrations** under `supabase/migrations/` (never copy-paste schema DDL into the SQL Editor).
+
+1. **Local development (Docker + Supabase CLI):**
+   ```bash
+   npm run db:reset:local   # applies supabase/migrations/* and synthetic supabase/seed.sql
+   ```
+2. **Remote `develop` project (`family-tree-dev`):**
+   ```bash
+   supabase link --project-ref <dev-project-ref>
+   supabase db push
+   ```
+   *(Optionally load `supabase/seed.sql` on `develop` only — **never** on production.)*
+3. **Production baseline (one-time for existing `family-tree` prod):**
+   ```bash
+   supabase link --project-ref <prod-project-ref>
+   supabase migration repair --status applied 20261218194743
+   supabase db diff   # verify zero schema drift
+   ```
+4. **Authoring new schema changes:**
+   - Run `npm run db:migration:new <descriptive_name>` to generate a timestamped SQL file.
+   - Follow **expand-and-contract** (backward-compatible) migrations so live users are never disrupted.
 
 ## Step 4 — First Sign-In and Promoting Yourself to Admin
 1. In your browser, open http://localhost:5173.

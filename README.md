@@ -33,11 +33,21 @@ npm run build                              # type check, build, and check that n
 
 ## Database
 
-`supabase/schema.sql` is the source of truth for tables, row-level security policies and functions. It can be run again safely. Run it in the Supabase SQL Editor after every change. Setting up Google sign-in and Supabase is described in [SETUP.md](SETUP.md).
+Database schema changes are managed exclusively via versioned **Supabase CLI migrations** under `supabase/migrations/` (configured in `supabase/config.toml`) — **no manual SQL Editor schema edits**.
+
+```bash
+npm run db:migration:new <name>   # create a new timestamped migration file
+npm run db:lint                   # lint SQL migrations with Supabase CLI
+npm run db:reset:local            # rebuild local Supabase DB + synthetic seed.sql
+```
+
+- `supabase/seed.sql` contains **100% synthetic, fictional family data** for local and `develop` testing only (never run against production).
+- Follow backward-compatible **expand-and-contract** migrations so production deploys stay zero-downtime.
+- Setting up Google sign-in and isolated `develop`/`production` Supabase projects is described in [SETUP.md](SETUP.md).
 
 ## Deployment
 
-Every push to `main` builds the site and publishes it on GitHub Pages (`.github/workflows/deploy.yml`). The workflow needs two repository variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Both are public values.
+`develop` is the default integration branch; `production` is the live deployment branch (`.github/workflows/deploy.yml`). Environment variables and secrets are scoped per GitHub Environment (`develop` and `production`).
 
 ## Project structure
 
@@ -53,7 +63,9 @@ Every push to `main` builds the site and publishes it on GitHub Pages (`.github/
 | `src/lib/translate.tsx` | In-browser translation of free text |
 | `src/components/` | Screens: tree, person panel, forms, documents, map, admin |
 | `src/data/` | Data access: Supabase (`cloudStore.ts`) and the local prototype (`store.ts`) |
-| `supabase/schema.sql` | Database schema and security policies |
+| `supabase/migrations/` | Versioned Supabase CLI SQL migrations (source of truth for tables, RLS, RPCs, Storage) |
+| `supabase/seed.sql` | Idempotent 100% synthetic fictional seed data for local/dev only |
+| `supabase/config.toml` | Supabase CLI local and migration configuration |
 | `scripts/` | GEDCOM import, build checks, geocoding, upload preparation |
 
 ## Documentation
