@@ -77,7 +77,7 @@ flowchart LR
 - **Trigger:** Every push to `production` (via merged release/hotfix PR), or manual trigger (`workflow_dispatch`).
 - **Concurrency:** `group: pages` with `cancel-in-progress: true`.
 - **GitHub Repository Variables Required:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
-- **Database Updates (Current):** When `supabase/schema.sql` changes, it is currently applied manually in the Supabase SQL Editor (idempotent script, to be replaced by Supabase CLI migrations in `#1`).
+- **Database Updates:** Managed exclusively via versioned Supabase CLI migrations under `supabase/migrations/` (`supabase db push`); `supabase/seed.sql` provides synthetic data for local/dev only.
 
 ### Google OAuth & Supabase Redirect Configuration
 
@@ -97,8 +97,8 @@ The repository has an active roadmap under the **Cloud Deployment & CI/CD** mile
 
 | Phase | Tracking Issues | Planned Architecture |
 |---|---|---|
-| **Phase 1 — Branches & Isolated Envs** | `#3` (done), `#4` (in progress) | Protected `develop` and `production` branches with GitHub Environments (`#3`), plus isolated `develop` (`family-tree-dev`) and `production` (`family-tree`) Supabase projects and Google OAuth clients (`#4`) |
-| **Phase 2 — Automated DB Migrations** | `#1` | Adopt Supabase CLI migrations and synthetic seeding so zero manual SQL Editor changes are needed |
+| **Phase 1 — Branches & Isolated Envs** | `#3` (done), `#4` (done) | Protected `develop` and `production` branches with GitHub Environments (`#3`), plus isolated `develop` (`family-tree-dev`) and `production` (`family-tree`) Supabase projects and Google OAuth clients (`#4`) |
+| **Phase 2 — Automated DB Migrations** | `#1` (in review) | Supabase CLI migrations (`supabase/migrations/`), `supabase/config.toml`, synthetic `supabase/seed.sql`, and `db:*` npm scripts |
 | **Phase 3 — Cloudflare Workers *(Deferred)*** | `#5`, `#6` | Deferred while public on free GitHub Pages; future upgrade to **Cloudflare Workers with Static Assets** and edge bot/AI-bot content rendering |
 | **Phase 4 — Full GitHub Actions CI/CD** | `#7` | Add PR validation workflows, automated `deploy-develop` on merges to `develop`, and gated `deploy-production` releases |
 | **Phase 5 — Releases & Quality Gates** | `#8` | Add semantic versioning, automated GitHub Releases, and baseline lint/test CI gates |

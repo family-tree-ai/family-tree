@@ -45,7 +45,7 @@
   1. Update any affected documentation in `docs/` so it stays accurate as the app evolves.
   2. Add a line to `HANDOFF.local.md`, and if anything in the product or structure changed, update `PARTNER-HANDOFF.md` as well.
   3. Run `npm run prepare-upload`, and tell the owner how many files (or folders) to upload from `upload.local`, along with a short commit description.
-  4. If `supabase/schema.sql` changed: tell the owner to re-run it in the Supabase SQL Editor.
+  4. If the database schema needs changes: author a versioned Supabase CLI migration via `npm run db:migration:new <name>` under `supabase/migrations/` (never edit production manually in the SQL Editor) using backward-compatible expand-and-contract steps.
 
 ## Running Locally
 
@@ -62,7 +62,7 @@ npm run prepare-upload                     # upload.local/ = entire project exce
 | What | Where |
 |---|---|
 | Live site | https://family-tree-ai.github.io/family-tree/ |
-| Database source of truth | `supabase/schema.sql` (always idempotent) |
+| Database source of truth | `supabase/migrations/` & `supabase/config.toml` (versioned Supabase CLI migrations; `supabase/seed.sql` for local/dev synthetic data only) |
 | Application documentation | `docs/` (index in `docs/README.md`) |
 | Mockups (copies for republishing from another Claude account) | `docs/mockups/` |
 | Global mockup as PDF and shortcut | `My Family Tree - mockup.pdf`, `My Family Tree - mockup.url` |

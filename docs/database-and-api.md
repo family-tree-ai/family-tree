@@ -2,11 +2,14 @@
 
 This document describes the Supabase PostgreSQL schema, Row Level Security (RLS) policies, RPC functions, Storage configuration, and the frontend data access layer (`cloudStore.ts` and `store.ts`).
 
-## Database Source of Truth
+## Database Source of Truth (Supabase CLI Migrations)
 
-The entire database schema is defined in [`supabase/schema.sql`](../supabase/schema.sql).
+All database schema changes, RLS policies, RPCs, triggers, and Storage bucket policies are versioned exclusively under **`supabase/migrations/`** (configured by [`supabase/config.toml`](../supabase/config.toml)):
 
-- **Idempotent Design:** Every statement uses `create table if not exists`, `alter table ... add column if not exists`, `create or replace function`, and `drop policy if exists` + `create policy`. Re-running the full script in the Supabase SQL Editor is always safe and never drops existing data.
+- **Zero Manual SQL Editor Changes:** Never modify production tables, policies, or functions manually in the Supabase SQL Editor. Author every change as a new migration via `npm run db:migration:new <name>` and apply via `supabase db push` (or CI/CD).
+- **Baseline Migration:** [`supabase/migrations/20261218194743_initial_schema.sql`](../supabase/migrations/20261218194743_initial_schema.sql) captures the complete baseline schema migrated from legacy `supabase/schema.sql`.
+- **Expand-and-Contract Rule:** Write migrations to be backward-compatible with the currently deployed frontend (add new nullable columns/tables first, deploy app code, then remove deprecated columns in a follow-up migration).
+- **Synthetic Seeding (`supabase/seed.sql`):** [`supabase/seed.sql`](../supabase/seed.sql) provides idempotent, **100% synthetic fictional family data** (multi-generation living & deceased people, unions, sample research findings, sample document entries, and conditional sample suggestion) for local (`npm run db:reset:local`) and `develop` environments only — **never run against production**.
 - **Required Extensions:** `unaccent` (in the `extensions` schema) for accent-insensitive name normalization during sign-up matching.
 
 ## Tables (`public` Schema)
@@ -63,5 +66,5 @@ All seven tables have RLS enabled. Direct table privileges are revoked from `ano
 
 ## Planned Database Evolution
 
-- **Automated Migrations (Issue `#1`):** Transition from manual SQL Editor execution of `supabase/schema.sql` to versioned Supabase CLI migrations (`supabase/migrations/`) plus synthetic seed data for isolated `develop` and `production` Supabase projects (Issue `#4`).
+- **Automated Migrations (Issue `#1`):** Supabase CLI migrations (`supabase/migrations/`), `supabase/config.toml`, and synthetic `supabase/seed.sql` are established for local dev and isolated `develop`/`production` Supabase projects (Issue `#4`).
 - **Multi-Tree Schema (Phase 0, `PARTNER-HANDOFF.md` Section 8):** Add `trees`, `tree_members` (`viewer` / `editor` / `owner`), `tree_invites`, `user_api_keys` (encrypted in Vault), `research_runs`, and `research_proposals`; scope all existing tables and Storage paths by `tree_id`.

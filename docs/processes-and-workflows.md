@@ -30,6 +30,9 @@ npm run build
 | `npm run import:gedcom` | Parses a local `.ged` file into local JSON format (`scripts/import-gedcom.mjs`) |
 | `npm run geocode` | Geocodes place names for the map cache (`scripts/geocode.ts`) |
 | `npm run prepare-upload` | Copies safe project files into `upload.local/` (batched in sets of 100) and scans for family names and prohibited site names |
+| `npm run db:migration:new <name>` | Creates a new timestamped Supabase CLI migration under `supabase/migrations/` |
+| `npm run db:lint` | Lints local Supabase SQL schema/migrations via `supabase db lint` |
+| `npm run db:reset:local` | Rebuilds the local Supabase database from `supabase/migrations/` and loads synthetic `supabase/seed.sql` |
 | `scripts/mockup-to-pdf.mjs` | Renders an HTML mockup into a PDF |
 | `scripts/session-to-markdown.mjs` | Converts session transcripts to Markdown |
 
