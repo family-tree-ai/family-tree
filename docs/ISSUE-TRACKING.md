@@ -17,7 +17,7 @@ If a user asks to implement, fix, configure, or change something **without refer
 1. **Check open issues** (`gh issue list --state open --limit 30`) to see if a matching or related issue already exists.
 2. **Offer the user a clear choice before proceeding** (or before committing/finalizing if the user asked to draft immediately):
    - **Option A — Associate with an existing issue:** Suggest the 1–3 closest open issues (with `#number`, title, and current status) and ask which one to link.
-   - **Option B — Open a new GitHub Issue:** Propose a concise title, Issue Type (`Task`, `Feature`, or `Bug`), labels, milestone, and brief acceptance criteria, and offer to create it right away.
+   - **Option B — Open a new GitHub Issue:** Propose a concise title, Issue Type (`Task`, `Feature`, or `Bug`), Priority (`Urgent`/`High`/`Medium`/`Low`), Relationships (`Blocked by` / parent Epic, if any), labels, milestone, and brief acceptance criteria, and offer to create it right away.
 3. **Wait for the user's choice** (or proceed only if the user explicitly says to skip tracking for a throwaway/exploratory change).
 
 > **Exceptions (no issue required):** Pure questions, read-only code exploration, planning discussions that do not modify the repo, or cases where the user explicitly opts out.
@@ -37,15 +37,33 @@ Always set the repository/organization **Issue Type** (`type` field) — do not 
 | **`Feature`** | New user-facing or bot-facing product capability, or a high-level parent/Epic initiative |
 | **`Bug`** | Unexpected behavior, defect, security gap, or regression |
 
-### B. Labels & Milestone
-- Apply relevant labels (e.g., `infra`, `ci-cd`, `database`, `cloudflare`, `release`, `documentation`, `bug`, `enhancement`).
-- Assign the active **Milestone** when the task belongs to a tracked release or initiative (e.g., `Cloud Deployment & CI/CD`).
+### B. Priority (Required — Native Issue Field + `priority:*` Label)
+Every new GitHub Issue MUST have a **Priority** set immediately upon creation (never leave it unset). Keep both the **native GitHub Issue Field `Priority`** (`field_id: 51017700`) and the **mutually exclusive `priority:*` label** synchronized:
 
-### C. Required Issue Sections
+| Native `Priority` Field | Repository Label | When to Use |
+|---|---|---|
+| **`Urgent`** | `priority:critical` | Foundational blocker, production outage, security flaw, or root dependency blocking multiple downstream tickets |
+| **`High`** | `priority:high` | Core milestone deliverable, near-term blocker, or essential Beta/launch requirement |
+| **`Medium`** | `priority:medium` | Standard planned milestone work, enhancements, or operator tooling without urgent blocking impact |
+| **`Low`** | `priority:low` | Later-phase work (e.g., Phase 3), nice-to-have improvements, or explicitly `[Deferred]` tickets |
+
+> When changing an issue's priority, always remove the previous `priority:*` label before applying the new one, and update the native `Priority` field (and any Project-level `Priority` field if present) to match.
+
+### C. Native GitHub Relationships — Blockers & Sub-issues (Required)
+Writing `#number` in the issue body alone is **not sufficient** — every new issue (and any scope/dependency update) MUST also populate GitHub's native **Relationships** so blockers and Epic progress are immediately visible in GitHub's UI:
+
+- **Blocked by / Blocking:** If the new issue depends on another open issue (or blocks another issue), link it via the native Issue Dependencies API (`POST /repos/family-tree-ai/family-tree/issues/<BLOCKED_NUMBER>/dependencies/blocked_by` with the blocker's integer database `id`).
+- **Parent / Sub-issues:** If the new issue belongs to an Epic (such as `#9` or `#32`), link it as a native sub-issue of that Epic (`POST /repos/family-tree-ai/family-tree/issues/<EPIC_NUMBER>/sub_issues` with the child issue's integer database `id`).
+
+### D. Labels & Milestone
+- Apply relevant topic labels (e.g., `infra`, `ci-cd`, `database`, `cloudflare`, `release`, `documentation`, `bug`, `enhancement`), plus one `status:*` label and one `priority:*` label.
+- Assign the active **Milestone** when the task belongs to a tracked release or initiative (e.g., `Cloud Deployment & CI/CD`, `Global Product — My Family Tree`).
+
+### E. Required Issue Sections
 Every issue body should clearly state:
 - **Context** — why the change is needed
 - **Scope & Tasks** — actionable Markdown checklist (`- [ ] ...`)
-- **Dependencies** — blocking or related issues (`#number`), if any
+- **Dependencies** — blocking or related issues (`#number`), if any (must also be linked in GitHub's native **Relationships** — see Section 2C)
 - **Acceptance Criteria** — concrete, verifiable definition of "done"
 
 ---
@@ -137,9 +155,36 @@ gh issue create \
 gh api -X PATCH repos/family-tree-ai/family-tree/issues/<NUMBER> -f type="Task"
 ```
 
-### Verify issue types across open issues
+### Set Priority (native `Priority` Issue Field + `priority:*` label)
+Native org Issue Field `Priority` has `field_id: 51017700` and accepts `"Urgent"`, `"High"`, `"Medium"`, or `"Low"`:
 ```bash
-gh api repos/family-tree-ai/family-tree/issues --jq '.[] | {number, title, type: .type.name}'
+# 1. Set the native Priority issue field
+echo '{"issue_field_values":[{"field_id":51017700,"value":"High"}]}' \
+  | gh api -X PATCH repos/family-tree-ai/family-tree/issues/<NUMBER> --input -
+
+# 2. Apply the matching priority:* label (remove any previous priority:* label when changing)
+gh issue edit <NUMBER> --add-label "priority:high"
+```
+
+### Link native GitHub Relationships (`Blocked by` & Epic `Sub-issues`)
+The GitHub REST API for dependencies and sub-issues takes the target issue's integer database `id` (not the issue `#number`):
+```bash
+# 1. Look up the integer database ID of the blocking issue (or child issue)
+BLOCKER_ID=$(gh api repos/family-tree-ai/family-tree/issues/<BLOCKER_NUMBER> --jq '.id')
+
+# 2. Link "<NUMBER> is blocked by <BLOCKER_NUMBER>"
+echo "{\"issue_id\":$BLOCKER_ID}" \
+  | gh api -X POST repos/family-tree-ai/family-tree/issues/<NUMBER>/dependencies/blocked_by --input -
+
+# 3. Link a child issue as a native Sub-issue of a parent Epic (e.g., #9 or #32)
+CHILD_ID=$(gh api repos/family-tree-ai/family-tree/issues/<CHILD_NUMBER> --jq '.id')
+echo "{\"sub_issue_id\":$CHILD_ID}" \
+  | gh api -X POST repos/family-tree-ai/family-tree/issues/<EPIC_NUMBER>/sub_issues --input -
+```
+
+### Verify issue types, priorities, and dependency counts across open issues
+```bash
+gh api repos/family-tree-ai/family-tree/issues --jq '.[] | {number, title, type: .type.name, priority: (.issue_field_values[]? | select(.issue_field_name=="Priority") | .single_select_option.name), blocked_by: .issue_dependencies_summary.total_blocked_by, blocking: .issue_dependencies_summary.total_blocking}'
 ```
 
 ### Add a progress comment to an existing issue
