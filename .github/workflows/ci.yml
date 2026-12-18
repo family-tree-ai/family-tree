@@ -40,7 +40,7 @@ jobs:
 
       - name: Validate Supabase migrations and synthetic seed
         run: |
-          supabase start -x studio,inbucket,realtime,logflare,vector,imgproxy,edge-runtime,supavisor
+          supabase start -x studio,mailpit,realtime,logflare,vector,imgproxy,edge-runtime,supavisor
           supabase db lint
 
       - name: Stop local Supabase
