@@ -29,15 +29,23 @@
    - **Create**.
 6. **Client ID** and **Client secret** are displayed. Keep this window open for the next step.
 
-## Step 2 — Supabase: Connect Google
-1. Open https://supabase.com/dashboard -> select the **family-tree** project.
-2. **Authentication** -> **Sign In / Providers** -> **Google**:
+## Step 2 — Supabase: Connect Google (Isolated `develop` & `production` Projects)
+We use **two separate Supabase projects** so development and testing never touch production family data:
+- **Develop (`family-tree-dev`):**
+  - Site URL: `https://family-tree-ai.github.io/family-tree/dev/`
+  - Redirect URLs: `http://localhost:5173/**` and `https://family-tree-ai.github.io/family-tree/dev/**`
+  - Uses a dedicated **Dev Google OAuth Client** (kept in Testing mode; Authorized JS origins: `http://localhost:5173` and `https://family-tree-ai.github.io`; Authorized redirect URI: `https://<dev-project-ref>.supabase.co/auth/v1/callback`).
+- **Production (`family-tree`):**
+  - Site URL: `https://family-tree-ai.github.io/family-tree/`
+  - Redirect URLs: `https://family-tree-ai.github.io/family-tree/**`
+  - Uses a dedicated **Prod Google OAuth Client** (Published; Authorized JS origin: `https://family-tree-ai.github.io`; Authorized redirect URI: `https://<prod-project-ref>.supabase.co/auth/v1/callback`).
+
+For each project in https://supabase.com/dashboard:
+1. Open **Authentication** -> **Sign In / Providers** -> **Google**:
    - Toggle on **Enable Sign in with Google**.
-   - Paste the **Client ID** and **Client Secret** from Google.
+   - Paste that environment's **Client ID** and **Client Secret** directly from Google Cloud Console.
    - **Save**.
-3. **Authentication** -> **URL Configuration**:
-   - **Site URL:** `http://localhost:5173` (update to the live site URL once deployed).
-   - **Redirect URLs** -> **Add URL**: `http://localhost:5173/**` -> **Save**.
+2. Open **Authentication** -> **URL Configuration** and verify the **Site URL** and **Redirect URLs** match the environment table above.
 
 ## Step 3 — Supabase: Create the Tables
 1. **SQL Editor** -> **New query**.
