@@ -12,7 +12,7 @@
 ## At the Start of Every Session, Read in Order
 
 1. This file (`CLAUDE.md`).
-2. `docs/ISSUE-TRACKING.md`: Mandatory GitHub Issue tracking for every change — opening/linking an issue and updating its status.
+2. `docs/ISSUE-TRACKING.md`: Mandatory GitHub Issue tracking for every change — managing the entire session in the ticket, uploading/updating independent artifacts via `issue-artifacts`, and keeping issue status synchronized.
 3. `docs/README.md`: Application documentation index (architecture, features, pages/UI, database & API, deployment/CI/CD, and processes).
 4. `PARTNER-HANDOFF.md`: Product overview, tech stack, codebase structure, domain concepts, and the full global roadmap with decisions.
 5. **If present**, `HANDOFF.local.md` (owner's machine only): Detailed status of the family site, research files, and open questions. Private — includes family member names.
