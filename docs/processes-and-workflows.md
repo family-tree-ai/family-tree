@@ -39,14 +39,14 @@ Because the repository is shared between collaborators with different local setu
 
 - **Git Workflow (Collaborators & AI Coding Agents):**
   1. Verify or create a **GitHub Issue** before starting work (see [Issue Tracking](ISSUE-TRACKING.md)).
-  2. Create a new **git worktree** and branch following `<prefix>/<issue-number>-<short-slug>` (e.g., `feat/6-bot-content`, `fix/12-oauth-redirect`, `docs/14-app-documentation`), based on `develop` (or `main` until `develop` is established under `#3`).
+  2. Create a new **git worktree** and branch following `<prefix>/<issue-number>-<short-slug>` (e.g., `feat/6-bot-content`, `fix/12-oauth-redirect`, `docs/14-app-documentation`), based on `develop` (or `production` for urgent `hotfix/*` fixes, which must be back-merged into `develop`).
   3. Commit using Conventional Commits referencing the issue (e.g., `docs(app): add architecture and feature guides (#14)`).
   4. Verify `npm run build` passes (and verify visually in a real browser on desktop and `720px` mobile for UI changes).
-  5. Push the branch, open a **Pull Request** targeting `develop` (or `main` until `develop` exists) with `Closes #<number>`, and update the issue status to `In Review`.
+  5. Push the branch, open a **Pull Request** targeting `develop` (or `production` for releases/hotfixes) with `Closes #<number>`, and update the issue status to `In Review`. Direct pushes to `develop` and `production` are blocked by GitHub Branch Protection Rulesets.
 - **Browser Upload Workflow (Owner's Machine):**
   - `git` and `gh` are never run on the owner's machine.
   - After changes, run `npm run prepare-upload`, which outputs safe files into `upload.local/` (split into folders `01`, `02`, … if over 100 files) and aborts if any private name or prohibited site name is found.
-  - The owner uploads the contents of `upload.local/` via GitHub's web UI (`Add file -> Upload files`) and manually deletes any removed files on GitHub.
+  - Because direct pushes to `develop` and `production` are blocked, upload the contents of `upload.local/` via GitHub's web UI (`Add file -> Upload files`) on the default **`develop`** branch and select **"Create a new branch for this commit and start a pull request"** targeting `develop`. Merge into `production` via a release Pull Request when ready to deploy. Manually delete any removed files via a PR targeting `develop` as well.
 
 ## GitHub Issue Tracking Lifecycle
 
