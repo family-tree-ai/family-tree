@@ -27,6 +27,7 @@ npm run build
 | Command / Script | Purpose |
 |---|---|
 | `npm run check-dist` | Scans `dist/` to ensure no private family strings or PDFs leaked into the build |
+| `npm run check-privacy` | Scans tracked repository files for prohibited genealogy site terms, private local files, and hardcoded secrets |
 | `npm run import:gedcom` | Parses a local `.ged` file into local JSON format (`scripts/import-gedcom.mjs`) |
 | `npm run geocode` | Geocodes place names for the map cache (`scripts/geocode.ts`) |
 | `npm run prepare-upload` | Copies safe project files into `upload.local/` (batched in sets of 100) and scans for family names and prohibited site names |
