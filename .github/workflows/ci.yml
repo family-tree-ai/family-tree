@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, production]
+  push:
+    branches-ignore: [develop, production, gh-pages, issue-artifacts]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  CI:
+    name: CI
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck, build & dist privacy check
+        run: npm run build
+
+      - name: Repository privacy & secret scan
+        run: npm run check-privacy
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: v3.7.0
+
+      - name: Validate Supabase migrations and synthetic seed
+        run: |
+          supabase start -x studio,mailpit,realtime,logflare,vector,imgproxy,edge-runtime,supavisor
+          supabase db lint
+
+      - name: Stop local Supabase
+        if: always()
+        run: command -v supabase >/dev/null && supabase stop --no-backup || true

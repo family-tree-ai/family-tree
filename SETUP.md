@@ -29,21 +29,46 @@
    - **Create**.
 6. **Client ID** and **Client secret** are displayed. Keep this window open for the next step.
 
-## Step 2 — Supabase: Connect Google
-1. Open https://supabase.com/dashboard -> select the **family-tree** project.
-2. **Authentication** -> **Sign In / Providers** -> **Google**:
-   - Toggle on **Enable Sign in with Google**.
-   - Paste the **Client ID** and **Client Secret** from Google.
-   - **Save**.
-3. **Authentication** -> **URL Configuration**:
-   - **Site URL:** `http://localhost:5173` (update to the live site URL once deployed).
-   - **Redirect URLs** -> **Add URL**: `http://localhost:5173/**` -> **Save**.
+## Step 2 — Supabase: Connect Google (Isolated `develop` & `production` Projects)
+We use **two separate Supabase projects** so development and testing never touch production family data:
+- **Develop (`family-tree-dev`):**
+  - Site URL: `https://family-tree-ai.github.io/family-tree/dev/`
+  - Redirect URLs: `http://localhost:5173/**` and `https://family-tree-ai.github.io/family-tree/dev/**`
+  - Uses a dedicated **Dev Google OAuth Client** (kept in Testing mode; Authorized JS origins: `http://localhost:5173` and `https://family-tree-ai.github.io`; Authorized redirect URI: `https://<dev-project-ref>.supabase.co/auth/v1/callback`).
+- **Production (`family-tree`):**
+  - Site URL: `https://family-tree-ai.github.io/family-tree/`
+  - Redirect URLs: `https://family-tree-ai.github.io/family-tree/**`
+  - Uses a dedicated **Prod Google OAuth Client** (Published; Authorized JS origin: `https://family-tree-ai.github.io`; Authorized redirect URI: `https://<prod-project-ref>.supabase.co/auth/v1/callback`).
 
-## Step 3 — Supabase: Create the Tables
-1. **SQL Editor** -> **New query**.
-2. Open `supabase/schema.sql` from the project directory, copy its **entire** contents, and paste into the editor.
-3. Click **Run**. You should see `Success. No rows returned`.
-   - If a warning about a "destructive operation" appears, that is expected: the script only replaces policies and functions and does not delete data.
+For each project in https://supabase.com/dashboard:
+1. Open **Authentication** -> **Sign In / Providers** -> **Google**:
+   - Toggle on **Enable Sign in with Google**.
+   - Paste that environment's **Client ID** and **Client Secret** directly from Google Cloud Console.
+   - **Save**.
+2. Open **Authentication** -> **URL Configuration** and verify the **Site URL** and **Redirect URLs** match the environment table above.
+
+## Step 3 — Supabase: Apply Database Migrations (Zero Manual SQL Edits)
+Schema changes are managed exclusively through **Supabase CLI migrations** under `supabase/migrations/` (never copy-paste schema DDL into the SQL Editor).
+
+1. **Local development (Docker + Supabase CLI):**
+   ```bash
+   npm run db:reset:local   # applies supabase/migrations/* and synthetic supabase/seed.sql
+   ```
+2. **Remote `develop` project (`family-tree-dev`):**
+   ```bash
+   supabase link --project-ref <dev-project-ref>
+   supabase db push
+   ```
+   *(Optionally load `supabase/seed.sql` on `develop` only — **never** on production.)*
+3. **Production baseline (one-time for existing `family-tree` prod):**
+   ```bash
+   supabase link --project-ref <prod-project-ref>
+   supabase migration repair --status applied 20261218194743
+   supabase db diff   # verify zero schema drift
+   ```
+4. **Authoring new schema changes:**
+   - Run `npm run db:migration:new <descriptive_name>` to generate a timestamped SQL file.
+   - Follow **expand-and-contract** (backward-compatible) migrations so live users are never disrupted.
 
 ## Step 4 — First Sign-In and Promoting Yourself to Admin
 1. In your browser, open http://localhost:5173.

@@ -27,9 +27,13 @@ npm run build
 | Command / Script | Purpose |
 |---|---|
 | `npm run check-dist` | Scans `dist/` to ensure no private family strings or PDFs leaked into the build |
+| `npm run check-privacy` | Scans tracked repository files for prohibited genealogy site terms, private local files, and hardcoded secrets |
 | `npm run import:gedcom` | Parses a local `.ged` file into local JSON format (`scripts/import-gedcom.mjs`) |
 | `npm run geocode` | Geocodes place names for the map cache (`scripts/geocode.ts`) |
 | `npm run prepare-upload` | Copies safe project files into `upload.local/` (batched in sets of 100) and scans for family names and prohibited site names |
+| `npm run db:migration:new <name>` | Creates a new timestamped Supabase CLI migration under `supabase/migrations/` |
+| `npm run db:lint` | Lints local Supabase SQL schema/migrations via `supabase db lint` |
+| `npm run db:reset:local` | Rebuilds the local Supabase database from `supabase/migrations/` and loads synthetic `supabase/seed.sql` |
 | `scripts/mockup-to-pdf.mjs` | Renders an HTML mockup into a PDF |
 | `scripts/session-to-markdown.mjs` | Converts session transcripts to Markdown |
 
@@ -39,21 +43,21 @@ Because the repository is shared between collaborators with different local setu
 
 - **Git Workflow (Collaborators & AI Coding Agents):**
   1. Verify or create a **GitHub Issue** before starting work (see [Issue Tracking](ISSUE-TRACKING.md)).
-  2. Create a new **git worktree** and branch following `<prefix>/<issue-number>-<short-slug>` (e.g., `feat/6-bot-content`, `fix/12-oauth-redirect`, `docs/14-app-documentation`), based on `develop` (or `main` until `develop` is established under `#3`).
+  2. Create a new **git worktree** and branch following `<prefix>/<issue-number>-<short-slug>` (e.g., `feat/6-bot-content`, `fix/12-oauth-redirect`, `docs/14-app-documentation`), based on `develop` (or `production` for urgent `hotfix/*` fixes, which must be back-merged into `develop`).
   3. Commit using Conventional Commits referencing the issue (e.g., `docs(app): add architecture and feature guides (#14)`).
   4. Verify `npm run build` passes (and verify visually in a real browser on desktop and `720px` mobile for UI changes).
-  5. Push the branch, open a **Pull Request** targeting `develop` (or `main` until `develop` exists) with `Closes #<number>`, and update the issue status to `In Review`.
+  5. Push the branch, open a **Pull Request** targeting `develop` (or `production` for releases/hotfixes) with `Closes #<number>`, and update the issue status to `In Review`. Direct pushes to `develop` and `production` are blocked by GitHub Branch Protection Rulesets.
 - **Browser Upload Workflow (Owner's Machine):**
   - `git` and `gh` are never run on the owner's machine.
   - After changes, run `npm run prepare-upload`, which outputs safe files into `upload.local/` (split into folders `01`, `02`, … if over 100 files) and aborts if any private name or prohibited site name is found.
-  - The owner uploads the contents of `upload.local/` via GitHub's web UI (`Add file -> Upload files`) and manually deletes any removed files on GitHub.
+  - Because direct pushes to `develop` and `production` are blocked, upload the contents of `upload.local/` via GitHub's web UI (`Add file -> Upload files`) on the default **`develop`** branch and select **"Create a new branch for this commit and start a pull request"** targeting `develop`. Merge into `production` via a release Pull Request when ready to deploy. Manually delete any removed files via a PR targeting `develop` as well.
 
 ## GitHub Issue Tracking Lifecycle
 
-Every meaningful change (code, database migrations, infrastructure, CI/CD, or documentation) must be linked to a GitHub Issue in `family-tree-ai/family-tree`. Agents must manage the **entire working session** inside the ticket — posting kickoff plans, decisions, progress checkpoints, and verification summaries, and uploading/updating standalone session artifacts (plans, specs, walkthroughs, reports) as independent files on the `issue-artifacts` orphan branch (`issue-<N>/<filename>`) linked from the ticket. Full details and CLI commands live in [`docs/ISSUE-TRACKING.md`](ISSUE-TRACKING.md).
+Every meaningful change (code, database migrations, infrastructure, CI/CD, or documentation) must be linked to a GitHub Issue in `family-tree-ai/family-tree`. Every new ticket must include a native Issue Type, **Priority** (native `Priority` field + `priority:*` label), and native GitHub **Relationships** (`Blocked by`/`Blocking` dependencies and parent Epic `Sub-issues`). Agents must manage the **entire working session** inside the ticket — posting kickoff plans, decisions, progress checkpoints, and verification summaries, and uploading/updating standalone session artifacts (plans, specs, walkthroughs, reports) as independent files on the `issue-artifacts` orphan branch (`issue-<N>/<filename>`) linked from the ticket. Full details and CLI commands live in [`docs/ISSUE-TRACKING.md`](ISSUE-TRACKING.md).
 
 Summary of the status lifecycle:
-1. **`Todo`** (`status:todo`) — Issue created with native Issue Type (`Task`, `Feature`, or `Bug`), labels, scope checklist, and acceptance criteria.
+1. **`Todo`** (`status:todo`) — Issue created with native Issue Type (`Task`, `Feature`, or `Bug`), Priority (`Priority` field + `priority:*` label), native Relationships (`Blocked by` / Epic `Sub-issues`), labels, scope checklist, and acceptance criteria.
 2. **`In Progress`** (`status:in-progress`) — Set immediately when work starts.
 3. **`Blocked`** (`status:blocked`) — Set with an explanatory comment if external input, secrets, or dependencies block progress.
 4. **`In Review`** (`status:in-review`) — Set when the PR is open and ready for review; completed checklist items checked off.

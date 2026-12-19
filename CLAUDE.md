@@ -12,7 +12,7 @@
 ## At the Start of Every Session, Read in Order
 
 1. This file (`CLAUDE.md`).
-2. `docs/ISSUE-TRACKING.md`: Mandatory GitHub Issue tracking for every change — managing the entire session in the ticket, uploading/updating independent artifacts via `issue-artifacts`, and keeping issue status synchronized.
+2. `docs/ISSUE-TRACKING.md`: Mandatory GitHub Issue tracking for every change — setting Priority (`Priority` field + `priority:*` label) and native Relationships (`Blocked by`/`Blocking` & Epic `Sub-issues`) on every ticket, managing the entire session in the ticket, uploading/updating independent artifacts via `issue-artifacts`, and keeping issue status synchronized.
 3. `docs/README.md`: Application documentation index (architecture, features, pages/UI, database & API, deployment/CI/CD, and processes).
 4. `PARTNER-HANDOFF.md`: Product overview, tech stack, codebase structure, domain concepts, and the full global roadmap with decisions.
 5. **If present**, `HANDOFF.local.md` (owner's machine only): Detailed status of the family site, research files, and open questions. Private — includes family member names.
@@ -24,8 +24,8 @@
 
 1. **Repository language is English only:** All documentation, comments, scripts, mockups, commits, issues, and PRs must be written in **English**. Non-English languages are permitted **only** for application translation/internationalization purposes (e.g. `src/lib/i18n.ts`, `src/lib/nativeLangs.ts`, localized app pages, and multilingual script-handling logic).
 2. **On the owner's machine, Claude never runs `git` or `gh` at all.** The `git` installation there belongs to work.
-   - **One repo, `family-tree`**, for the entire project: code, docs, mockups. Every push to `main` also deploys the site.
-   - The owner uploads via browser: `npm run prepare-upload` copies the entire project **except the family's private files** into `upload.local`, and the owner drags the contents to GitHub (`Add file -> Upload files`). If there are more than 100 files, the script splits them into folders `01`, `02`, etc. Files deleted from the project must also be deleted manually on GitHub.
+   - **One repo, `family-tree`**, for the entire project: code, docs, mockups. `develop` is the default integration branch; every merged release PR into `production` deploys the live site.
+   - The owner uploads via browser: `npm run prepare-upload` copies the entire project **except the family's private files** into `upload.local`, and the owner drags the contents to GitHub (`Add file -> Upload files`) on `develop`, selecting **"Create a new branch for this commit and start a pull request"** targeting `develop` (direct pushes to `develop` and `production` are blocked). If there are more than 100 files, the script splits them into folders `01`, `02`, etc. Files deleted from the project must also be deleted manually via a PR on GitHub.
    - The partner works with `git` normally on their machine. Before the owner starts working, sync their local folder with what the partner pushed.
 3. **Private family files are never uploaded to the repo or anywhere else:** `*.ged`, `src/data/*.local.json`, `src/data/sources.local/`, `*.local.md`, `notes.local/`, `.env.local`, and `design-backup.local/`. All are excluded in `.gitignore`. Even in tracked files (including this file, `PARTNER-HANDOFF.md`, and mockups), never write family member names. `npm run build` fails if a family name leaks into `dist`, and `prepare-upload` aborts if one is found in any file.
 4. **Secrets never go through chat:** Database password, Supabase `service_role`/secret key, Google Client Secret, and user API keys. Never ask for or accept them in chat. Enter them only directly in the provider dashboards or in `.env.local`. The public (`publishable`) Supabase key is fine.
@@ -45,7 +45,7 @@
   1. Update any affected documentation in `docs/` so it stays accurate as the app evolves.
   2. Add a line to `HANDOFF.local.md`, and if anything in the product or structure changed, update `PARTNER-HANDOFF.md` as well.
   3. Run `npm run prepare-upload`, and tell the owner how many files (or folders) to upload from `upload.local`, along with a short commit description.
-  4. If `supabase/schema.sql` changed: tell the owner to re-run it in the Supabase SQL Editor.
+  4. If the database schema needs changes: author a versioned Supabase CLI migration via `npm run db:migration:new <name>` under `supabase/migrations/` (never edit production manually in the SQL Editor) using backward-compatible expand-and-contract steps.
 
 ## Running Locally
 
@@ -62,7 +62,7 @@ npm run prepare-upload                     # upload.local/ = entire project exce
 | What | Where |
 |---|---|
 | Live site | https://family-tree-ai.github.io/family-tree/ |
-| Database source of truth | `supabase/schema.sql` (always idempotent) |
+| Database source of truth | `supabase/migrations/` & `supabase/config.toml` (versioned Supabase CLI migrations; `supabase/seed.sql` for local/dev synthetic data only) |
 | Application documentation | `docs/` (index in `docs/README.md`) |
 | Mockups (copies for republishing from another Claude account) | `docs/mockups/` |
 | Global mockup as PDF and shortcut | `My Family Tree - mockup.pdf`, `My Family Tree - mockup.url` |

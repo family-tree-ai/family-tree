@@ -30,28 +30,71 @@ Defined in [`.env.example`](../.env.example):
 
 > **Security Rule:** Secret keys (Supabase `service_role` key, database password, Google OAuth Client Secret, personal AI API keys) are **never** stored in `.env*` files committed to the repo, never prefixed with `VITE_`, and never shared in chat.
 
-## Current Deployment (GitHub Pages)
+## Branching Model, Protection Rulesets & Environments
 
-The live site is currently deployed via GitHub Actions ([`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml)):
+The repository remains **public** (providing unlimited GitHub Actions minutes, free GitHub Pages hosting, and free Branch Protection Rulesets & Environments with Required Reviewers) while enforcing strict public-repo privacy guardrails.
+
+### Long-Lived Branches
+- **`develop`** *(default branch)*: Integration branch. All `feat/*`, `fix/*`, `docs/*`, and `chore/*` Pull Requests target `develop`.
+- **`production`**: Live production branch. Only updated via reviewed Pull Requests from `develop` (releases) or `hotfix/*` (which are back-merged into `develop`).
+- `main` has been retired and renamed to `production`.
+
+### GitHub Branch Protection Rulesets
+- **`Protect production`:** Requires a Pull Request before merging, at least **1 approving review** (stale reviews dismissed on new pushes), and blocks force pushes and branch deletion.
+- **`Protect develop`:** Requires a Pull Request before merging and blocks force pushes and branch deletion.
+- *(Once `#7` adds the `CI` workflow, the `CI` required status check will be attached to both rulesets.)*
+
+### GitHub Environments
+- **`develop`:** Restricted to deployments from the `develop` branch only (auto-deploy allowed). Targets the isolated **`family-tree-dev`** Supabase project (`https://family-tree-ai.github.io/family-tree/dev/`).
+- **`production`:** Restricted to deployments from the `production` branch only, with **Required Reviewers** enabled for manual deployment approval. Targets the live **`family-tree`** Supabase project (`https://family-tree-ai.github.io/family-tree/`).
+- **`github-pages`:** Restricted to `production` for the current GitHub Pages workflow (until `#7` transitions to multi-environment GitHub Pages `/dev/` + `/`).
+
+### Environment-Scoped Variables & Secrets (`develop` & `production`)
+Each GitHub Environment (`develop` and `production`) stores its own isolated configuration — never committed to git and never shared in chat:
+
+| Scope | Name | Kind | Purpose |
+|---|---|---|---|
+| `develop` / `production` | `VITE_SUPABASE_URL` | Variable | Public Supabase project URL for that environment |
+| `develop` / `production` | `VITE_SUPABASE_PUBLISHABLE_KEY` | Variable | Public publishable API key for that environment (protected by RLS) |
+| `develop` / `production` | `SUPABASE_REGION` | Variable | Supabase AWS region (`eu-central-1` for dev, `ap-southeast-2` for prod) used to construct the Session Pooler URI |
+| `develop` / `production` | `SUPABASE_PROJECT_REF` | Secret | Project ref for constructing the project-isolated Session Pooler URI |
+| `develop` / `production` | `SUPABASE_DB_PASSWORD` | Secret | Project Postgres password for `supabase db push --db-url` (zero account-wide token needed) |
+
+> **Session Isolation:** Supabase stores browser auth tokens in `localStorage` keyed by project ref (`sb-<project-ref>-auth-token`), so separate Dev and Prod Supabase projects keep auth sessions completely isolated even under the same `github.io` origin. Legacy repository-level `VITE_SUPABASE_*` variables remain only until `#7` switches workflows to read from the `develop` and `production` environments.
+
+## CI/CD Pipelines (GitHub Actions + GitHub Pages `gh-pages`)
+
+Three GitHub Actions workflows automate validation, database migrations, and independent `develop` (`/dev/`) and `production` (`/`) deployments on the `gh-pages` branch:
+
+1. **PR & Branch CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)):**
+   - Runs on every Pull Request to `develop` or `production` (and pushes to feature branches).
+   - Executes `npm ci`, `npm run build` (`tsc -b` + `vite build` + `check-dist`), `npm run check-privacy` (prohibited-term, private-file, and secret scan), and spins up local Supabase (`supabase start` + `supabase db lint`) to validate all `supabase/migrations/` and synthetic `supabase/seed.sql`.
+2. **Develop Deployment ([`.github/workflows/deploy-develop.yml`](../.github/workflows/deploy-develop.yml)):**
+   - Triggers on push to `develop` (or `workflow_dispatch`), using the `develop` GitHub Environment.
+   - Runs `supabase db push` against `family-tree-dev` (aborts on failure before building), builds the SPA with `develop` variables, injects `<meta name="robots" content="noindex, nofollow">` + `robots.txt`, publishes `dist/` to `gh-pages` under `/dev/` (preserving root `/`), and runs a post-deploy smoke test on `https://family-tree-ai.github.io/family-tree/dev/`.
+3. **Production Deployment ([`.github/workflows/deploy-production.yml`](../.github/workflows/deploy-production.yml)):**
+   - Triggers on push to `production` (or `workflow_dispatch`), gated by the `production` GitHub Environment's **Required Reviewers** approval.
+   - Runs `supabase db push` against `family-tree-prod` (**never** runs `seed.sql`), builds the SPA with `production` variables, publishes `dist/` to `gh-pages` root `/` with `exclude_assets: 'dev'` (preserving `/dev/`), and runs a post-deploy smoke test on `/` and `/privacy.html`.
 
 ```mermaid
 flowchart LR
-    Push["Push to main (or manual workflow_dispatch)"] --> Build["Job: build (ubuntu-latest, Node 22)"]
-    Build --> CI["npm ci -> npm run build (with VITE_SUPABASE_* repo vars)"]
-    CI --> Artifact["upload-pages-artifact (dist/)"]
-    Artifact --> Deploy["Job: deploy (deploy-pages -> github-pages env)"]
+    PR["PR -> develop / production"] --> CI["ci.yml: build + check-dist + check-privacy + Supabase migration lint"]
+    DevPush["Merge -> develop"] --> DevDB["supabase db push (family-tree-dev)"] --> DevDeploy["gh-pages /dev/ (noindex) + smoke test"]
+    ProdPush["Release PR -> production"] --> Gate["Required Reviewers approval"] --> ProdDB["supabase db push (family-tree-prod)"] --> ProdDeploy["gh-pages / (preserve /dev/) + smoke test"]
 ```
 
-- **Trigger:** Every push to `main`, or manual trigger (`workflow_dispatch`).
-- **Concurrency:** `group: pages` with `cancel-in-progress: true`.
-- **GitHub Repository Variables Required:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
-- **Database Updates (Current):** When `supabase/schema.sql` changes, it is currently applied manually in the Supabase SQL Editor (idempotent script).
+*(Legacy `.github/workflows/deploy.yml` and repository-level `VITE_SUPABASE_*` variables are retired once `gh-pages` multi-environment deployments are verified live.)*
 
 ### Google OAuth & Supabase Redirect Configuration
 
-For production and local environments (see [`SETUP.md`](../SETUP.md)):
-- **Google Cloud Console:** Authorized JavaScript origins include `http://localhost:5173` and the live site origin (`https://family-tree-ai.github.io`); Authorized redirect URI points to `https://<project-ref>.supabase.co/auth/v1/callback`.
-- **Supabase Auth URL Configuration:** `Site URL` is set to the live site URL (`https://family-tree-ai.github.io/family-tree/`), with `http://localhost:5173/**` and `https://family-tree-ai.github.io/family-tree/**` listed under `Redirect URLs`.
+We maintain two completely isolated environments (see [`SETUP.md`](../SETUP.md)):
+
+| Environment | GitHub Pages URL | Supabase Site URL | Supabase Redirect URLs | Google OAuth Client |
+|---|---|---|---|---|
+| **Develop (`family-tree-dev`)** | `https://family-tree-ai.github.io/family-tree/dev/` | `https://family-tree-ai.github.io/family-tree/dev/` | `http://localhost:5173/**`, `https://family-tree-ai.github.io/family-tree/dev/**` | Separate Dev OAuth client (Testing mode; JS origins: `http://localhost:5173`, `https://family-tree-ai.github.io`) |
+| **Production (`family-tree`)** | `https://family-tree-ai.github.io/family-tree/` | `https://family-tree-ai.github.io/family-tree/` | `https://family-tree-ai.github.io/family-tree/**` | Published Prod OAuth client (JS origin: `https://family-tree-ai.github.io`) |
+
+- **Google Cloud Console Authorized Redirect URI (per client):** `https://<env-project-ref>.supabase.co/auth/v1/callback`.
 - **Troubleshooting Post-Login 404 Redirects:** `AuthGate.tsx` passes `location.origin + location.pathname` dynamically as `redirectTo`. If that URL is missing from Supabase's **Redirect URLs** allowlist, Supabase Auth silently falls back to the configured **Site URL** (which causes a `404` if `Site URL` still points to a previous repository or domain). Update both **Site URL** and **Redirect URLs** in **Supabase Dashboard -> Authentication -> URL Configuration**.
 
 ## Planned Deployment & CI/CD Architecture (Issue `#9` Epic)
@@ -60,8 +103,8 @@ The repository has an active roadmap under the **Cloud Deployment & CI/CD** mile
 
 | Phase | Tracking Issues | Planned Architecture |
 |---|---|---|
-| **Phase 1 — Branches & Isolated Envs** | `#3`, `#4` | Establish protected `develop` and `production` branches with GitHub Environments, plus isolated `develop` and `production` Supabase projects and Google OAuth clients |
-| **Phase 2 — Automated DB Migrations** | `#1` | Adopt Supabase CLI migrations and synthetic seeding so zero manual SQL Editor changes are needed |
-| **Phase 3 — Cloudflare Workers** | `#5`, `#6` | Host the SPA on **Cloudflare Workers with Static Assets** for `develop` and `production`, and add a Worker layer that exposes public tree content (deceased individuals) to search engines and AI bots |
-| **Phase 4 — Full GitHub Actions CI/CD** | `#7` | Add PR validation workflows, automated `deploy-develop` on merges to `develop`, and gated `deploy-production` releases |
+| **Phase 1 — Branches & Isolated Envs** | `#3` (done), `#4` (done) | Protected `develop` and `production` branches with GitHub Environments (`#3`), plus isolated `develop` (`family-tree-dev`) and `production` (`family-tree`) Supabase projects and Google OAuth clients (`#4`) |
+| **Phase 2 — Automated DB Migrations** | `#1` (in review) | Supabase CLI migrations (`supabase/migrations/`), `supabase/config.toml`, synthetic `supabase/seed.sql`, and `db:*` npm scripts |
+| **Phase 3 — Cloudflare Workers *(Deferred)*** | `#5`, `#6` | Deferred while public on free GitHub Pages; future upgrade to **Cloudflare Workers with Static Assets** and edge bot/AI-bot content rendering |
+| **Phase 4 — Full GitHub Actions CI/CD** | `#7` (in review) | `ci.yml` PR checks (build, privacy scan, Supabase migration validation), automated `deploy-develop.yml` (`/dev/`), and gated `deploy-production.yml` (`/`) via `gh-pages` |
 | **Phase 5 — Releases & Quality Gates** | `#8` | Add semantic versioning, automated GitHub Releases, and baseline lint/test CI gates |

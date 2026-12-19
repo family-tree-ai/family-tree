@@ -1,0 +1,106 @@
+name: Deploy Develop
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-develop
+  cancel-in-progress: false
+
+jobs:
+  deploy-develop:
+    name: Deploy to Develop
+    runs-on: ubuntu-latest
+    environment:
+      name: develop
+      url: https://family-tree-ai.github.io/family-tree/dev/
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: v3.7.0
+
+      - name: Push Supabase migrations to family-tree-dev
+        env:
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_REGION: ${{ vars.SUPABASE_REGION }}
+        run: |
+          ENCODED_PW=$(node -e 'process.stdout.write(encodeURIComponent(process.env.SUPABASE_DB_PASSWORD))')
+          echo "::add-mask::$ENCODED_PW"
+          for POOLER in aws-0 aws-1 aws-2; do
+            DB_URL="postgresql://postgres.${SUPABASE_PROJECT_REF}:${ENCODED_PW}@${POOLER}-${SUPABASE_REGION}.pooler.supabase.com:5432/postgres"
+            echo "Pushing migrations via ${POOLER}-${SUPABASE_REGION}.pooler.supabase.com..."
+            if OUTPUT=$(supabase db push --yes --include-seed --remote="$DB_URL" 2>&1); then
+              echo "$OUTPUT"
+              exit 0
+            fi
+            echo "$OUTPUT"
+            if echo "$OUTPUT" | grep -Eqi "tenant.+not found"; then
+              echo "Project not on ${POOLER}; trying next pooler shard..."
+              continue
+            fi
+            exit 1
+          done
+          echo "::error::Could not locate Supabase Session Pooler shard for ${SUPABASE_REGION}."
+          exit 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build SPA (develop)
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run build
+
+      - name: Inject noindex metadata for dev environment
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const p = "dist/index.html";
+            let html = fs.readFileSync(p, "utf8");
+            if (!html.includes("noindex")) {
+              html = html.replace("</head>", "  <meta name=\"robots\" content=\"noindex, nofollow\" />\n</head>");
+              fs.writeFileSync(p, html, "utf8");
+            }
+          '
+          printf "User-agent: *\nDisallow: /\n" > dist/robots.txt
+
+      - name: Publish dist/ to gh-pages (/dev/)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./dist
+          destination_dir: dev
+          commit_message: "deploy(develop): ${{ github.sha }}"
+
+      - name: Post-deploy smoke test (/dev/)
+        run: |
+          URL="https://family-tree-ai.github.io/family-tree/dev/"
+          for i in 1 2 3 4 5 6 7 8; do
+            STATUS=$(curl -sS -o /tmp/dev_index.html -w "%{http_code}" "$URL" || echo "000")
+            if [ "$STATUS" = "200" ] && grep -qi "noindex" /tmp/dev_index.html; then
+              echo "Smoke test passed: $URL returned HTTP 200 with noindex meta tag."
+              exit 0
+            fi
+            echo "Attempt $i: HTTP $STATUS — waiting 10s for GitHub Pages propagation..."
+            sleep 10
+          done
+          echo "::warning::GitHub Pages /dev/ did not return HTTP 200 with noindex within 80s (verify Pages source is set to gh-pages branch)."
+          exit 1
