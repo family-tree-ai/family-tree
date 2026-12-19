@@ -56,7 +56,9 @@ Each GitHub Environment (`develop` and `production`) stores its own isolated con
 |---|---|---|---|
 | `develop` / `production` | `VITE_SUPABASE_URL` | Variable | Public Supabase project URL for that environment |
 | `develop` / `production` | `VITE_SUPABASE_PUBLISHABLE_KEY` | Variable | Public publishable API key for that environment (protected by RLS) |
-| `develop` / `production` | `SUPABASE_DB_URL` | Secret | Project-isolated Postgres Session Pooler URI for `supabase db push --db-url` (zero account-wide token needed) |
+| `develop` / `production` | `SUPABASE_REGION` | Variable | Supabase AWS region (`eu-central-1` for dev, `ap-southeast-2` for prod) used to construct the Session Pooler URI |
+| `develop` / `production` | `SUPABASE_PROJECT_REF` | Secret | Project ref for constructing the project-isolated Session Pooler URI |
+| `develop` / `production` | `SUPABASE_DB_PASSWORD` | Secret | Project Postgres password for `supabase db push --db-url` (zero account-wide token needed) |
 
 > **Session Isolation:** Supabase stores browser auth tokens in `localStorage` keyed by project ref (`sb-<project-ref>-auth-token`), so separate Dev and Prod Supabase projects keep auth sessions completely isolated even under the same `github.io` origin. Legacy repository-level `VITE_SUPABASE_*` variables remain only until `#7` switches workflows to read from the `develop` and `production` environments.
 
