@@ -30,7 +30,7 @@ The main application switches between three top-level views (`view: 'tree' | 'ma
   - Search input (`SearchBox.tsx`) to find and jump to any person.
   - View switcher (Tree, Map, Admin for admins).
   - **Upcoming Events Bell** (`EventsBell.tsx`) with badge count and dropdown list.
-  - **Account Menu** (`AccountMenu`): Language selector, auto-translate toggle (when supported by browser), Export ZIP trigger (for `member`/`admin`), sign-in/register/sign-out actions, and dev admin toggle in local mode.
+  - **Account Menu** (`AccountMenu`): Language selector, auto-translate toggle (when supported by browser), Export ZIP trigger (for `member`/`admin`), sign-in/register/sign-out actions, dev admin toggle in local mode, and a footer with the Privacy link and build-time app version (`v<package.json version>`).
 - **Filter Chips (`FilterChips`):**
   - Lineage side (`all`, `father`, `mother`).
   - Ancestor depth (`up`) and descendant depth (`down`).

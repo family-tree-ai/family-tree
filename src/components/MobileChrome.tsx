@@ -95,7 +95,11 @@ export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge
             {onSignOut && (
               <button className="m-menu-item" onClick={run(onSignOut)}><Icon name="signOut" /><span>{t('signOut')}</span></button>
             )}
-            <a className="m-menu-privacy" href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">{t('privacy')}</a>
+            <div className="m-menu-foot">
+              <a className="m-menu-privacy" href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">{t('privacy')}</a>
+              <span aria-hidden="true">·</span>
+              <span className="m-menu-ver" dir="ltr">v{__APP_VERSION__}</span>
+            </div>
           </div>
         </>
       )}
