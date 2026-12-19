@@ -1,5 +1,10 @@
+import fs from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+
+const { version: appVersion } = JSON.parse(
+  fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+) as { version: string };
 
 /**
  * Private family files (*.local.json: the GEDCOM import, research, places) exist only on
@@ -24,6 +29,9 @@ function keepPrivateDataOut(): Plugin {
 export default defineConfig({
   plugins: [keepPrivateDataOut(), react()],
   base: './',
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+  },
   // the upload copy and notes are rewritten by scripts; watching them can crash the dev server on Windows
   server: { watch: { ignored: ['**/upload.local/**', '**/sources.local/**', '**/notes.local/**', '**/design-backup.local/**', '**/dist/**'] } },
 });
