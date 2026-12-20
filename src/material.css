@@ -341,6 +341,13 @@ h1, h2, h3 { font-weight: 400; }
 .ai-key-default-checks { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; }
 .ai-key-check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
 
+/* Full backup & restore UI (Issue #38) */
+.backup-disclaimer { font-size: 13px; color: var(--ink-2); background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.backup-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
+.backup-card h3 { margin: 0; font-size: 15px; }
+.restore-preview { border-radius: 10px; padding: 10px 12px; background: var(--surface-2); font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+.restore-warnings { margin: 0; padding-inline-start: 18px; color: var(--ink-2); font-size: 12px; }
+
 .modal-backdrop { background: rgb(0 0 0 / 0.32); }
 .modal { background: var(--surface-3); border-radius: 28px; box-shadow: var(--shadow-3); padding: 0 24px 24px; width: min(760px, 100%); }
 .modal h2 { font-family: var(--font); font-weight: 400; font-size: 24px; }

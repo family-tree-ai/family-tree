@@ -53,12 +53,13 @@ This document inventories every user-facing and administrative feature currently
   - Includes a "Show original" toggle and a per-browser preference (`autoTranslate`).
   - Translations are transient and never persisted to the database.
 
-### 8. Export & Backup (`ExportDialog.tsx`, `src/lib/exporter.ts`, `src/lib/zip.ts`, `src/lib/fullLayout.ts`)
-- Available to all signed-in family members (`member` and `admin`; disabled for `guest` and `pending`).
-- Generates a client-side **ZIP archive** containing:
-  - Full-tree **SVG chart** (`fullLayout.ts`).
-  - Standalone HTML/text pages per person.
-  - Standard **GEDCOM** file for interoperability with external genealogy software.
+### 8. Export, Full Backup & Restore (`ExportDialog.tsx`, `src/lib/backup.ts`, `src/lib/exporter.ts`, `src/lib/zip.ts`, `src/lib/fullLayout.ts`)
+- Available to signed-in family members (`editor`/`member` and `owner`/`admin`; disabled for `guest`, `viewer`, and `pending`).
+- Displays a localized **"use at your own risk — download regular full backups"** notice and tracks the latest backup timestamp in browser preferences.
+- **Full Backup & Restore (`src/lib/backup.ts`, Issue `#38`):**
+  - One-click **Full Backup ZIP** containing a standard **GEDCOM 5.5.1** file (`tree.ged`) with immutable unique person IDs (`@I_<person_id>@` / `_UID`), companion **`metadata.json`** preserving native-script names, `nativeLang`, custom facts, document metadata, and research records, plus all portraits and documents organized under `media/photos/<person_id>/` and `media/docs/<person_id>/`.
+  - One-click **Restore from Backup ZIP** (for editors and owners): validates archive structure and GEDCOM markers, displays a pre-import summary (people, unions, photos, documents, warnings), uploads all media to the target tree's `tree_id`-scoped Storage, and re-links every asset strictly by unique `person_id` (never by name, preventing collisions for duplicate-named relatives).
+- **Custom Scoped Export (`src/lib/exporter.ts`):** Generates a client-side **ZIP archive** containing a full-tree **SVG chart** (`fullLayout.ts`), standalone HTML/text pages per person, and optional GEDCOM.
 
 ### 9. Research Findings & Confidence Scoring (`ReviewPage.tsx`, `ResearchTree.tsx`, `PersonReview.tsx`, `src/lib/score.ts`)
 - **Findings (`Finding`):** Structured proposals from genealogical research (`type: 'field'` for updates like dates, places, bios, facts, photos, documents; or `type: 'newPerson'` for newly discovered relatives).

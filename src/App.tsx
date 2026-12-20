@@ -21,6 +21,7 @@ import {
   type TreeMembership,
 } from './lib/supabase';
 import { parseJoinCodeFromHash } from './lib/invites';
+import { restoreBackupPreview } from './lib/backup';
 import { LocalStore } from './data/store';
 import { cloudStore, type Suggestion } from './data/cloudStore';
 import { DECISIONS_KEY, LOCAL_FINDINGS, SEED_DATA, localSavedData, localSavedDecisions } from './data/localSeed';
@@ -1129,6 +1130,15 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
             currentId={selectedId ?? focusId}
             findings={isAdmin ? findings : []}
             decisions={decisions}
+            treeName={activeMembership?.name || t('appTitle')}
+            onRestore={isEditor ? async (preview, onProgress) => {
+              const restored = await restoreBackupPreview(preview, {
+                uploadPhoto: (id, blob) => (cloud ? cloudStore.uploadPhoto(id, blob) : localStore.uploadPhoto(id, blob)),
+                uploadFile: (id, blob, name) => (cloud ? cloudStore.uploadFile(id, blob, name) : localStore.uploadFile(id, blob, name)),
+                onProgress,
+              });
+              commit(restored, 'Restore from full backup ZIP');
+            } : undefined}
             onClose={() => setExporting(false)}
           />
         )}
