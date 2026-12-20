@@ -323,6 +323,24 @@ h1, h2, h3 { font-weight: 400; }
 .next-step-banner { justify-content: space-between; }
 .next-step-actions { display: flex; align-items: center; gap: 6px; flex: none; }
 
+/* Settings -> AI Research Keys modal (Issue #25) */
+.settings-modal { width: min(620px, 94vw); max-height: 88vh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.settings-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.settings-head h2 { margin: 0 0 4px; }
+.ai-keys-notice { font-size: 13px; color: var(--ink-2); background: var(--surface-2); border-radius: 12px; padding: 10px 14px; border: 1px solid var(--line); }
+.ai-keys-list { display: flex; flex-direction: column; gap: 12px; }
+.ai-key-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
+.ai-key-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ai-key-card-head > div { display: flex; align-items: center; gap: 8px; }
+.ai-key-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ai-key-actions, .ai-key-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ai-key-form input { flex: 1; min-width: 180px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--ink); font: inherit; }
+.ai-key-ok { margin: 0; font-size: 13px; color: #2e7d32; }
+.ai-key-defaults { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--surface-2); }
+.ai-key-defaults h3 { margin: 0 0 4px; font-size: 15px; }
+.ai-key-default-checks { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; }
+.ai-key-check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+
 .modal-backdrop { background: rgb(0 0 0 / 0.32); }
 .modal { background: var(--surface-3); border-radius: 28px; box-shadow: var(--shadow-3); padding: 0 24px 24px; width: min(760px, 100%); }
 .modal h2 { font-family: var(--font); font-weight: 400; font-size: 24px; }

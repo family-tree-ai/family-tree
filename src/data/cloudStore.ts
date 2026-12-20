@@ -13,7 +13,9 @@ import {
   type TreeMembership,
   type TreeRole,
   type TreeVisibility,
+  type UserApiKey,
 } from '../lib/supabase';
+import type { AiProvider } from '../lib/aiKeys';
 import { generateInviteCode } from '../lib/invites';
 import { diffData, type Change } from '../lib/diff';
 import { prefs } from '../lib/prefs';
@@ -482,6 +484,55 @@ export class CloudStore {
       tree_id: string;
       tree_name: string;
       role: TreeRole;
+    };
+  }
+
+  // ---------- personal AI research keys (Supabase Vault, Issue #25) ----------
+
+  async listUserApiKeys(): Promise<UserApiKey[]> {
+    const uid = await this.userId();
+    if (!uid) return [];
+    try {
+      return must(
+        await sb()
+          .from('user_api_keys')
+          .select('id, provider, key_hint, is_active, use_by_default, run_count, estimated_spend_usd, last_validated_at, created_at, updated_at')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: true }),
+      ) as UserApiKey[];
+    } catch {
+      return [];
+    }
+  }
+
+  async saveUserApiKey(provider: AiProvider, apiKey: string, useByDefault = true): Promise<UserApiKey> {
+    return must(
+      await sb().rpc('upsert_user_api_key', {
+        p_provider: provider,
+        p_api_key: apiKey.trim(),
+        p_use_by_default: useByDefault,
+      }),
+    ) as UserApiKey;
+  }
+
+  async deleteUserApiKey(provider: AiProvider): Promise<void> {
+    must(await sb().rpc('delete_user_api_key', { p_provider: provider }));
+  }
+
+  async setUserApiKeyDefault(provider: AiProvider, useByDefault: boolean): Promise<UserApiKey> {
+    return must(
+      await sb().rpc('set_user_api_key_default', {
+        p_provider: provider,
+        p_use_by_default: useByDefault,
+      }),
+    ) as UserApiKey;
+  }
+
+  async validateUserApiKey(provider: AiProvider): Promise<{ valid: boolean; reason?: string | null; last_validated_at?: string | null }> {
+    return must(await sb().rpc('validate_user_api_key', { p_provider: provider })) as {
+      valid: boolean;
+      reason?: string | null;
+      last_validated_at?: string | null;
     };
   }
 

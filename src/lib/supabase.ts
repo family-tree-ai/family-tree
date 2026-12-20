@@ -71,6 +71,19 @@ export interface InvitePreview {
   inviter_name?: string | null;
 }
 
+export interface UserApiKey {
+  id: string;
+  provider: 'anthropic' | 'openai' | 'gemini';
+  key_hint: string | null;
+  is_active: boolean;
+  use_by_default: boolean;
+  run_count: number;
+  estimated_spend_usd: number;
+  last_validated_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 /** Map a per-tree membership role to the app's UI permission role. */
 export function treeRoleToAppRole(role: TreeRole): Role {
   if (role === 'owner') return 'admin';
