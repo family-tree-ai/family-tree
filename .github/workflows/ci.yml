@@ -65,6 +65,13 @@ jobs:
           supabase start -x studio,mailpit,realtime,logflare,vector,imgproxy,edge-runtime,supavisor
           supabase db lint
 
+      - name: Run multi-tenant RLS & Storage security test suite
+        run: |
+          set -a
+          eval "$(supabase status -o env | grep -E '^[A-Z0-9_]+=')"
+          set +a
+          npm run test:rls
+
       - name: Stop local Supabase
         if: always()
         run: command -v supabase >/dev/null && supabase stop --no-backup || true
