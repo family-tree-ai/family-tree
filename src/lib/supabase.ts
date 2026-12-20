@@ -126,5 +126,11 @@ export interface Profile {
   claim: Record<string, string> | null;
   attempts: number;
   registered_at: string | null;
+  preferred_lang?: 'he' | 'en' | 'fr' | null;
+  notification_prefs?: {
+    research_completed?: boolean;
+    connection_match?: boolean;
+    backup_reminders?: boolean;
+  } | null;
   created_at: string;
 }

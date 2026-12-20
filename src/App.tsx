@@ -147,7 +147,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
 
   const [data, setData] = useState<FamilyData | null>(null);
   const [loadError, setLoadError] = useState('');
-  const [lang, setLang] = useState<Lang>(initialLang);
+  const [lang, setLang] = useState<Lang>(() => cloud?.profile.preferred_lang ?? initialLang());
   // translate free text into the viewer's language in the browser (on by default; this browser's choice)
   const [autoTranslate, setAutoTranslate] = useState(() => recall<{ on: boolean }>('translate').on ?? true);
   useEffect(() => remember('translate', { on: autoTranslate }), [autoTranslate]);
@@ -1130,7 +1130,17 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
         })()}
 
         <Suspense fallback={null}>
-        {showAiKeys && <SettingsModal onClose={() => setShowAiKeys(false)} />}
+        {showAiKeys && cloud && (
+          <SettingsModal
+            profile={cloud.profile}
+            trees={myTrees}
+            onProfileUpdated={cloud.refreshProfile}
+            onLang={setLang}
+            autoTranslate={translationSupported() ? { on: autoTranslate, set: setAutoTranslate } : undefined}
+            onOpenBackup={canExport ? () => setExporting(true) : undefined}
+            onClose={() => setShowAiKeys(false)}
+          />
+        )}
 
         {exporting && (
           <ExportDialog

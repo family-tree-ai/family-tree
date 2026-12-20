@@ -96,7 +96,7 @@ export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge
               <button className="m-menu-item" onClick={run(onExport)}><Icon name="download" /><span>{t('exportData')}</span></button>
             )}
             {onAiKeys && (
-              <button className="m-menu-item" onClick={run(onAiKeys)}><Icon name="manage" /><span>{t('aiKeysTitle')}</span></button>
+              <button className="m-menu-item" onClick={run(onAiKeys)}><Icon name="manage" /><span>{t('settingsTitle')}</span></button>
             )}
             {admin && (
               <button className="m-menu-item" onClick={run(admin.onClick)}>
