@@ -57,9 +57,9 @@ Each GitHub Environment (`develop` and `production`) stores its own isolated con
 |---|---|---|---|
 | `develop` / `production` | `VITE_SUPABASE_URL` | Variable | Public Supabase project URL for that environment |
 | `develop` / `production` | `VITE_SUPABASE_PUBLISHABLE_KEY` | Variable | Public publishable API key for that environment (protected by RLS) |
-| `develop` / `production` | `SUPABASE_REGION` | Variable | Supabase AWS region (`eu-central-1` for dev, `ap-southeast-2` for prod) used to construct the Session Pooler URI |
-| `develop` / `production` | `SUPABASE_PROJECT_REF` | Secret | Project ref for constructing the project-isolated Session Pooler URI |
-| `develop` / `production` | `SUPABASE_DB_PASSWORD` | Secret | Project Postgres password for `supabase db push --db-url` (zero account-wide token needed) |
+| `production` | `SUPABASE_REGION` | Variable | Supabase AWS region (`ap-southeast-2` for prod) used to construct the Session Pooler URI |
+| `production` | `SUPABASE_PROJECT_REF` | Secret | Project ref for constructing the project-isolated Session Pooler URI |
+| `production` | `SUPABASE_DB_PASSWORD` | Secret | Project Postgres password for `supabase db push --remote` (zero account-wide token needed) |
 | `sync-prod-to-dev` | `PROD_SUPABASE_REGION`, `DEV_SUPABASE_REGION` | Variable | AWS regions for production (`ap-southeast-2`) and develop (`eu-central-1`) Session Pooler discovery |
 | `sync-prod-to-dev` | `PROD_SUPABASE_PROJECT_REF`, `DEV_SUPABASE_PROJECT_REF` | Secret | Supabase project refs for production (source) and develop (target) |
 | `sync-prod-to-dev` | `PROD_SUPABASE_DB_PASSWORD`, `DEV_SUPABASE_DB_PASSWORD` | Secret | Postgres passwords for read-only production export and transactional develop restore |
@@ -75,9 +75,10 @@ Five GitHub Actions workflows automate quality gates, database migrations, indep
    - Runs on every Pull Request to `develop` or `production` (and pushes to feature branches).
    - Validates PR titles against Conventional Commits (`feat:`, `fix:`, `chore:`, `ci:`, `docs:`, `release:`, etc.).
    - Executes `npm ci`, `npm run lint` (ESLint flat config for TypeScript + React Hooks), `npm test` (Vitest unit tests), `npm run build` (`tsc -b` + `vite build` + `check-dist`), `npm run check-privacy` (prohibited-term, private-file, and secret scan), and spins up local Supabase (`supabase start` + `supabase db lint`) to validate all `supabase/migrations/` and synthetic `supabase/seed.sql`.
-2. **Develop Deployment ([`.github/workflows/deploy-develop.yml`](../.github/workflows/deploy-develop.yml)):**
-   - Triggers on push to `develop` (or `workflow_dispatch`), using the `develop` GitHub Environment.
-   - Runs `supabase db push` against `family-tree-dev` (without `--include-seed`, so synced dev data is preserved; synthetic `supabase/seed.sql` remains for local dev via `npm run db:reset:local`), builds the SPA with `develop` variables, injects `<meta name="robots" content="noindex, nofollow">` + `robots.txt`, publishes `dist/` to `gh-pages` under `/dev/` (preserving root `/`), and runs a post-deploy smoke test on `https://family-tree-ai.github.io/family-tree/dev/`.
+2. **Develop Deployment ([`.github/workflows/deploy-develop.yml`](../.github/workflows/deploy-develop.yml)) + Supabase GitHub Integration:**
+   - Triggers automatically on every push/merge to `develop` (or `workflow_dispatch`), using the `develop` GitHub Environment.
+   - **Database migrations (`family-tree-dev`):** Owned by the native **Supabase GitHub Integration** connected to `develop` (synthetic `supabase/seed.sql` remains for local dev via `npm run db:reset:local` and CI validation).
+   - **Frontend deployment (`/dev/`):** `deploy-develop.yml` builds the SPA with `develop` variables, injects `<meta name="robots" content="noindex, nofollow">` + `robots.txt`, publishes `dist/` to `gh-pages` under `/dev/` (preserving root `/`), and runs a post-deploy smoke test on `https://family-tree-ai.github.io/family-tree/dev/`.
 3. **Production Deployment ([`.github/workflows/deploy-production.yml`](../.github/workflows/deploy-production.yml)):**
    - Triggers on push to `production` (or `workflow_dispatch`, with an optional `ref` input to re-deploy a known-good `vX.Y.Z` tag for rollback), gated by the `production` GitHub Environment's **Required Reviewers** approval.
    - Runs `supabase db push` against `family-tree-prod` (**never** runs `seed.sql`), builds the SPA with `production` variables, publishes `dist/` to `gh-pages` root `/` with `exclude_assets: 'dev'` (preserving `/dev/`), and runs a post-deploy smoke test on `/` and `/privacy.html`.
@@ -91,7 +92,8 @@ Five GitHub Actions workflows automate quality gates, database migrations, indep
 ```mermaid
 flowchart LR
     PR["PR -> develop / production"] --> CI["ci.yml: PR title + lint + test + build + privacy + DB lint"]
-    DevPush["Merge -> develop"] --> DevDB["supabase db push (family-tree-dev)"] --> DevDeploy["gh-pages /dev/ (noindex) + smoke test"]
+    DevPush["Merge -> develop"] --> DevDB["Supabase GitHub Integration (family-tree-dev migrations)"]
+    DevPush --> DevDeploy["deploy-develop.yml: gh-pages /dev/ (noindex) + smoke test"]
     ProdPush["Release PR -> production"] --> Gate["Required Reviewers approval"] --> ProdDB["supabase db push (family-tree-prod)"] --> ProdDeploy["gh-pages / (preserve /dev/) + smoke test"] --> Rel["release.yml: vX.Y.Z tag + GitHub Release"]
 ```
 
