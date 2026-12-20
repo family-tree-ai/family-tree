@@ -10,6 +10,25 @@
 --   - Every run links to the active `ai_prompt_templates` version.
 -- =====================================================================
 
+-- ---------- 0. Harden tree permission helpers against SQL NULL --------
+-- `null in (...)` evaluates to NULL in SQL; coalesce to FALSE so PL/pgSQL
+-- `if not public.can_read_tree(...)` guards always trigger reliably.
+
+create or replace function public.can_read_tree(p_tree_id uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(public.tree_role(p_tree_id) in ('viewer', 'editor', 'owner'), false)
+$$;
+
+create or replace function public.can_edit_tree(p_tree_id uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(public.tree_role(p_tree_id) in ('editor', 'owner'), false)
+$$;
+
+create or replace function public.is_tree_owner(p_tree_id uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(public.tree_role(p_tree_id) = 'owner', false)
+$$;
+
 -- ---------- 1. Extend research_runs for scope, progress & logs --------
 
 alter table public.research_runs
