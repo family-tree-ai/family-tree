@@ -47,6 +47,7 @@ The repository remains **public** (providing unlimited GitHub Actions minutes, f
 ### GitHub Environments
 - **`develop`:** Restricted to deployments from the `develop` branch only (auto-deploy allowed). Targets the isolated **`family-tree-dev`** Supabase project (`https://family-tree-ai.github.io/family-tree/dev/`).
 - **`production`:** Restricted to deployments from the `production` branch only, with **Required Reviewers** enabled for manual deployment approval. Targets the live **`family-tree`** Supabase project (`https://family-tree-ai.github.io/family-tree/`).
+- **`sync-prod-to-dev`:** Protected with **Required Reviewers** for manual `workflow_dispatch` runs of [`sync-prod-to-dev.yml`](../.github/workflows/sync-prod-to-dev.yml). Holds both production read credentials and develop write credentials inside a single isolated job so production data never leaves the ephemeral runner or gets uploaded as a workflow artifact.
 - **`github-pages`:** Restricted to `production` for the current GitHub Pages workflow (until `#7` transitions to multi-environment GitHub Pages `/dev/` + `/`).
 
 ### Environment-Scoped Variables & Secrets (`develop` & `production`)
@@ -59,12 +60,16 @@ Each GitHub Environment (`develop` and `production`) stores its own isolated con
 | `develop` / `production` | `SUPABASE_REGION` | Variable | Supabase AWS region (`eu-central-1` for dev, `ap-southeast-2` for prod) used to construct the Session Pooler URI |
 | `develop` / `production` | `SUPABASE_PROJECT_REF` | Secret | Project ref for constructing the project-isolated Session Pooler URI |
 | `develop` / `production` | `SUPABASE_DB_PASSWORD` | Secret | Project Postgres password for `supabase db push --db-url` (zero account-wide token needed) |
+| `sync-prod-to-dev` | `PROD_SUPABASE_REGION`, `DEV_SUPABASE_REGION` | Variable | AWS regions for production (`ap-southeast-2`) and develop (`eu-central-1`) Session Pooler discovery |
+| `sync-prod-to-dev` | `PROD_SUPABASE_PROJECT_REF`, `DEV_SUPABASE_PROJECT_REF` | Secret | Supabase project refs for production (source) and develop (target) |
+| `sync-prod-to-dev` | `PROD_SUPABASE_DB_PASSWORD`, `DEV_SUPABASE_DB_PASSWORD` | Secret | Postgres passwords for read-only production export and transactional develop restore |
+| `sync-prod-to-dev` | `PROD_SUPABASE_SERVICE_ROLE_KEY`, `DEV_SUPABASE_SERVICE_ROLE_KEY` | Secret | Project `service_role` keys used solely to clear and copy the `photos` Storage bucket blobs |
 
 > **Session Isolation:** Supabase stores browser auth tokens in `localStorage` keyed by project ref (`sb-<project-ref>-auth-token`), so separate Dev and Prod Supabase projects keep auth sessions completely isolated even under the same `github.io` origin. Legacy repository-level `VITE_SUPABASE_*` variables remain only until `#7` switches workflows to read from the `develop` and `production` environments.
 
 ## CI/CD Pipelines (GitHub Actions + GitHub Pages `gh-pages`)
 
-Four GitHub Actions workflows automate quality gates, database migrations, independent `develop` (`/dev/`) and `production` (`/`) deployments on the `gh-pages` branch, and versioned GitHub Releases:
+Five GitHub Actions workflows automate quality gates, database migrations, independent `develop` (`/dev/`) and `production` (`/`) deployments on the `gh-pages` branch, versioned GitHub Releases, and on-demand production-to-develop data refreshes:
 
 1. **PR & Branch CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)):**
    - Runs on every Pull Request to `develop` or `production` (and pushes to feature branches).
@@ -72,13 +77,16 @@ Four GitHub Actions workflows automate quality gates, database migrations, indep
    - Executes `npm ci`, `npm run lint` (ESLint flat config for TypeScript + React Hooks), `npm test` (Vitest unit tests), `npm run build` (`tsc -b` + `vite build` + `check-dist`), `npm run check-privacy` (prohibited-term, private-file, and secret scan), and spins up local Supabase (`supabase start` + `supabase db lint`) to validate all `supabase/migrations/` and synthetic `supabase/seed.sql`.
 2. **Develop Deployment ([`.github/workflows/deploy-develop.yml`](../.github/workflows/deploy-develop.yml)):**
    - Triggers on push to `develop` (or `workflow_dispatch`), using the `develop` GitHub Environment.
-   - Runs `supabase db push` against `family-tree-dev` (aborts on failure before building), builds the SPA with `develop` variables, injects `<meta name="robots" content="noindex, nofollow">` + `robots.txt`, publishes `dist/` to `gh-pages` under `/dev/` (preserving root `/`), and runs a post-deploy smoke test on `https://family-tree-ai.github.io/family-tree/dev/`.
+   - Runs `supabase db push` against `family-tree-dev` (without `--include-seed`, so synced dev data is preserved; synthetic `supabase/seed.sql` remains for local dev via `npm run db:reset:local`), builds the SPA with `develop` variables, injects `<meta name="robots" content="noindex, nofollow">` + `robots.txt`, publishes `dist/` to `gh-pages` under `/dev/` (preserving root `/`), and runs a post-deploy smoke test on `https://family-tree-ai.github.io/family-tree/dev/`.
 3. **Production Deployment ([`.github/workflows/deploy-production.yml`](../.github/workflows/deploy-production.yml)):**
    - Triggers on push to `production` (or `workflow_dispatch`, with an optional `ref` input to re-deploy a known-good `vX.Y.Z` tag for rollback), gated by the `production` GitHub Environment's **Required Reviewers** approval.
    - Runs `supabase db push` against `family-tree-prod` (**never** runs `seed.sql`), builds the SPA with `production` variables, publishes `dist/` to `gh-pages` root `/` with `exclude_assets: 'dev'` (preserving `/dev/`), and runs a post-deploy smoke test on `/` and `/privacy.html`.
 4. **Automated Tagging & GitHub Releases ([`.github/workflows/release.yml`](../.github/workflows/release.yml)):**
    - Triggers automatically via `workflow_run` after `Deploy Production` succeeds on `production` (or via `workflow_dispatch`).
    - Reads `version` from `package.json`, creates and pushes the annotated Git tag `v<version>` (skipping if the tag already exists, e.g. during a rollback re-deploy), and publishes a GitHub Release combining the matching `CHANGELOG.md` section with auto-generated notes (`.github/release.yml`). See [`docs/RELEASE.md`](RELEASE.md) for the full release, hotfix, and rollback runbook.
+5. **Sync Production Data to Develop ([`.github/workflows/sync-prod-to-dev.yml`](../.github/workflows/sync-prod-to-dev.yml)):**
+   - Triggered manually via `workflow_dispatch` with confirmation input `confirm: "sync-dev"`, gated by the `sync-prod-to-dev` GitHub Environment's **Required Reviewers** approval.
+   - Runs [`scripts/sync-prod-to-dev.mjs`](../scripts/sync-prod-to-dev.mjs) inside a single runner: clears the `family-tree-dev` `photos` Storage bucket and copies all production `photos` objects, reads production `auth` and `public` tables strictly in `READ ONLY` transactions, clears and restores all `auth` and `public` rows on `family-tree-dev` in a single atomic transaction while rewriting all production Supabase URLs to the dev project ref, and verifies exact row/storage counts (logging counts only — zero PII, emails, or artifacts).
 
 ```mermaid
 flowchart LR

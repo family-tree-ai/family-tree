@@ -1,0 +1,59 @@
+name: Sync Production Data to Develop
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "sync-dev" to confirm wiping family-tree-dev (DB, Auth, Storage) and restoring from production'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-prod-to-dev
+  cancel-in-progress: false
+
+jobs:
+  sync-prod-to-dev:
+    name: Reset Develop from Production
+    runs-on: ubuntu-latest
+    environment:
+      name: sync-prod-to-dev
+      url: https://family-tree-ai.github.io/family-tree/dev/
+    steps:
+      - name: Validate confirmation input
+        run: |
+          if [ "${{ inputs.confirm }}" != "sync-dev" ]; then
+            echo "::error::Confirmation input must be exactly 'sync-dev'. Aborting."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Ensure PostgreSQL client (psql) is installed
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+          psql --version
+
+      - name: Reset develop (DB, Auth, Storage) and restore from production
+        env:
+          PROD_SUPABASE_PROJECT_REF: ${{ secrets.PROD_SUPABASE_PROJECT_REF }}
+          PROD_SUPABASE_DB_PASSWORD: ${{ secrets.PROD_SUPABASE_DB_PASSWORD }}
+          PROD_SUPABASE_REGION: ${{ vars.PROD_SUPABASE_REGION }}
+          PROD_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.PROD_SUPABASE_SERVICE_ROLE_KEY }}
+          DEV_SUPABASE_PROJECT_REF: ${{ secrets.DEV_SUPABASE_PROJECT_REF }}
+          DEV_SUPABASE_DB_PASSWORD: ${{ secrets.DEV_SUPABASE_DB_PASSWORD }}
+          DEV_SUPABASE_REGION: ${{ vars.DEV_SUPABASE_REGION }}
+          DEV_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.DEV_SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/sync-prod-to-dev.mjs
