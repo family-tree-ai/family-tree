@@ -39,7 +39,7 @@ jobs:
           for POOLER in aws-0 aws-1 aws-2; do
             DB_URL="postgresql://postgres.${SUPABASE_PROJECT_REF}:${ENCODED_PW}@${POOLER}-${SUPABASE_REGION}.pooler.supabase.com:5432/postgres"
             echo "Pushing migrations via ${POOLER}-${SUPABASE_REGION}.pooler.supabase.com..."
-            if OUTPUT=$(supabase db push --yes --include-seed --remote="$DB_URL" 2>&1); then
+            if OUTPUT=$(supabase db push --yes --remote="$DB_URL" 2>&1); then
               echo "$OUTPUT"
               exit 0
             fi
