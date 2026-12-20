@@ -37,6 +37,7 @@ import { SuggestionsList } from './components/SuggestionsList';
 import { UsersAdmin } from './components/UsersAdmin';
 import { FamilyInvites } from './components/FamilyInvites';
 import { NextStepBanner } from './components/NextStepBanner';
+import { SettingsModal } from './components/SettingsModal';
 import { DocumentsGallery } from './components/Documents';
 import { ExportDialog } from './components/ExportDialog';
 import { RTREE_KEYS, ResearchTree } from './components/ResearchTree';
@@ -185,6 +186,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [invitedUsers, setInvitedUsers] = useState<PendingUser[]>([]);
   const [toast, setToast] = useState('');
   const [exporting, setExporting] = useState(false);
+  const [showAiKeys, setShowAiKeys] = useState(false);
   // every signed-in family member may export (not guests, viewers, or accounts waiting for approval)
   const canExport = !isGuest && !namesOnly && !isViewer;
   const toastTimer = useRef<number>();
@@ -775,6 +777,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
           : undefined
       }
       onExport={canExport ? () => setExporting(true) : undefined}
+      onAiKeys={cloud && !isGuest ? () => setShowAiKeys(true) : undefined}
       onLang={setLang}
       autoTranslate={translationSupported() ? { on: autoTranslate, set: setAutoTranslate } : undefined}
       onSignOut={isGuest ? undefined : cloud?.signOut}
@@ -1116,6 +1119,8 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
             />
           );
         })()}
+
+        {showAiKeys && <SettingsModal onClose={() => setShowAiKeys(false)} />}
 
         {exporting && (
           <ExportDialog

@@ -22,6 +22,8 @@ interface MenuProps {
   };
   /** "export my data" (signed-in family members) */
   onExport?: () => void;
+  /** "AI research keys" (signed-in cloud users) */
+  onAiKeys?: () => void;
   admin?: { label: string; onClick: () => void };
   onLang: (l: Lang) => void;
   /** "translate content automatically" (only offered where the browser can translate) */
@@ -30,7 +32,7 @@ interface MenuProps {
 }
 
 /** The avatar at the end of the search bar and its account card. */
-export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge, onMyCard, treeSwitcher, onExport, admin, onLang, autoTranslate, onSignOut }: MenuProps) {
+export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge, onMyCard, treeSwitcher, onExport, onAiKeys, admin, onLang, autoTranslate, onSignOut }: MenuProps) {
   const { lang, t } = useLang();
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -92,6 +94,9 @@ export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge
             )}
             {onExport && (
               <button className="m-menu-item" onClick={run(onExport)}><Icon name="download" /><span>{t('exportData')}</span></button>
+            )}
+            {onAiKeys && (
+              <button className="m-menu-item" onClick={run(onAiKeys)}><Icon name="manage" /><span>{t('aiKeysTitle')}</span></button>
             )}
             {admin && (
               <button className="m-menu-item" onClick={run(admin.onClick)}>

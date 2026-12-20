@@ -520,4 +520,56 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       assert.equal(revPrev.valid, false, 'revoked invite must not preview as valid');
     });
   });
+
+  describe('8. Vault-backed personal AI API key RPCs (Issue #25)', () => {
+    it('encrypts keys in Vault, returns masked metadata only, validates, toggles default, and purges on delete', async () => {
+      const syntheticKey = ['sk', 'ant', 'synthetic', runTag, '9876'].join('-');
+
+      // Save key via Vault RPC
+      const { data: saved, error: saveErr } = await users.editor1.client.rpc('upsert_user_api_key', {
+        p_provider: 'anthropic',
+        p_api_key: syntheticKey,
+        p_use_by_default: true,
+      });
+      assert.equal(saveErr, null, `upsert_user_api_key failed: ${saveErr?.message}`);
+      assert.equal(saved.provider, 'anthropic');
+      assert.equal(saved.key_hint, 'sk-ant-…9876');
+      assert.equal(saved.use_by_default, true);
+      assert.ok(!JSON.stringify(saved).includes(syntheticKey), 'plaintext API key MUST NEVER be returned');
+
+      // Validate key via Vault RPC
+      const { data: val, error: valErr } = await users.editor1.client.rpc('validate_user_api_key', {
+        p_provider: 'anthropic',
+      });
+      assert.equal(valErr, null, `validate_user_api_key failed: ${valErr?.message}`);
+      assert.equal(val.valid, true);
+      assert.ok(val.last_validated_at, 'last_validated_at should be recorded');
+
+      // Toggle default-run flag
+      const { data: toggled, error: togErr } = await users.editor1.client.rpc('set_user_api_key_default', {
+        p_provider: 'anthropic',
+        p_use_by_default: false,
+      });
+      assert.equal(togErr, null, `set_user_api_key_default failed: ${togErr?.message}`);
+      assert.equal(toggled.use_by_default, false);
+
+      // Even Tree #1 owner cannot see or validate editor1's Vault key
+      const { data: otherVal } = await users.owner1.client.rpc('validate_user_api_key', {
+        p_provider: 'anthropic',
+      });
+      assert.equal(otherVal.valid, false, 'owner1 must not see editor1 key');
+
+      // Delete key purges metadata and Vault secret
+      const { error: delErr } = await users.editor1.client.rpc('delete_user_api_key', {
+        p_provider: 'anthropic',
+      });
+      assert.equal(delErr, null, `delete_user_api_key failed: ${delErr?.message}`);
+
+      const { data: afterDel } = await users.editor1.client
+        .from('user_api_keys')
+        .select('id')
+        .eq('provider', 'anthropic');
+      assert.equal(afterDel?.length ?? 0, 0, 'deleted key metadata should be removed');
+    });
+  });
 });
