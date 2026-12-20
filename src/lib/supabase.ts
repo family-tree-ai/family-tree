@@ -114,6 +114,19 @@ export interface AuditLogEntry {
   created_at: string;
 }
 
+export interface AiPromptTemplate {
+  id: string;
+  stage: 'planner' | 'extractor' | 'verifier' | 'connection_verifier';
+  provider: 'default' | 'anthropic' | 'openai' | 'gemini';
+  version: number;
+  body: string;
+  required_vars: string[];
+  changelog: string | null;
+  is_active: boolean;
+  updated_by: string | null;
+  created_at: string;
+}
+
 /** Map a per-tree membership role to the app's UI permission role. */
 export function treeRoleToAppRole(role: TreeRole): Role {
   if (role === 'owner') return 'admin';

@@ -3,6 +3,7 @@ import {
   DEFAULT_TREE_ID,
   storageObjectPath,
   supabase,
+  type AiPromptTemplate,
   type AuditLogEntry,
   type InvitePreview,
   type InviteRole,
@@ -591,6 +592,37 @@ export class CloudStore {
       }),
     ) as AuditLogEntry[] | null;
     return rows ?? [];
+  }
+
+  async listAiPromptTemplates(stage?: string): Promise<AiPromptTemplate[]> {
+    const rows = must(
+      await sb().rpc('system_admin_list_prompts', { p_stage: stage || null }),
+    ) as AiPromptTemplate[] | null;
+    return rows ?? [];
+  }
+
+  async saveAiPromptTemplate(input: {
+    stage: AiPromptTemplate['stage'];
+    provider: AiPromptTemplate['provider'];
+    body: string;
+    changelog?: string;
+    activate?: boolean;
+  }): Promise<AiPromptTemplate> {
+    return must(
+      await sb().rpc('system_admin_save_prompt', {
+        p_stage: input.stage,
+        p_provider: input.provider,
+        p_body: input.body,
+        p_changelog: input.changelog ?? null,
+        p_activate: input.activate ?? true,
+      }),
+    ) as AiPromptTemplate;
+  }
+
+  async activateAiPromptTemplate(promptId: string): Promise<AiPromptTemplate> {
+    return must(
+      await sb().rpc('system_admin_activate_prompt', { p_prompt_id: promptId }),
+    ) as AiPromptTemplate;
   }
 
   /** Adds research findings that are not in the cloud yet, after the existing ones. Never touches the tree. */
