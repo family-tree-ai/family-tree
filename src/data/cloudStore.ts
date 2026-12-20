@@ -1,6 +1,18 @@
 import type { DecisionRecord, FamilyData, Finding, Person, Union } from '../types';
-import { supabase, type InviteRole, type PendingUser, type Profile, type Role } from '../lib/supabase';
+import {
+  DEFAULT_TREE_ID,
+  storageObjectPath,
+  supabase,
+  type InviteRole,
+  type PendingUser,
+  type Profile,
+  type Role,
+  type TreeMembership,
+  type TreeRole,
+  type TreeVisibility,
+} from '../lib/supabase';
 import { diffData, type Change } from '../lib/diff';
+import { prefs } from '../lib/prefs';
 
 export interface Suggestion {
   id: string;
@@ -41,11 +53,13 @@ function must<T>(r: { data: T; error: { message: string } | null }): T {
 const chunks = <T,>(list: T[], size: number) =>
   Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));
 
-/** Read a whole table, page by page (Supabase returns at most 1000 rows per request). */
-async function selectAll<T>(table: string, columns = '*'): Promise<T[]> {
+/** Read a whole table scoped by tree_id, page by page (Supabase returns at most 1000 rows per request). */
+async function selectAll<T>(table: string, columns = '*', treeId?: string): Promise<T[]> {
   const out: T[] = [];
   for (let from = 0; ; from += 1000) {
-    const rows = must(await sb().from(table).select(columns).range(from, from + 999)) as T[];
+    let query = sb().from(table).select(columns);
+    if (treeId) query = query.eq('tree_id', treeId);
+    const rows = must(await query.range(from, from + 999)) as T[];
     out.push(...rows);
     if (rows.length < 1000) return out;
   }
@@ -62,11 +76,11 @@ function pendingCopy(f: Finding): string | undefined {
 }
 
 /** Read a table with extra columns that older databases may not have yet (schema.sql adds them); fall back without them. */
-async function selectWithOptional<T>(table: string, columns: string, optional: string): Promise<T[]> {
+async function selectWithOptional<T>(table: string, columns: string, optional: string, treeId?: string): Promise<T[]> {
   try {
-    return await selectAll<T>(table, `${columns}, ${optional}`);
+    return await selectAll<T>(table, `${columns}, ${optional}`, treeId);
   } catch {
-    return selectAll<T>(table, columns);
+    return selectAll<T>(table, columns, treeId);
   }
 }
 
@@ -83,9 +97,59 @@ function inlineUrl(f: Finding): string | undefined {
 export class CloudStore {
   /** The data as last loaded or saved, to work out what changed on the next save. */
   private snapshot: FamilyData = { people: {}, unions: {} };
+  /** Currently selected family tree (defaults to Tree #1). */
+  private activeTreeId: string = prefs.get('treeId') || DEFAULT_TREE_ID;
+
+  getActiveTreeId(): string {
+    return this.activeTreeId;
+  }
+
+  setActiveTreeId(treeId: string): void {
+    const next = treeId || DEFAULT_TREE_ID;
+    this.activeTreeId = next;
+    prefs.set('treeId', next === DEFAULT_TREE_ID ? null : next);
+  }
 
   async userId(): Promise<string | undefined> {
     return (await sb().auth.getUser()).data.user?.id;
+  }
+
+  /** Lists all trees the signed-in user belongs to (falls back gracefully if multi-tree tables are not yet present). */
+  async listMyTrees(): Promise<TreeMembership[]> {
+    const uid = await this.userId();
+    if (!uid) return [];
+    try {
+      type MemberRow = {
+        tree_id: string;
+        role: TreeRole;
+        person_id: string | null;
+        trees:
+          | { id: string; name: string; slug: string | null; visibility: TreeVisibility; home_person_id: string | null }
+          | { id: string; name: string; slug: string | null; visibility: TreeVisibility; home_person_id: string | null }[]
+          | null;
+      };
+      const rows = must(
+        await sb()
+          .from('tree_members')
+          .select('tree_id, role, person_id, trees(id, name, slug, visibility, home_person_id)')
+          .eq('user_id', uid)
+          .order('joined_at', { ascending: true }),
+      ) as MemberRow[];
+      return rows.map((r) => {
+        const t = Array.isArray(r.trees) ? r.trees[0] : r.trees;
+        return {
+          tree_id: r.tree_id,
+          name: t?.name ?? 'Family Tree',
+          slug: t?.slug ?? null,
+          visibility: t?.visibility ?? 'private',
+          role: r.role,
+          person_id: r.person_id,
+          home_person_id: t?.home_person_id ?? null,
+        };
+      });
+    } catch {
+      return [];
+    }
   }
 
   // ---------- profile & registration ----------
@@ -108,14 +172,14 @@ export class CloudStore {
   // ---------- the tree ----------
 
   /** Members and admins get everything; a pending account gets names and links only. */
-  async load(namesOnly: boolean): Promise<FamilyData> {
+  async load(namesOnly: boolean, treeId: string = this.activeTreeId): Promise<FamilyData> {
     let data: FamilyData;
     if (namesOnly) {
-      data = (must(await sb().rpc('tree_names')) as FamilyData | null) ?? { people: {}, unions: {} };
+      data = (must(await sb().rpc('tree_names', { p_tree_id: treeId })) as FamilyData | null) ?? { people: {}, unions: {} };
     } else {
       const [people, unions] = await Promise.all([
-        selectAll<{ id: string; data: Person }>('people', 'id, data'),
-        selectAll<{ id: string; data: Union }>('unions', 'id, data'),
+        selectAll<{ id: string; data: Person }>('people', 'id, data', treeId),
+        selectAll<{ id: string; data: Union }>('unions', 'id, data', treeId),
       ]);
       data = {
         people: Object.fromEntries(people.map((r) => [r.id, { ...r.data, id: r.id }])),
@@ -130,8 +194,8 @@ export class CloudStore {
    * Guests (and accounts waiting for approval): names and links of everyone, details of people who died.
    * `home` is the person the guests' tree is drawn around.
    */
-  async loadGuest(): Promise<{ data: FamilyData; home?: string }> {
-    const r = must(await sb().rpc('guest_tree')) as (FamilyData & { home?: string | null }) | null;
+  async loadGuest(treeId: string = this.activeTreeId): Promise<{ data: FamilyData; home?: string }> {
+    const r = must(await sb().rpc('guest_tree', { p_tree_id: treeId })) as (FamilyData & { home?: string | null }) | null;
     const data: FamilyData = { people: r?.people ?? {}, unions: r?.unions ?? {} };
     this.snapshot = data;
     return { data, home: r?.home ?? undefined };
@@ -142,27 +206,29 @@ export class CloudStore {
     const change = diffData(this.snapshot, next);
     const uid = await this.userId();
     const now = new Date().toISOString();
+    const treeId = this.activeTreeId;
     for (const table of ['people', 'unions'] as const) {
       const entries = Object.entries(change[table]);
-      const upserts = entries.filter(([, v]) => v.after).map(([id, v]) => ({ id, data: v.after, updated_at: now, updated_by: uid }));
+      const upserts = entries
+        .filter(([, v]) => v.after)
+        .map(([id, v]) => ({ id, tree_id: treeId, data: v.after, updated_at: now, updated_by: uid }));
       const deletes = entries.filter(([, v]) => !v.after).map(([id]) => id);
       // insert people before the unions that point at them; delete unions before people
       for (const part of chunks(upserts, 200)) must(await sb().from(table).upsert(part));
-      for (const part of chunks(deletes, 200)) must(await sb().from(table).delete().in('id', part));
+      for (const part of chunks(deletes, 200)) must(await sb().from(table).delete().eq('tree_id', treeId).in('id', part));
     }
     this.snapshot = next;
   }
 
   async uploadPhoto(personId: string, blob: Blob): Promise<string> {
-    const path = `${personId}/${crypto.randomUUID()}.jpg`;
+    const path = storageObjectPath(this.activeTreeId, 'photo', personId, 'photo.jpg');
     must(await sb().storage.from('photos').upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false }));
     return sb().storage.from('photos').getPublicUrl(path).data.publicUrl;
   }
 
   /** Stores a document or picture for a person; the file name stays random so the address can't be guessed. */
   async uploadFile(personId: string, blob: Blob, fileName: string): Promise<string> {
-    const ext = (fileName.match(/\.([a-z0-9]{1,5})$/i)?.[1] ?? 'bin').toLowerCase();
-    const path = `docs/${personId.replace(/[^\w-]/g, '_')}/${crypto.randomUUID()}.${ext}`;
+    const path = storageObjectPath(this.activeTreeId, 'doc', personId, fileName);
     must(await sb().storage.from('photos').upload(path, blob, { contentType: blob.type || 'application/octet-stream', upsert: false }));
     return sb().storage.from('photos').getPublicUrl(path).data.publicUrl;
   }
@@ -212,18 +278,25 @@ export class CloudStore {
   // ---------- suggestions ----------
 
   async suggest(change: Change, summary: string): Promise<void> {
-    must(await sb().from('suggestions').insert({ change, summary }));
+    must(await sb().from('suggestions').insert({ tree_id: this.activeTreeId, change, summary }));
   }
 
   async listSuggestions(): Promise<Suggestion[]> {
-    return must(await sb().from('suggestions').select('*').order('created_at', { ascending: false }).limit(500)) as Suggestion[];
+    return must(
+      await sb()
+        .from('suggestions')
+        .select('*')
+        .eq('tree_id', this.activeTreeId)
+        .order('created_at', { ascending: false })
+        .limit(500),
+    ) as Suggestion[];
   }
 
   /** Returns who decided and when, as stored. */
   async setSuggestionStatus(id: string, status: Suggestion['status']): Promise<{ decided_by: string | null; decided_at: string }> {
     const uid = (await this.userId()) ?? null;
     const at = new Date().toISOString();
-    must(await sb().from('suggestions').update({ status, decided_by: uid, decided_at: at }).eq('id', id));
+    must(await sb().from('suggestions').update({ status, decided_by: uid, decided_at: at }).eq('id', id).eq('tree_id', this.activeTreeId));
     return { decided_by: uid, decided_at: at };
   }
 
@@ -231,7 +304,7 @@ export class CloudStore {
 
   async loadFindings(): Promise<Finding[]> {
     const rows = await selectWithOptional<{ id: string; data: Finding & { _pos?: number }; added_by?: string | null; added_at?: string | null }>(
-      'findings', 'id, data', 'added_by, added_at');
+      'findings', 'id, data', 'added_by, added_at', this.activeTreeId);
     return rows
       .map((r) => ({ ...r.data, addedBy: r.added_by ?? undefined, addedAt: r.added_at ?? undefined }))
       .sort((a, b) => (a._pos ?? 0) - (b._pos ?? 0));
@@ -240,7 +313,7 @@ export class CloudStore {
   /** Each decision with who made it and when (older records keep those only in the table's columns). */
   async loadDecisions(): Promise<Record<string, DecisionRecord>> {
     const rows = await selectWithOptional<{ finding_id: string; record: DecisionRecord; decided_by?: string | null; decided_at?: string | null }>(
-      'finding_decisions', 'finding_id, record', 'decided_by, decided_at');
+      'finding_decisions', 'finding_id, record', 'decided_by, decided_at', this.activeTreeId);
     return Object.fromEntries(rows.map((r) => [r.finding_id, {
       ...r.record, by: r.record.by ?? r.decided_by ?? undefined, at: r.record.at ?? r.decided_at ?? undefined,
     }]));
@@ -248,17 +321,24 @@ export class CloudStore {
 
   async saveDecision(findingId: string, record: DecisionRecord | null): Promise<void> {
     if (record) {
-      const row = { finding_id: findingId, record, decided_at: record.at ?? new Date().toISOString(), decided_by: record.by ?? (await this.userId()) };
+      const row = {
+        finding_id: findingId,
+        tree_id: this.activeTreeId,
+        record,
+        decided_at: record.at ?? new Date().toISOString(),
+        decided_by: record.by ?? (await this.userId()),
+      };
       must(await sb().from('finding_decisions').upsert(row));
-    } else must(await sb().from('finding_decisions').delete().eq('finding_id', findingId));
+    } else must(await sb().from('finding_decisions').delete().eq('finding_id', findingId).eq('tree_id', this.activeTreeId));
   }
 
   /** Replaces findings already in the cloud with improved versions (same place in the list). Files still on this computer are stored first. */
   async updateFindings(findings: Finding[], onProgress?: (msg: string) => void): Promise<void> {
     const ready = await this.storeInlineFiles(findings, onProgress);
+    const treeId = this.activeTreeId;
     const rows = ready.map((f) => {
       const { addedBy: _b, addedAt: _a, ...data } = f;
-      return { id: f.id, data };
+      return { id: f.id, tree_id: treeId, data };
     });
     for (const part of chunks(rows, 200)) must(await sb().from('findings').upsert(part));
   }
@@ -294,7 +374,13 @@ export class CloudStore {
 
   async listPendingUsers(): Promise<PendingUser[]> {
     try {
-      return must(await sb().from('pending_users').select('*').order('created_at', { ascending: false })) as PendingUser[];
+      return must(
+        await sb()
+          .from('pending_users')
+          .select('*')
+          .eq('tree_id', this.activeTreeId)
+          .order('created_at', { ascending: false }),
+      ) as PendingUser[];
     } catch {
       // Older databases may not have run the updated schema.sql yet.
       return [];
@@ -306,20 +392,21 @@ export class CloudStore {
     return must(
       await sb()
         .from('pending_users')
-        .insert({ email: normalized, role, person_id: personId })
+        .insert({ email: normalized, tree_id: this.activeTreeId, role, person_id: personId })
         .select('*')
         .single(),
     ) as PendingUser;
   }
 
   async deletePendingUser(email: string): Promise<void> {
-    must(await sb().from('pending_users').delete().eq('email', email));
+    must(await sb().from('pending_users').delete().eq('email', email).eq('tree_id', this.activeTreeId));
   }
 
   /** Adds research findings that are not in the cloud yet, after the existing ones. Never touches the tree. */
   async addFindings(findings: Finding[], startPos: number, onProgress?: (msg: string) => void): Promise<void> {
     const ready = await this.storeInlineFiles(findings, onProgress);
-    const rows = ready.map((f, i) => ({ id: f.id, data: { ...f, _pos: startPos + i } }));
+    const treeId = this.activeTreeId;
+    const rows = ready.map((f, i) => ({ id: f.id, tree_id: treeId, data: { ...f, _pos: startPos + i } }));
     for (const part of chunks(rows, 200)) must(await sb().from('findings').upsert(part, { ignoreDuplicates: true }));
   }
 
@@ -364,8 +451,9 @@ export class CloudStore {
       }
       people[p.id] = { ...p, photo };
     }
+    const treeId = this.activeTreeId;
     const rows = <T extends { id: string }>(m: Record<string, T>) =>
-      Object.values(m).map((v) => ({ id: v.id, data: v, updated_at: now, updated_by: uid }));
+      Object.values(m).map((v) => ({ id: v.id, tree_id: treeId, data: v, updated_at: now, updated_by: uid }));
     const peopleRows = rows(people);
     for (const [i, part] of chunks(peopleRows, 200).entries()) {
       onProgress(`👤 ${Math.min((i + 1) * 200, peopleRows.length)}/${peopleRows.length}`);
@@ -374,9 +462,14 @@ export class CloudStore {
     for (const part of chunks(rows(data.unions), 200)) must(await sb().from('unions').upsert(part));
     const ready = await this.storeInlineFiles(findings, onProgress);
     onProgress(`🔎 ${ready.length}`);
-    const findingRows = ready.map((f, i) => ({ id: f.id, data: { ...f, _pos: i } }));
+    const findingRows = ready.map((f, i) => ({ id: f.id, tree_id: treeId, data: { ...f, _pos: i } }));
     for (const part of chunks(findingRows, 200)) must(await sb().from('findings').upsert(part));
-    const decisionRows = Object.entries(decisions).map(([finding_id, record]) => ({ finding_id, record, decided_at: now }));
+    const decisionRows = Object.entries(decisions).map(([finding_id, record]) => ({
+      finding_id,
+      tree_id: treeId,
+      record,
+      decided_at: now,
+    }));
     for (const part of chunks(decisionRows, 200)) must(await sb().from('finding_decisions').upsert(part));
     this.snapshot = { people, unions: data.unions };
   }

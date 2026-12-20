@@ -16,16 +16,56 @@ export const supabase: SupabaseClient | null = CLOUD
     })
   : null;
 
+/** Fixed UUID of Tree #1 (the initial migrated family tree). */
+export const DEFAULT_TREE_ID = '00000000-0000-0000-0000-000000000001';
+
 /** guest = not signed in, view only (never stored in the database) */
 export type Role = 'guest' | 'pending' | 'viewer' | 'member' | 'admin';
 
 export type InviteRole = 'viewer' | 'member' | 'admin';
+
+export type TreeRole = 'viewer' | 'editor' | 'owner';
+export type TreeVisibility = 'private' | 'public';
+
+export interface TreeMembership {
+  tree_id: string;
+  name: string;
+  slug: string | null;
+  visibility: TreeVisibility;
+  role: TreeRole;
+  person_id: string | null;
+  home_person_id: string | null;
+}
+
+/** Map a per-tree membership role to the app's UI permission role. */
+export function treeRoleToAppRole(role: TreeRole): Role {
+  if (role === 'owner') return 'admin';
+  if (role === 'editor') return 'member';
+  return 'viewer';
+}
+
+/** Build a tree-scoped Storage object path under the `photos` bucket. */
+export function storageObjectPath(
+  treeId: string,
+  kind: 'photo' | 'doc',
+  personId: string,
+  fileName: string,
+  id: string = crypto.randomUUID(),
+): string {
+  const safePerson = personId.replace(/[^\w-]/g, '_') || 'unknown';
+  if (kind === 'photo') {
+    return `trees/${treeId}/${safePerson}/${id}.jpg`;
+  }
+  const ext = (fileName.match(/\.([a-z0-9]{1,5})$/i)?.[1] ?? 'bin').toLowerCase();
+  return `trees/${treeId}/docs/${safePerson}/${id}.${ext}`;
+}
 
 export interface PendingUser {
   email: string;
   role: InviteRole;
   person_id: string | null;
   invited_by: string | null;
+  tree_id?: string;
   created_at: string;
 }
 

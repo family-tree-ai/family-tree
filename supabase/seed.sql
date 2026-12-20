@@ -6,11 +6,38 @@
 -- Idempotent: safe to re-run via `supabase db reset` or psql on dev.
 -- =====================================================================
 
--- ---------- People (3 generations: deceased + living + sample doc) ----
+-- ---------- Trees (Tree #1 public default + Tree #2 private sample) ---
 
-insert into public.people (id, data) values
+insert into public.trees (id, slug, name, description, visibility, home_person_id) values
+  (
+    '00000000-0000-0000-0000-000000000001'::uuid,
+    'default',
+    'Rivermont Family Tree (Synthetic)',
+    'Default synthetic family tree for local and dev environments.',
+    'public',
+    'p-seed-1'
+  ),
+  (
+    '00000000-0000-0000-0000-000000000002'::uuid,
+    'oakridge-sample',
+    'Oakridge Family Tree (Synthetic)',
+    'Secondary private synthetic tree for multi-tree isolation testing.',
+    'private',
+    'p-t2-1'
+  )
+on conflict (id) do update
+  set name = excluded.name,
+      description = excluded.description,
+      visibility = excluded.visibility,
+      home_person_id = excluded.home_person_id,
+      updated_at = now();
+
+-- ---------- People (Tree #1: 3 generations + Tree #2: isolated pair) --
+
+insert into public.people (id, tree_id, data) values
   (
     'p-seed-1',
+    '00000000-0000-0000-0000-000000000001'::uuid,
     '{
       "id": "p-seed-1",
       "firstName": "Arthur",
@@ -51,6 +78,7 @@ insert into public.people (id, data) values
   ),
   (
     'p-seed-2',
+    '00000000-0000-0000-0000-000000000001'::uuid,
     '{
       "id": "p-seed-2",
       "firstName": "Clara",
@@ -68,6 +96,7 @@ insert into public.people (id, data) values
   ),
   (
     'p-seed-3',
+    '00000000-0000-0000-0000-000000000001'::uuid,
     '{
       "id": "p-seed-3",
       "firstName": "Daniel",
@@ -81,6 +110,7 @@ insert into public.people (id, data) values
   ),
   (
     'p-seed-4',
+    '00000000-0000-0000-0000-000000000001'::uuid,
     '{
       "id": "p-seed-4",
       "firstName": "Miriam",
@@ -96,6 +126,7 @@ insert into public.people (id, data) values
   ),
   (
     'p-seed-5',
+    '00000000-0000-0000-0000-000000000001'::uuid,
     '{
       "id": "p-seed-5",
       "firstName": "Hannah",
@@ -111,6 +142,7 @@ insert into public.people (id, data) values
   ),
   (
     'p-seed-6',
+    '00000000-0000-0000-0000-000000000001'::uuid,
     '{
       "id": "p-seed-6",
       "firstName": "Ethan",
@@ -124,6 +156,7 @@ insert into public.people (id, data) values
   ),
   (
     'p-seed-7',
+    '00000000-0000-0000-0000-000000000001'::uuid,
     '{
       "id": "p-seed-7",
       "firstName": "Maya",
@@ -134,16 +167,43 @@ insert into public.people (id, data) values
       "deceased": false,
       "birth": { "date": "1989-10-12", "place": "Tel Aviv, Israel" }
     }'::jsonb
+  ),
+  (
+    'p-t2-1',
+    '00000000-0000-0000-0000-000000000002'::uuid,
+    '{
+      "id": "p-t2-1",
+      "firstName": "Julian",
+      "lastName": "Oakridge",
+      "sex": "M",
+      "deceased": true,
+      "birth": { "date": "1930-05-09", "place": "Prague, Czechia" },
+      "death": { "date": "2012-08-14", "place": "Boston, USA" }
+    }'::jsonb
+  ),
+  (
+    'p-t2-2',
+    '00000000-0000-0000-0000-000000000002'::uuid,
+    '{
+      "id": "p-t2-2",
+      "firstName": "Nadia",
+      "lastName": "Oakridge",
+      "sex": "F",
+      "deceased": false,
+      "birth": { "date": "1962-11-28", "place": "Boston, USA" }
+    }'::jsonb
   )
 on conflict (id) do update
-  set data = excluded.data,
+  set tree_id = excluded.tree_id,
+      data = excluded.data,
       updated_at = now();
 
 -- ---------- Unions ----------------------------------------------------
 
-insert into public.unions (id, data) values
+insert into public.unions (id, tree_id, data) values
   (
     'u-seed-1',
+    '00000000-0000-0000-0000-000000000001'::uuid,
     '{
       "id": "u-seed-1",
       "partners": ["p-seed-1", "p-seed-2"],
@@ -154,6 +214,7 @@ insert into public.unions (id, data) values
   ),
   (
     'u-seed-2',
+    '00000000-0000-0000-0000-000000000001'::uuid,
     '{
       "id": "u-seed-2",
       "partners": ["p-seed-3", "p-seed-4"],
@@ -161,16 +222,28 @@ insert into public.unions (id, data) values
       "kind": "married",
       "marriage": { "date": "1982-08-18", "place": "Tel Aviv, Israel" }
     }'::jsonb
+  ),
+  (
+    'u-t2-1',
+    '00000000-0000-0000-0000-000000000002'::uuid,
+    '{
+      "id": "u-t2-1",
+      "partners": ["p-t2-1"],
+      "children": ["p-t2-2"],
+      "kind": "married"
+    }'::jsonb
   )
 on conflict (id) do update
-  set data = excluded.data,
+  set tree_id = excluded.tree_id,
+      data = excluded.data,
       updated_at = now();
 
 -- ---------- Sample Research Findings ----------------------------------
 
-insert into public.findings (id, data) values
+insert into public.findings (id, tree_id, data) values
   (
     'f-seed-1',
+    '00000000-0000-0000-0000-000000000001'::uuid,
     '{
       "id": "f-seed-1",
       "personId": "p-seed-1",
@@ -188,6 +261,7 @@ insert into public.findings (id, data) values
   ),
   (
     'f-seed-2',
+    '00000000-0000-0000-0000-000000000001'::uuid,
     '{
       "id": "f-seed-2",
       "personId": "p-seed-2",
@@ -203,13 +277,15 @@ insert into public.findings (id, data) values
     }'::jsonb
   )
 on conflict (id) do update
-  set data = excluded.data;
+  set tree_id = excluded.tree_id,
+      data = excluded.data;
 
 -- ---------- Sample Suggestion (inserted only when a dev user exists) --
 
-insert into public.suggestions (id, created_by, summary, change, status)
+insert into public.suggestions (id, tree_id, created_by, summary, change, status)
 select
   '00000000-0000-4000-8000-000000000001'::uuid,
+  '00000000-0000-0000-0000-000000000001'::uuid,
   u.id,
   'Add synthetic middle name for Clara Ashwood',
   '{"type": "updatePerson", "personId": "p-seed-2", "patch": {"middleName": "Louise"}}'::jsonb,
