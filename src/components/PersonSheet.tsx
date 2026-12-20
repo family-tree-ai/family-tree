@@ -104,7 +104,10 @@ export function MobileSheet({
 
   const swipe = side ? {} : swipeHandlers((dir) => {
     if (dir === 'up') setExpanded(true);
-    else if (dir === 'down') (expanded ? setExpanded(false) : onClose());
+    else if (dir === 'down') {
+      if (expanded) setExpanded(false);
+      else onClose();
+    }
   });
 
   const statusText = (u: Union) => {

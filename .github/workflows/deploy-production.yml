@@ -4,6 +4,12 @@ on:
   push:
     branches: [production]
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Git branch, tag, or commit SHA to deploy (defaults to production; use a vX.Y.Z tag for rollback)'
+        required: false
+        default: 'production'
+        type: string
 
 permissions:
   contents: write
@@ -22,6 +28,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
 
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1

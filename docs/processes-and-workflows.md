@@ -18,7 +18,9 @@ npm run dev
 # Or run offline prototype backed by localStorage
 VITE_BACKEND=local npx vite --port 5174
 
-# 4. Run full verification build (typecheck + Vite build + privacy leak check)
+# 4. Run quality gates (lint, unit tests, typecheck + Vite build + privacy leak check)
+npm run lint
+npm test
 npm run build
 ```
 
@@ -26,6 +28,10 @@ npm run build
 
 | Command / Script | Purpose |
 |---|---|
+| `npm run lint` | Runs ESLint (flat config for TypeScript + React Hooks) across `src/` |
+| `npm test` | Runs Vitest unit tests once (`vitest run`) covering core pure logic in `src/lib/` |
+| `npm run test:watch` | Runs Vitest in interactive watch mode |
+| `npm run release:prepare` | Computes the next SemVer version from Conventional Commits, bumps `package.json`/`package-lock.json`, and updates `CHANGELOG.md` (`scripts/release-bump.mjs`) |
 | `npm run check-dist` | Scans `dist/` to ensure no private family strings or PDFs leaked into the build |
 | `npm run check-privacy` | Scans tracked repository files for prohibited genealogy site terms, private local files, and hardcoded secrets |
 | `npm run import:gedcom` | Parses a local `.ged` file into local JSON format (`scripts/import-gedcom.mjs`) |
@@ -44,9 +50,9 @@ Because the repository is shared between collaborators with different local setu
 - **Git Workflow (Collaborators & AI Coding Agents):**
   1. Verify or create a **GitHub Issue** before starting work (see [Issue Tracking](ISSUE-TRACKING.md)).
   2. Create a new **git worktree** and branch following `<prefix>/<issue-number>-<short-slug>` (e.g., `feat/6-bot-content`, `fix/12-oauth-redirect`, `docs/14-app-documentation`), based on `develop` (or `production` for urgent `hotfix/*` fixes, which must be back-merged into `develop`).
-  3. Commit using Conventional Commits referencing the issue (e.g., `docs(app): add architecture and feature guides (#14)`).
-  4. Verify `npm run build` passes (and verify visually in a real browser on desktop and `720px` mobile for UI changes).
-  5. Push the branch, open a **Pull Request** targeting `develop` (or `production` for releases/hotfixes) with `Closes #<number>`, and update the issue status to `In Review`. Direct pushes to `develop` and `production` are blocked by GitHub Branch Protection Rulesets.
+  3. Commit using Conventional Commits referencing the issue (e.g., `docs(app): add architecture and feature guides (#14)`). Pull Request titles must also follow Conventional Commits (enforced in `ci.yml`).
+  4. Verify `npm run lint`, `npm test`, and `npm run build` pass (and verify visually in a real browser on desktop and `720px` mobile for UI changes).
+  5. Push the branch, open a **Pull Request** targeting `develop` (or `production` for releases/hotfixes — see [`docs/RELEASE.md`](RELEASE.md)) with `Closes #<number>`, and update the issue status to `In Review`. Direct pushes to `develop` and `production` are blocked by GitHub Branch Protection Rulesets.
 - **Browser Upload Workflow (Owner's Machine):**
   - `git` and `gh` are never run on the owner's machine.
   - After changes, run `npm run prepare-upload`, which outputs safe files into `upload.local/` (split into folders `01`, `02`, … if over 100 files) and aborts if any private name or prohibited site name is found.

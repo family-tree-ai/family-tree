@@ -7,6 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/check-dist.mjs",
     "preview": "vite preview",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "import:gedcom": "node scripts/import-gedcom.mjs",
     "geocode": "node scripts/geocode.ts",
     "check-dist": "node scripts/check-dist.mjs",
@@ -14,7 +17,8 @@
     "prepare-upload": "node scripts/prepare-upload.mjs",
     "db:migration:new": "supabase migration new",
     "db:lint": "supabase db lint",
-    "db:reset:local": "supabase db reset"
+    "db:reset:local": "supabase db reset",
+    "release:prepare": "node scripts/release-bump.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
@@ -26,6 +30,7 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/d3-hierarchy": "^3.1.7",
     "@types/d3-selection": "^3.0.11",
     "@types/d3-zoom": "^3.0.8",
@@ -33,7 +38,12 @@
     "@types/react": "^18.3.23",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.5.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
     "typescript": "^5.8.3",
-    "vite": "^6.3.5"
+    "typescript-eslint": "^8.76.0",
+    "vite": "^6.3.5",
+    "vitest": "^5.1.2"
   }
 }

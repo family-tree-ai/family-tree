@@ -235,7 +235,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       ...(view === 'map' ? {} : clear(MAP_KEYS)),
     });
   }, [urlReady, view, adminTab, selectedId, focusId, overview, side, up, down, viewerId, keepView, dimOthers]);
-  useEffect(() => { if (!isGuest) remember('tree', { side, up, down, keep: keepView, dim: dimOthers }); }, [side, up, down, keepView, dimOthers]);
+  useEffect(() => { if (!isGuest) remember('tree', { side, up, down, keep: keepView, dim: dimOthers }); }, [isGuest, side, up, down, keepView, dimOthers]);
 
   // Back / Forward in the browser: show what the address says
   useEffect(() => onHistoryMove(() => {
@@ -255,7 +255,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
     setSide(oneOf<Side>('all', 'father', 'mother')(params.get('side')) ?? 'all');
     setUp(gens(ALL_GENS)(params.get('up')) ?? 3);
     setDown(gens(ALL_GENS)(params.get('down')) ?? 2);
-  }), [data, viewerId, homeId, isAdmin, namesOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [data, viewerId, homeId, isAdmin, namesOnly]);
 
   const graph = useMemo(() => (data ? new FamilyGraph(data) : null), [data]);
   const relations = useMemo(() => (graph && viewerId ? new RelationFinder(graph, viewerId) : undefined), [graph, viewerId]);

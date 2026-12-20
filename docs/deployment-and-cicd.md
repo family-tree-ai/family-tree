@@ -64,23 +64,27 @@ Each GitHub Environment (`develop` and `production`) stores its own isolated con
 
 ## CI/CD Pipelines (GitHub Actions + GitHub Pages `gh-pages`)
 
-Three GitHub Actions workflows automate validation, database migrations, and independent `develop` (`/dev/`) and `production` (`/`) deployments on the `gh-pages` branch:
+Four GitHub Actions workflows automate quality gates, database migrations, independent `develop` (`/dev/`) and `production` (`/`) deployments on the `gh-pages` branch, and versioned GitHub Releases:
 
 1. **PR & Branch CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)):**
    - Runs on every Pull Request to `develop` or `production` (and pushes to feature branches).
-   - Executes `npm ci`, `npm run build` (`tsc -b` + `vite build` + `check-dist`), `npm run check-privacy` (prohibited-term, private-file, and secret scan), and spins up local Supabase (`supabase start` + `supabase db lint`) to validate all `supabase/migrations/` and synthetic `supabase/seed.sql`.
+   - Validates PR titles against Conventional Commits (`feat:`, `fix:`, `chore:`, `ci:`, `docs:`, `release:`, etc.).
+   - Executes `npm ci`, `npm run lint` (ESLint flat config for TypeScript + React Hooks), `npm test` (Vitest unit tests), `npm run build` (`tsc -b` + `vite build` + `check-dist`), `npm run check-privacy` (prohibited-term, private-file, and secret scan), and spins up local Supabase (`supabase start` + `supabase db lint`) to validate all `supabase/migrations/` and synthetic `supabase/seed.sql`.
 2. **Develop Deployment ([`.github/workflows/deploy-develop.yml`](../.github/workflows/deploy-develop.yml)):**
    - Triggers on push to `develop` (or `workflow_dispatch`), using the `develop` GitHub Environment.
    - Runs `supabase db push` against `family-tree-dev` (aborts on failure before building), builds the SPA with `develop` variables, injects `<meta name="robots" content="noindex, nofollow">` + `robots.txt`, publishes `dist/` to `gh-pages` under `/dev/` (preserving root `/`), and runs a post-deploy smoke test on `https://family-tree-ai.github.io/family-tree/dev/`.
 3. **Production Deployment ([`.github/workflows/deploy-production.yml`](../.github/workflows/deploy-production.yml)):**
-   - Triggers on push to `production` (or `workflow_dispatch`), gated by the `production` GitHub Environment's **Required Reviewers** approval.
+   - Triggers on push to `production` (or `workflow_dispatch`, with an optional `ref` input to re-deploy a known-good `vX.Y.Z` tag for rollback), gated by the `production` GitHub Environment's **Required Reviewers** approval.
    - Runs `supabase db push` against `family-tree-prod` (**never** runs `seed.sql`), builds the SPA with `production` variables, publishes `dist/` to `gh-pages` root `/` with `exclude_assets: 'dev'` (preserving `/dev/`), and runs a post-deploy smoke test on `/` and `/privacy.html`.
+4. **Automated Tagging & GitHub Releases ([`.github/workflows/release.yml`](../.github/workflows/release.yml)):**
+   - Triggers automatically via `workflow_run` after `Deploy Production` succeeds on `production` (or via `workflow_dispatch`).
+   - Reads `version` from `package.json`, creates and pushes the annotated Git tag `v<version>` (skipping if the tag already exists, e.g. during a rollback re-deploy), and publishes a GitHub Release combining the matching `CHANGELOG.md` section with auto-generated notes (`.github/release.yml`). See [`docs/RELEASE.md`](RELEASE.md) for the full release, hotfix, and rollback runbook.
 
 ```mermaid
 flowchart LR
-    PR["PR -> develop / production"] --> CI["ci.yml: build + check-dist + check-privacy + Supabase migration lint"]
+    PR["PR -> develop / production"] --> CI["ci.yml: PR title + lint + test + build + privacy + DB lint"]
     DevPush["Merge -> develop"] --> DevDB["supabase db push (family-tree-dev)"] --> DevDeploy["gh-pages /dev/ (noindex) + smoke test"]
-    ProdPush["Release PR -> production"] --> Gate["Required Reviewers approval"] --> ProdDB["supabase db push (family-tree-prod)"] --> ProdDeploy["gh-pages / (preserve /dev/) + smoke test"]
+    ProdPush["Release PR -> production"] --> Gate["Required Reviewers approval"] --> ProdDB["supabase db push (family-tree-prod)"] --> ProdDeploy["gh-pages / (preserve /dev/) + smoke test"] --> Rel["release.yml: vX.Y.Z tag + GitHub Release"]
 ```
 
 *(Legacy `.github/workflows/deploy.yml` and repository-level `VITE_SUPABASE_*` variables are retired once `gh-pages` multi-environment deployments are verified live.)*
@@ -107,4 +111,4 @@ The repository has an active roadmap under the **Cloud Deployment & CI/CD** mile
 | **Phase 2 — Automated DB Migrations** | `#1` (in review) | Supabase CLI migrations (`supabase/migrations/`), `supabase/config.toml`, synthetic `supabase/seed.sql`, and `db:*` npm scripts |
 | **Phase 3 — Cloudflare Workers *(Deferred)*** | `#5`, `#6` | Deferred while public on free GitHub Pages; future upgrade to **Cloudflare Workers with Static Assets** and edge bot/AI-bot content rendering |
 | **Phase 4 — Full GitHub Actions CI/CD** | `#7` (in review) | `ci.yml` PR checks (build, privacy scan, Supabase migration validation), automated `deploy-develop.yml` (`/dev/`), and gated `deploy-production.yml` (`/`) via `gh-pages` |
-| **Phase 5 — Releases & Quality Gates** | `#8` | Add semantic versioning, automated GitHub Releases, and baseline lint/test CI gates |
+| **Phase 5 — Releases & Quality Gates** | `#8` (in review) | ESLint (`npm run lint`), Vitest (`npm test`), Conventional Commits PR title check, `npm run release:prepare`, automated `release.yml` tagging & GitHub Releases, and `docs/RELEASE.md` runbook |

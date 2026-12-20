@@ -13,12 +13,14 @@ This directory is the canonical reference for how the application is architected
 | [Pages & UI](pages-and-ui.md) | Views, navigation, URL hash deep-linking, person panels, modals, Material 3 warm classic design system, and responsive behavior |
 | [Database & API](database-and-api.md) | Supabase Postgres tables, Row Level Security (RLS) policies, SQL RPC functions, triggers, Storage bucket, and data access layer |
 | [Deployment & CI/CD](deployment-and-cicd.md) | Build pipeline, automated privacy checks, environment variables, current GitHub Pages deployment, and target Cloudflare Workers / CI/CD architecture |
+| [Release & Rollback Runbook](RELEASE.md) | Semantic Versioning, Conventional Commits, `develop` → `production` release lifecycle, hotfix flow, and rollback procedures |
 | [Processes & Workflows](processes-and-workflows.md) | Local development, git worktree & PR workflow, issue tracking lifecycle, mockup-first design process, owner upload workflow, and documentation maintenance |
 | [Issue Tracking](ISSUE-TRACKING.md) | Mandatory GitHub Issue tracking rules, issue types, labels, status lifecycle, and `gh` CLI commands |
 
 ## Related Documents in Repository Root
 
 - [`README.md`](../README.md) — Quick start and GEDCOM import overview
+- [`CHANGELOG.md`](../CHANGELOG.md) — Versioned release history (Keep a Changelog + SemVer)
 - [`SETUP.md`](../SETUP.md) — Step-by-step Google OAuth and Supabase setup guide
 - [`PARTNER-HANDOFF.md`](../PARTNER-HANDOFF.md) — Collaborator onboarding and product roadmap decisions
 - [`AGENTS.md`](../AGENTS.md) / [`CLAUDE.md`](../CLAUDE.md) — AI agent rules, iron rules, and maintenance requirements
