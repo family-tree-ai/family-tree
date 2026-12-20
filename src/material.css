@@ -299,6 +299,7 @@ h1, h2, h3 { font-weight: 400; }
 .m-menu-item { min-height: 52px; padding: 0 24px; gap: 16px; font-size: 15px; }
 .m-menu-item:hover:not(.static) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .m-menu-item .ms { color: var(--ink-2); }
+.m-tree-select { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); }
 .m-lang { background: transparent; gap: 4px; }
 .m-lang button { border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 500; color: var(--ink-2); background: transparent; }
 .m-lang button.on { background: var(--accent-soft); border-color: transparent; color: var(--on-accent-soft); box-shadow: none; }

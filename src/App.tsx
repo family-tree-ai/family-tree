@@ -11,7 +11,7 @@ import { displayName, isRtl, relationLabel, translate, type Lang, type MsgKey } 
 import { LangContext } from './lib/LangContext';
 import { TranslateProvider, translationSupported } from './lib/translate';
 import { initialLang, prefs } from './lib/prefs';
-import type { PendingUser, Profile, Role } from './lib/supabase';
+import { treeRoleToAppRole, type PendingUser, type Profile, type Role, type TreeMembership } from './lib/supabase';
 import { LocalStore } from './data/store';
 import { cloudStore, type Suggestion } from './data/cloudStore';
 import { DECISIONS_KEY, LOCAL_FINDINGS, SEED_DATA, localSavedData, localSavedDecisions } from './data/localSeed';
@@ -64,14 +64,47 @@ type FormState =
 const NO_DATA: FamilyData = { people: {}, unions: {} };
 
 export default function App({ cloud }: { cloud?: CloudSession }) {
-  const role: Role | undefined = cloud?.profile.role;
+  const [myTrees, setMyTrees] = useState<TreeMembership[]>([]);
+  const [activeTreeId, setActiveTreeId] = useState<string>(() => cloudStore.getActiveTreeId());
+  const activeMembership = useMemo(
+    () => myTrees.find((tr) => tr.tree_id === activeTreeId),
+    [myTrees, activeTreeId],
+  );
+  const role: Role | undefined = cloud
+    ? (activeMembership ? treeRoleToAppRole(activeMembership.role) : cloud.profile.role)
+    : undefined;
+  const linkedPersonId = activeMembership ? activeMembership.person_id : (cloud?.profile.person_id ?? null);
   const [devAdmin, setDevAdmin] = useState(prefs.get('admin') !== 'false');
   const isAdmin = cloud ? role === 'admin' : devAdmin;
   const isGuest = role === 'guest';
   const isViewer = role === 'viewer';
   const namesOnly = role === 'pending';
   const editMode = namesOnly || isGuest || isViewer ? 'none' : cloud && !isAdmin ? 'suggest' : 'edit';
-  const unlinkedCloud = Boolean(cloud && (isGuest || isViewer || !cloud.profile.person_id));
+  const unlinkedCloud = Boolean(cloud && (isGuest || isViewer || !linkedPersonId));
+
+  // Load the signed-in user's tree memberships (for the multi-tree switcher)
+  useEffect(() => {
+    if (!cloud || cloud.profile.role === 'guest') return;
+    let cancelled = false;
+    cloudStore.listMyTrees().then((list) => {
+      if (cancelled || !list.length) return;
+      setMyTrees(list);
+      if (!list.some((tr) => tr.tree_id === cloudStore.getActiveTreeId())) {
+        cloudStore.setActiveTreeId(list[0].tree_id);
+        setActiveTreeId(list[0].tree_id);
+      }
+    });
+    return () => { cancelled = true; };
+  }, [cloud?.profile.user_id, cloud?.profile.role]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const switchTree = (treeId: string) => {
+    if (treeId === activeTreeId) return;
+    cloudStore.setActiveTreeId(treeId);
+    setSelectedId(undefined);
+    setView('tree');
+    setData(null);
+    setActiveTreeId(treeId);
+  };
 
   const [data, setData] = useState<FamilyData | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -79,7 +112,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   // translate free text into the viewer's language in the browser (on by default; this browser's choice)
   const [autoTranslate, setAutoTranslate] = useState(() => recall<{ on: boolean }>('translate').on ?? true);
   useEffect(() => remember('translate', { on: autoTranslate }), [autoTranslate]);
-  const [viewerId, setViewerId] = useState<string>(cloud ? (cloud.profile.person_id ?? '') : prefs.get('viewer') ?? '');
+  const [viewerId, setViewerId] = useState<string>(cloud ? (linkedPersonId ?? '') : prefs.get('viewer') ?? '');
   const [focusId, setFocusId] = useState('');
   const [selectedId, setSelectedId] = useState<string>();
   // the tree filter: a link (#side=…&up=…) wins, then this browser's last choice, then the default
@@ -149,14 +182,15 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
         } else d = await cloudStore.load(false);
         if (cancelled) return;
         setData(d);
-        const own = cloud?.profile.person_id;
+        const own = linkedPersonId;
         const firstId = Object.keys(d.people)[0] ?? '';
         // guests and unlinked cloud accounts have no card of their own
         const viewer = cloud
           ? (own && d.people[own] ? own : '')
           : ([viewerId].find((id) => id && d.people[id]) ?? firstId);
         setViewerId(viewer);
-        const center = viewer || (home && d.people[home] ? home : firstId);
+        const treeHome = activeMembership?.home_person_id ?? home;
+        const center = viewer || (treeHome && d.people[treeHome] ? treeHome : firstId);
         setHomeId(center);
         // deep links: #p=<person shown> &f=<person in the middle> &view=map|admin &tab=<admin tab>
         const params = hashParams();
@@ -190,16 +224,16 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       }
     })();
     return () => { cancelled = true; };
-  }, [role]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [role, activeTreeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // when an admin links this very account to a person, center on them
   useEffect(() => {
-    const own = cloud?.profile.person_id;
+    const own = linkedPersonId;
     if (own && data?.people[own]) {
       setViewerId(own);
       setFocusId(own);
     }
-  }, [cloud?.profile.person_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [linkedPersonId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -688,6 +722,15 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       roleLabel={cloud ? t(`role_${role}` as MsgKey) : undefined}
       badge={0}
       onMyCard={viewerId && graph.get(viewerId) ? () => openPerson(viewerId) : undefined}
+      treeSwitcher={
+        cloud && myTrees.length > 1
+          ? {
+              trees: myTrees.map((tr) => ({ id: tr.tree_id, name: tr.name })),
+              activeId: activeTreeId,
+              onSelect: switchTree,
+            }
+          : undefined
+      }
       onExport={canExport ? () => setExporting(true) : undefined}
       onLang={setLang}
       autoTranslate={translationSupported() ? { on: autoTranslate, set: setAutoTranslate } : undefined}

@@ -14,6 +14,12 @@ interface MenuProps {
   roleLabel?: string;
   badge: number;
   onMyCard?: () => void;
+  /** Active tree switcher (shown only when the user belongs to multiple trees) */
+  treeSwitcher?: {
+    trees: { id: string; name: string }[];
+    activeId: string;
+    onSelect: (treeId: string) => void;
+  };
   /** "export my data" (signed-in family members) */
   onExport?: () => void;
   admin?: { label: string; onClick: () => void };
@@ -24,7 +30,7 @@ interface MenuProps {
 }
 
 /** The avatar at the end of the search bar and its account card. */
-export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge, onMyCard, onExport, admin, onLang, autoTranslate, onSignOut }: MenuProps) {
+export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge, onMyCard, treeSwitcher, onExport, admin, onLang, autoTranslate, onSignOut }: MenuProps) {
   const { lang, t } = useLang();
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -64,6 +70,22 @@ export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge
                 </div>
                 {roleLabel && <span className="role-chip">{roleLabel}</span>}
               </div>
+            )}
+            {treeSwitcher && treeSwitcher.trees.length > 1 && (
+              <label className="m-menu-item static">
+                <Icon name="tree" />
+                <span>{t('switchTree')}</span>
+                <select
+                  className="m-tree-select"
+                  value={treeSwitcher.activeId}
+                  onChange={(e) => { setOpen(false); treeSwitcher.onSelect(e.target.value); }}
+                  aria-label={t('switchTree')}
+                >
+                  {treeSwitcher.trees.map((tr) => (
+                    <option key={tr.id} value={tr.id}>{tr.name}</option>
+                  ))}
+                </select>
+              </label>
             )}
             {onMyCard && (
               <button className="m-menu-item" onClick={run(onMyCard)}><Icon name="badge" /><span>{t('myCard')}</span></button>

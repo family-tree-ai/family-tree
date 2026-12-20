@@ -8,6 +8,7 @@ All database schema changes, RLS policies, RPCs, triggers, and Storage bucket po
 
 - **Zero Manual SQL Editor Changes:** Never modify production tables, policies, or functions manually in the Supabase SQL Editor. Author every change as a new migration via `npm run db:migration:new <name>` and apply via `supabase db push` (or CI/CD).
 - **Baseline Migration:** [`supabase/migrations/20261218194743_initial_schema.sql`](../supabase/migrations/20261218194743_initial_schema.sql) captures the complete baseline schema migrated from legacy `supabase/schema.sql`.
+- **Multi-Tree Isolation Migration (Issue `#22`):** [`supabase/migrations/20261220124907_multi_tree_isolation.sql`](../supabase/migrations/20261220124907_multi_tree_isolation.sql) introduces multi-tree tables (`trees`, `tree_members`, `tree_invites`, `user_api_keys`, `research_runs`, `research_proposals`, `tree_connections`), adds `tree_id` (`NOT NULL DEFAULT Tree #1`) across existing domain tables, backfills Tree #1 (`00000000-0000-0000-0000-000000000001`), and scopes Postgres RLS and Storage policies by `tree_id`.
 - **Expand-and-Contract Rule:** Write migrations to be backward-compatible with the currently deployed frontend (add new nullable columns/tables first, deploy app code, then remove deprecated columns in a follow-up migration).
 - **Synthetic Seeding (`supabase/seed.sql`):** [`supabase/seed.sql`](../supabase/seed.sql) provides idempotent, **100% synthetic fictional family data** (multi-generation living & deceased people, unions, sample research findings, sample document entries, and conditional sample suggestion) for local (`npm run db:reset:local`) and `develop` environments only — **never run against production**.
 - **Required Extensions:** `unaccent` (in the `extensions` schema) for accent-insensitive name normalization during sign-up matching.
@@ -16,17 +17,24 @@ All database schema changes, RLS policies, RPCs, triggers, and Storage bucket po
 
 | Table | Primary Key | Key Columns | Purpose |
 |---|---|---|---|
-| `people` | `id text` | `data jsonb`, `updated_at`, `updated_by` | One row per person; `data` stores the `Person` JSON object (`src/types.ts`) |
-| `unions` | `id text` | `data jsonb`, `updated_at`, `updated_by` | One row per couple/parent unit; `data` stores the `Union` JSON object |
-| `profiles` | `user_id uuid` (FK `auth.users`) | `email`, `display_name`, `avatar_url`, `role` (`pending`/`viewer`/`member`/`admin`), `person_id` (unique FK `people`), `claim jsonb`, `attempts`, `registered_at`, `created_at` | One row per Google account, auto-created on first sign-in |
-| `pending_users` | `email text` (lowercased) | `role` (`viewer`/`member`/`admin`), `person_id` (unique FK `people`), `invited_by`, `created_at` | Admin-invited emails waiting for their first Google sign-in; auto-deleted on first login |
-| `suggestions` | `id uuid` | `created_by`, `created_at`, `summary`, `change jsonb`, `status` (`pending`/`approved`/`rejected`), `decided_by`, `decided_at` | Diff-based edit requests submitted by `member` users |
-| `findings` | `id text` | `data jsonb`, `added_by`, `added_at` | Genealogical research proposals (`Finding` JSON) |
-| `finding_decisions` | `finding_id text` | `record jsonb`, `decided_by`, `decided_at` | Admin approval/rejection history and undo snapshots (`DecisionRecord`) |
+| `people` | `id text` | `tree_id uuid` (FK `trees`, default Tree #1), `data jsonb`, `updated_at`, `updated_by` | One row per person; `data` stores the `Person` JSON object (`src/types.ts`) |
+| `unions` | `id text` | `tree_id uuid` (FK `trees`, default Tree #1), `data jsonb`, `updated_at`, `updated_by` | One row per couple/parent unit; `data` stores the `Union` JSON object |
+| `profiles` | `user_id uuid` (FK `auth.users`) | `email`, `display_name`, `avatar_url`, `role` (`pending`/`viewer`/`member`/`admin`), `person_id` (unique FK `people`), `claim jsonb`, `attempts`, `registered_at`, `created_at` | One row per Google account, auto-created on first sign-in; synced to Tree #1 `tree_members` via trigger |
+| `pending_users` | `email text` (lowercased) | `tree_id uuid` (FK `trees`, default Tree #1), `role` (`viewer`/`member`/`admin`), `person_id` (unique FK `people`), `invited_by`, `created_at` | Admin-invited emails waiting for their first Google sign-in; auto-deleted on first login |
+| `suggestions` | `id uuid` | `tree_id uuid` (FK `trees`, default Tree #1), `created_by`, `created_at`, `summary`, `change jsonb`, `status` (`pending`/`approved`/`rejected`), `decided_by`, `decided_at` | Diff-based edit requests submitted by `editor`/`member` users |
+| `findings` | `id text` | `tree_id uuid` (FK `trees`, default Tree #1), `data jsonb`, `added_by`, `added_at` | Genealogical research proposals (`Finding` JSON) |
+| `finding_decisions` | `finding_id text` | `tree_id uuid` (FK `trees`, default Tree #1), `record jsonb`, `decided_by`, `decided_at` | Owner/admin approval/rejection history and undo snapshots (`DecisionRecord`) |
+| `trees` | `id uuid` | `slug` (unique), `name`, `description`, `visibility` (`private`/`public`), `owner_id`, `home_person_id`, `created_at`, `updated_at` | Multi-tree registry; Tree #1 (`00000000-0000-0000-0000-000000000001`) is the migrated default tree |
+| `tree_members` | `(tree_id, user_id)` | `role` (`viewer`/`editor`/`owner`), `person_id`, `joined_at` | Per-tree membership and role mapping |
+| `tree_invites` | `id uuid` | `tree_id`, `code` (unique), `email`, `role`, `person_id`, `max_uses`, `uses_count`, `expires_at`, `revoked_at`, `created_by` | Shareable invite links and email invites scoped to a tree |
+| `user_api_keys` | `id uuid` | `user_id`, `provider` (`anthropic`/`openai`/`gemini`), `vault_secret_id`, `key_hint`, `is_active`, `last_validated_at` | Per-user BYOK AI key metadata (plaintext secrets live in Supabase Vault; strictly private to `user_id`) |
+| `research_runs` | `id uuid` | `tree_id`, `created_by`, `person_id`, `provider`, `model`, `status`, `prompt_version`, `error_message`, `started_at`, `completed_at` | Cloud AI research job queue and lifecycle records |
+| `research_proposals` | `id uuid` | `run_id`, `tree_id`, `created_by`, `person_id`, `proposal jsonb`, `confidence_score`, `status` (`draft`/`submitted`/`dismissed`), `suggestion_id` | Private AI research drafts visible only to their creator before submission as `suggestions` |
+| `tree_connections` | `id uuid` | `source_tree_id`, `target_tree_id`, `source_person_id`, `target_person_id`, `match_score`, `match_details jsonb`, `status`, `source_decided_by`, `target_decided_by` | Mutual-consent cross-tree connection matches between deceased ancestors |
 
 ## Roles & Row Level Security (RLS)
 
-All seven tables have RLS enabled. Direct table privileges are revoked from `anon` and granted to `authenticated`, with access strictly gated by RLS policies and helper functions (`can_read_tree()`, `is_member()`, `is_admin()`):
+All 14 tables have RLS enabled. Direct table privileges are revoked from `anon` and granted to `authenticated`, with per-tree access strictly enforced by RLS policies and `SECURITY DEFINER` helper functions (`tree_role(tree_id)`, `can_read_tree(tree_id)`, `can_edit_tree(tree_id)`, `is_tree_owner(tree_id)`). Per-tree roles (`viewer` / `editor` / `owner`) map to the UI roles (`viewer` / `member` / `admin`):
 
 | Role | Where Defined | `people` / `unions` | `profiles` | `pending_users` | `suggestions` | `findings` / `finding_decisions` |
 |---|---|---|---|---|---|---|
@@ -54,17 +62,17 @@ All seven tables have RLS enabled. Direct table privileges are revoked from `ano
 
 ## Supabase Storage (`photos` Bucket)
 
-- **Bucket:** `photos` (`public = true`), storing uploaded portraits, documents, and research source copies under randomized filenames so URLs are unguessable and only exposed to authorized viewers.
+- **Bucket:** `photos` (`public = true`), storing uploaded portraits, documents, and research source copies under `tree_id`-scoped paths (`trees/<tree_id>/<personId>/<uuid>.jpg` and `trees/<tree_id>/docs/<personId>/<uuid>.<ext>`) with randomized filenames so URLs are unguessable. Legacy Tree #1 paths without a `trees/` prefix continue resolving to Tree #1 via `public.storage_tree_id(name)`.
 - **Storage RLS Policies (`storage.objects`):**
-  - `members upload photos`: `INSERT` allowed for `authenticated` where `is_member()`.
-  - `admins delete photos` / `admins list photos`: `DELETE` and `SELECT` allowed for `authenticated` where `is_admin()`.
+  - `members upload photos`: `INSERT` allowed for `authenticated` where `public.can_edit_tree(public.storage_tree_id(name))`.
+  - `admins delete photos` / `admins list photos`: `DELETE` and `SELECT` allowed for `authenticated` where `public.is_tree_owner(public.storage_tree_id(name))`.
 
 ## Frontend Data Access Layer
 
-- **Cloud Store (`src/data/cloudStore.ts`):** Wraps `@supabase/supabase-js` calls for loading full/guest/names-only trees, upserting/deleting `people` and `unions`, uploading/deleting Storage files, managing `suggestions`, `findings`, `finding_decisions`, `profiles`, and `pending_users` (`listPendingUsers`, `inviteUser`, `deletePendingUser`), and invoking `register_profile` and `admin_link`.
+- **Cloud Store (`src/data/cloudStore.ts`):** Tracks `activeTreeId` (defaulting to Tree #1 `DEFAULT_TREE_ID`, persisted in `prefs`) and exposes `listMyTrees()` / `setActiveTreeId()`. Scopes all tree loads (`load`, `loadGuest`), saves, Storage uploads, `suggestions`, `findings`, `finding_decisions`, and `pending_users` queries by `activeTreeId`. When a signed-in user belongs to multiple trees, `AccountMenu` renders a tree switcher that reloads data and updates effective permissions for the selected tree.
 - **Local Store (`src/data/store.ts` & `src/data/localSeed.ts`):** Browser-only `localStorage` persistence used when `VITE_BACKEND=local` or when Supabase env vars are unset. Reads optional gitignored `src/data/*.local.json` files during local development (stripped to `null` in production builds by `vite.config.ts`).
 
 ## Planned Database Evolution
 
 - **Automated Migrations (Issue `#1`):** Supabase CLI migrations (`supabase/migrations/`), `supabase/config.toml`, and synthetic `supabase/seed.sql` are established for local dev and isolated `develop`/`production` Supabase projects (Issue `#4`).
-- **Multi-Tree Schema (Phase 0, `PARTNER-HANDOFF.md` Section 8):** Add `trees`, `tree_members` (`viewer` / `editor` / `owner`), `tree_invites`, `user_api_keys` (encrypted in Vault), `research_runs`, and `research_proposals`; scope all existing tables and Storage paths by `tree_id`.
+- **Multi-Tree Schema (Phase 0, Issue `#22`):** Implemented in `supabase/migrations/20261220124907_multi_tree_isolation.sql` with `tree_id` isolation across Postgres and Storage, Tree #1 migration, and frontend active tree switcher. Automated multi-tenant RLS security tests follow in `#35`.
