@@ -73,3 +73,8 @@ export const showGens = (n: number, all: number) => (n >= all ? 'all' : String(n
 export function pick<T>(fromLink: T | undefined, fromMemory: T | undefined, fallback: T): T {
   return fromLink !== undefined ? fromLink : fromMemory !== undefined ? fromMemory : fallback;
 }
+
+/** Hash keys owned by lazy-loaded sub-views (kept here so App.tsx does not statically import those chunks). */
+export const MAP_KEYS = ['mk', 'mr'];
+export const REVIEW_KEYS = ['rtab', 'rq', 'rk', 'rc', 'rside', 'rb', 'rsort'];
+export const RTREE_KEYS = ['rp', 'rf', 'ts', 'tu', 'td', 'tw', 'tl', 'tg'];

@@ -32,6 +32,20 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (id.includes('react-dom') || id.includes('/react/')) return 'vendor-react';
+          if (id.includes('@supabase/')) return 'vendor-supabase';
+          if (id.includes('d3-')) return 'vendor-d3';
+          if (id.includes('leaflet')) return 'vendor-leaflet';
+          if (id.includes('qrcode')) return 'vendor-qr';
+        },
+      },
+    },
+  },
   // the upload copy and notes are rewritten by scripts; watching them can crash the dev server on Windows
   server: { watch: { ignored: ['**/upload.local/**', '**/sources.local/**', '**/notes.local/**', '**/design-backup.local/**', '**/dist/**'] } },
 });

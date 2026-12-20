@@ -228,14 +228,22 @@ export class CloudStore {
 
   async uploadPhoto(personId: string, blob: Blob): Promise<string> {
     const path = storageObjectPath(this.activeTreeId, 'photo', personId, 'photo.jpg');
-    must(await sb().storage.from('photos').upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false }));
+    must(
+      await sb()
+        .storage.from('photos')
+        .upload(path, blob, { contentType: blob.type || 'image/jpeg', cacheControl: '31536000', upsert: false }),
+    );
     return sb().storage.from('photos').getPublicUrl(path).data.publicUrl;
   }
 
   /** Stores a document or picture for a person; the file name stays random so the address can't be guessed. */
   async uploadFile(personId: string, blob: Blob, fileName: string): Promise<string> {
     const path = storageObjectPath(this.activeTreeId, 'doc', personId, fileName);
-    must(await sb().storage.from('photos').upload(path, blob, { contentType: blob.type || 'application/octet-stream', upsert: false }));
+    must(
+      await sb()
+        .storage.from('photos')
+        .upload(path, blob, { contentType: blob.type || 'application/octet-stream', cacheControl: '31536000', upsert: false }),
+    );
     return sb().storage.from('photos').getPublicUrl(path).data.publicUrl;
   }
 

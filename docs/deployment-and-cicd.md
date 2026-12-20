@@ -13,6 +13,7 @@ tsc -b && vite build && node scripts/check-dist.mjs
 1. **Type Check (`tsc -b`):** Validates all TypeScript code across the project using `tsconfig.json`.
 2. **Production Bundle (`vite build`):**
    - Bundles the React SPA into `dist/` using `base: './'` for relative asset resolution.
+   - Applies route/view code splitting (`React.lazy` + `Suspense` for `MapView`/Leaflet, `AdminPage`/`ReviewPage`/`ResearchTree`/`FamilyInvites`, `ExportDialog`/`backup.ts`, `SettingsModal`, and `DocumentsGallery`) and `manualChunks` (`vendor-react`, `vendor-supabase`, `vendor-d3`, `vendor-leaflet`, `vendor-qr`) so all chunks stay below Vite's 500 KB threshold.
    - Runs the `keepPrivateDataOut()` Vite plugin (`vite.config.ts`), replacing any `*.local.json` imports with `export default null;` so local family files can never be bundled.
 3. **Privacy Leak Gate (`node scripts/check-dist.mjs`):**
    - Scans `dist/` (`.js`, `.css`, `.html`, `.json`, `.txt`, `.map`) against distinctive strings extracted from any local `src/data/*.local.json` files on the build machine.
