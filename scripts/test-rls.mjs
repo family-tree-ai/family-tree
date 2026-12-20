@@ -636,4 +636,59 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       await admin.from('system_admins').delete().eq('user_id', users.owner1.id);
     });
   });
+
+  describe('11. System Admin AI prompt templates versioning & safety (Issue #34)', () => {
+    it('blocks non-system-admins and enforces safety/placeholder rules, versioning, and rollback for system_admins', async () => {
+      // Non-system-admin (even Tree #1 owner) cannot read or save prompt templates
+      assertDeniedOrEmpty(
+        await users.owner1.client.from('ai_prompt_templates').select('id').limit(5),
+        'owner1 SELECT ai_prompt_templates',
+      );
+      const deniedList = await users.owner1.client.rpc('system_admin_list_prompts');
+      assert.ok(deniedList.error, 'non-system-admin must NOT list prompts');
+
+      // Grant system_admin temporarily to owner1
+      await admin.from('system_admins').insert({ user_id: users.owner1.id, note: `prompt test ${runTag}` });
+
+      const { data: list, error: listErr } = await users.owner1.client.rpc('system_admin_list_prompts', {
+        p_stage: 'planner',
+      });
+      assert.equal(listErr, null, `system_admin_list_prompts failed: ${listErr?.message}`);
+      assert.ok(list.length >= 1, 'built-in v1 planner prompt should exist');
+      const v1 = list.find((p) => p.version === 1);
+      assert.ok(v1 && v1.is_active === true, 'v1 should be active initially');
+
+      // Safety guardrail: prompt missing "living" privacy rule must be rejected
+      const unsafeAttempt = await users.owner1.client.rpc('system_admin_save_prompt', {
+        p_stage: 'planner',
+        p_provider: 'default',
+        p_body: 'Plan research for {{person_name}} born {{birth_date}} in {{birth_place}} with no privacy rule.',
+        p_changelog: 'unsafe test',
+      });
+      assert.ok(unsafeAttempt.error, 'prompt missing living-people privacy rule must be rejected');
+
+      // Valid v2 save & activate
+      const { data: v2, error: v2Err } = await users.owner1.client.rpc('system_admin_save_prompt', {
+        p_stage: 'planner',
+        p_provider: 'default',
+        p_body: 'Updated v2 planner for {{person_name}} ({{birth_date}}, {{birth_place}}). Never expose living people.',
+        p_changelog: `rls test v2 ${runTag}`,
+        p_activate: true,
+      });
+      assert.equal(v2Err, null, `system_admin_save_prompt failed: ${v2Err?.message}`);
+      assert.equal(v2.is_active, true);
+
+      // Roll back to v1
+      const { data: rolled, error: rbErr } = await users.owner1.client.rpc('system_admin_activate_prompt', {
+        p_prompt_id: v1.id,
+      });
+      assert.equal(rbErr, null, `system_admin_activate_prompt failed: ${rbErr?.message}`);
+      assert.equal(rolled.id, v1.id);
+      assert.equal(rolled.is_active, true);
+
+      // Clean up test v2 row and system_admin grant
+      await admin.from('ai_prompt_templates').delete().eq('id', v2.id);
+      await admin.from('system_admins').delete().eq('user_id', users.owner1.id);
+    });
+  });
 });

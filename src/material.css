@@ -372,6 +372,8 @@ h1, h2, h3 { font-weight: 400; }
 .sev-pill { font-size: 11px; font-weight: 600; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); }
 .sev-pill.sev-warn { background: #fff3cd; color: #7a5200; }
 .sev-pill.sev-error { background: #fde8e8; color: #9b1c1c; }
+.prompt-editor { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; resize: vertical; }
+.prompt-preview-pre { margin: 0; white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 
 .modal-backdrop { background: rgb(0 0 0 / 0.32); }
 .modal { background: var(--surface-3); border-radius: 28px; box-shadow: var(--shadow-3); padding: 0 24px 24px; width: min(760px, 100%); }
