@@ -54,6 +54,7 @@ const SuggestionsList = lazy(() => import('./components/SuggestionsList').then((
 const UsersAdmin = lazy(() => import('./components/UsersAdmin').then((m) => ({ default: m.UsersAdmin })));
 const FamilyInvites = lazy(() => import('./components/FamilyInvites').then((m) => ({ default: m.FamilyInvites })));
 const SettingsModal = lazy(() => import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal })));
+const SystemAdminModal = lazy(() => import('./components/SystemAdminModal').then((m) => ({ default: m.SystemAdminModal })));
 const DocumentsGallery = lazy(() => import('./components/Documents').then((m) => ({ default: m.DocumentsGallery })));
 const ExportDialog = lazy(() => import('./components/ExportDialog').then((m) => ({ default: m.ExportDialog })));
 
@@ -194,6 +195,17 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [toast, setToast] = useState('');
   const [exporting, setExporting] = useState(false);
   const [showAiKeys, setShowAiKeys] = useState(false);
+  const [isSysAdmin, setIsSysAdmin] = useState(false);
+  const [showSysAdmin, setShowSysAdmin] = useState(false);
+
+  useEffect(() => {
+    if (!cloud || cloud.profile.role === 'guest') return;
+    let cancelled = false;
+    cloudStore.isSystemAdmin().then((ok) => {
+      if (!cancelled) setIsSysAdmin(ok);
+    });
+    return () => { cancelled = true; };
+  }, [cloud?.profile.user_id, cloud?.profile.role]); // eslint-disable-line react-hooks/exhaustive-deps
   // every signed-in family member may export (not guests, viewers, or accounts waiting for approval)
   const canExport = !isGuest && !namesOnly && !isViewer;
   const toastTimer = useRef<number>();
@@ -785,6 +797,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       }
       onExport={canExport ? () => setExporting(true) : undefined}
       onAiKeys={cloud && !isGuest ? () => setShowAiKeys(true) : undefined}
+      onSystemAdmin={isSysAdmin ? () => setShowSysAdmin(true) : undefined}
       onLang={setLang}
       autoTranslate={translationSupported() ? { on: autoTranslate, set: setAutoTranslate } : undefined}
       onSignOut={isGuest ? undefined : cloud?.signOut}
@@ -1140,6 +1153,10 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
             onOpenBackup={canExport ? () => setExporting(true) : undefined}
             onClose={() => setShowAiKeys(false)}
           />
+        )}
+
+        {showSysAdmin && isSysAdmin && (
+          <SystemAdminModal onClose={() => setShowSysAdmin(false)} />
         )}
 
         {exporting && (

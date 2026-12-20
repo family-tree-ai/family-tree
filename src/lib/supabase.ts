@@ -84,6 +84,36 @@ export interface UserApiKey {
   updated_at: string;
 }
 
+export interface SystemAdminOverview {
+  trees_total: number;
+  trees_public: number;
+  trees_private: number;
+  users_total: number;
+  users_last_7d: number;
+  users_last_30d: number;
+  research_runs_queued: number;
+  research_runs_running: number;
+  research_runs_completed: number;
+  research_runs_failed: number;
+  research_runs_cancelled: number;
+  connections_suggested: number;
+  connections_linked: number;
+  connections_rejected: number;
+  audit_logs_24h: number;
+  errors_24h: number;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  event_type: string;
+  severity: 'info' | 'warn' | 'error';
+  actor_user_id: string | null;
+  tree_id: string | null;
+  target_id: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
 /** Map a per-tree membership role to the app's UI permission role. */
 export function treeRoleToAppRole(role: TreeRole): Role {
   if (role === 'owner') return 'admin';

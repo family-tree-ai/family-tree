@@ -603,4 +603,37 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       assertDeniedOrEmpty(directEsc, 'viewer direct UPDATE profiles.role');
     });
   });
+
+  describe('10. System Admin role & audit_logs isolation (Issue #33)', () => {
+    it('blocks non-system-admins (including tree owners) and grants global metrics/logs to system_admins', async () => {
+      // Tree #1 owner, editor, viewer, and anon MUST NOT access audit_logs or system_admin RPCs
+      assertDeniedOrEmpty(await anon.from('audit_logs').select('id').limit(5), 'anon SELECT audit_logs');
+      assertDeniedOrEmpty(await users.owner1.client.from('audit_logs').select('id').limit(5), 'owner1 SELECT audit_logs');
+
+      const deniedOverview = await users.owner1.client.rpc('system_admin_overview');
+      assert.ok(deniedOverview.error, 'tree owner must NOT call system_admin_overview');
+      const deniedLogs = await users.owner1.client.rpc('system_admin_logs');
+      assert.ok(deniedLogs.error, 'tree owner must NOT call system_admin_logs');
+
+      // Grant system_admin to owner1 via service_role and verify overview + logs work
+      const { error: grantErr } = await admin
+        .from('system_admins')
+        .insert({ user_id: users.owner1.id, note: `rls test ${runTag}` });
+      assert.equal(grantErr, null, `grant system_admin failed: ${grantErr?.message}`);
+
+      const { data: overview, error: ovErr } = await users.owner1.client.rpc('system_admin_overview');
+      assert.equal(ovErr, null, `system_admin_overview failed: ${ovErr?.message}`);
+      assert.ok(overview.trees_total >= 2, 'overview should count at least 2 seeded trees');
+      assert.ok(overview.users_total >= 5, 'overview should count seeded test users');
+
+      const { data: logs, error: logErr } = await users.owner1.client.rpc('system_admin_logs', {
+        p_limit: 20,
+      });
+      assert.equal(logErr, null, `system_admin_logs failed: ${logErr?.message}`);
+      assert.ok(Array.isArray(logs) && logs.length > 0, 'audit triggers should have logged test events');
+
+      // Revoke system_admin before cleanup
+      await admin.from('system_admins').delete().eq('user_id', users.owner1.id);
+    });
+  });
 });
