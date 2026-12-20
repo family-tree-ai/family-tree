@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FamilyData } from '../types';
 import { AI_PROVIDERS, formatUsd, type AiProvider } from '../lib/aiKeys';
 import { filterResearchTargets, type ResearchScope } from '../lib/researchEngine';
+import { mergeMultiModelProposals } from '../lib/proposalMerge';
 import type { ResearchJobEntry, ResearchProposalEntry, UserApiKey } from '../lib/supabase';
 import { cloudStore } from '../data/cloudStore';
 import { useLang } from '../lib/LangContext';
@@ -53,6 +54,10 @@ export function ResearchRunnerModal({ data, currentPersonId, onOpenAiKeys, onSug
   const preview = useMemo(
     () => filterResearchTargets(data, scope, currentPersonId),
     [data, scope, currentPersonId],
+  );
+  const mergedProposals = useMemo(
+    () => mergeMultiModelProposals(proposals, runs),
+    [proposals, runs],
   );
 
   const toggleProvider = (id: AiProvider) => {
@@ -253,41 +258,88 @@ export function ResearchRunnerModal({ data, currentPersonId, onOpenAiKeys, onSug
           </section>
         )}
 
-        {/* Private Proposals */}
+        {/* Private Proposals (with Multi-Model Cross-Checking & Merging) */}
         <section className="backup-card">
-          <h3>{t('researchProposalsTitle')} ({proposals.length})</h3>
+          <h3>{t('researchProposalsTitle')} ({mergedProposals.length})</h3>
           <p className="muted small" style={{ margin: 0 }}>{t('researchProposalsPrivateHint')}</p>
-          {proposals.length === 0 ? (
+          {mergedProposals.length === 0 ? (
             <p className="muted small" style={{ margin: 0 }}>{t('researchNoProposals')}</p>
           ) : (
             <div className="sysadmin-log-list">
-              {proposals.map((p) => (
-                <div key={p.id} className="sysadmin-log-row">
-                  <div className="sysadmin-log-head">
-                    {p.confidence_score != null && <span className="role-chip">{p.confidence_score}%</span>}
-                    <b>{p.proposal.summary || 'Proposal'}</b>
-                    {p.status === 'submitted' && <span className="sev-pill">{t('researchSubmittedBadge')}</span>}
+              {mergedProposals.map((group) => {
+                if (group.agreement === 'conflict') {
+                  return (
+                    <div key={group.key} className="sysadmin-log-row sev-warn">
+                      <div className="sysadmin-log-head">
+                        <span className="sev-pill sev-warn">{t('researchConflictBadge')}</span>
+                        <span className="muted small" dir="ltr">{group.providers.join(' vs ')}</span>
+                      </div>
+                      <div className="conflict-grid">
+                        {group.items.map((p) => (
+                          <div key={p.id} className="conflict-option">
+                            <div className="sysadmin-log-head">
+                              {p.confidence_score != null && <span className="role-chip">{p.confidence_score}%</span>}
+                              <b>{p.proposal.summary || 'Proposal'}</b>
+                            </div>
+                            {p.proposal.sourceQuote && <p className="muted small" style={{ margin: 0 }}>“{p.proposal.sourceQuote}”</p>}
+                            <div className="ai-key-actions">
+                              {p.status === 'draft' && (
+                                <>
+                                  <button type="button" className="btn primary small" disabled={busy} onClick={() => handleSubmitProposal(p.id)}>
+                                    {t('researchSubmitSuggestion')}
+                                  </button>
+                                  <button type="button" className="btn ghost small" disabled={busy} onClick={() => handleDismissProposal(p.id)}>
+                                    {t('researchDismiss')}
+                                  </button>
+                                </>
+                              )}
+                              {p.proposal.sourceUrl && (
+                                <a className="btn tonal small" href={p.proposal.sourceUrl} target="_blank" rel="noreferrer">
+                                  {t('researchOpenSource')} ↗
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                }
+
+                const p = group.primary;
+                return (
+                  <div key={group.key} className="sysadmin-log-row">
+                    <div className="sysadmin-log-head">
+                      <span className="role-chip">{group.mergedScore}%</span>
+                      {group.agreement === 'agreed' && (
+                        <span className="sev-pill sev-agreed">
+                          {t('researchAgreedBadge', { n: String(group.providers.length) })}
+                        </span>
+                      )}
+                      <b>{p.proposal.summary || 'Proposal'}</b>
+                      {p.status === 'submitted' && <span className="sev-pill">{t('researchSubmittedBadge')}</span>}
+                    </div>
+                    {p.proposal.sourceQuote && <p className="muted small" style={{ margin: 0 }}>“{p.proposal.sourceQuote}”</p>}
+                    <div className="ai-key-actions">
+                      {p.status === 'draft' && (
+                        <>
+                          <button type="button" className="btn primary small" disabled={busy} onClick={() => handleSubmitProposal(p.id)}>
+                            {t('researchSubmitSuggestion')}
+                          </button>
+                          <button type="button" className="btn ghost small" disabled={busy} onClick={() => handleDismissProposal(p.id)}>
+                            {t('researchDismiss')}
+                          </button>
+                        </>
+                      )}
+                      {p.proposal.sourceUrl && (
+                        <a className="btn tonal small" href={p.proposal.sourceUrl} target="_blank" rel="noreferrer">
+                          {t('researchOpenSource')} ↗
+                        </a>
+                      )}
+                    </div>
                   </div>
-                  {p.proposal.sourceQuote && <p className="muted small" style={{ margin: 0 }}>“{p.proposal.sourceQuote}”</p>}
-                  <div className="ai-key-actions">
-                    {p.status === 'draft' && (
-                      <>
-                        <button type="button" className="btn primary small" disabled={busy} onClick={() => handleSubmitProposal(p.id)}>
-                          {t('researchSubmitSuggestion')}
-                        </button>
-                        <button type="button" className="btn ghost small" disabled={busy} onClick={() => handleDismissProposal(p.id)}>
-                          {t('researchDismiss')}
-                        </button>
-                      </>
-                    )}
-                    {p.proposal.sourceUrl && (
-                      <a className="btn tonal small" href={p.proposal.sourceUrl} target="_blank" rel="noreferrer">
-                        {t('researchOpenSource')} ↗
-                      </a>
-                    )}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>

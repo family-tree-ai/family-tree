@@ -376,6 +376,9 @@ h1, h2, h3 { font-weight: 400; }
 .prompt-preview-pre { margin: 0; white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 .research-progress-track { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
 .research-progress-fill { height: 100%; background: var(--accent); transition: width 0.25s ease; }
+.sev-pill.sev-agreed { background: #e6f4ea; color: #137333; }
+.conflict-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 6px; }
+.conflict-option { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
 
 .modal-backdrop { background: rgb(0 0 0 / 0.32); }
 .modal { background: var(--surface-3); border-radius: 28px; box-shadow: var(--shadow-3); padding: 0 24px 24px; width: min(760px, 100%); }
