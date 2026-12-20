@@ -55,6 +55,7 @@ const UsersAdmin = lazy(() => import('./components/UsersAdmin').then((m) => ({ d
 const FamilyInvites = lazy(() => import('./components/FamilyInvites').then((m) => ({ default: m.FamilyInvites })));
 const SettingsModal = lazy(() => import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal })));
 const SystemAdminModal = lazy(() => import('./components/SystemAdminModal').then((m) => ({ default: m.SystemAdminModal })));
+const ResearchRunnerModal = lazy(() => import('./components/ResearchRunnerModal').then((m) => ({ default: m.ResearchRunnerModal })));
 const DocumentsGallery = lazy(() => import('./components/Documents').then((m) => ({ default: m.DocumentsGallery })));
 const ExportDialog = lazy(() => import('./components/ExportDialog').then((m) => ({ default: m.ExportDialog })));
 
@@ -195,6 +196,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [toast, setToast] = useState('');
   const [exporting, setExporting] = useState(false);
   const [showAiKeys, setShowAiKeys] = useState(false);
+  const [showResearchRunner, setShowResearchRunner] = useState(false);
   const [isSysAdmin, setIsSysAdmin] = useState(false);
   const [showSysAdmin, setShowSysAdmin] = useState(false);
 
@@ -797,6 +799,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       }
       onExport={canExport ? () => setExporting(true) : undefined}
       onAiKeys={cloud && !isGuest ? () => setShowAiKeys(true) : undefined}
+      onResearchRunner={cloud && !isGuest && !namesOnly ? () => setShowResearchRunner(true) : undefined}
       onSystemAdmin={isSysAdmin ? () => setShowSysAdmin(true) : undefined}
       onLang={setLang}
       autoTranslate={translationSupported() ? { on: autoTranslate, set: setAutoTranslate } : undefined}
@@ -1157,6 +1160,18 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
 
         {showSysAdmin && isSysAdmin && (
           <SystemAdminModal onClose={() => setShowSysAdmin(false)} />
+        )}
+
+        {showResearchRunner && cloud && (
+          <ResearchRunnerModal
+            data={data}
+            currentPersonId={selectedId ?? focusId}
+            onOpenAiKeys={() => setShowAiKeys(true)}
+            onSuggestionSubmitted={async () => {
+              if (isEditor) setSuggestions(await cloudStore.listSuggestions());
+            }}
+            onClose={() => setShowResearchRunner(false)}
+          />
         )}
 
         {exporting && (

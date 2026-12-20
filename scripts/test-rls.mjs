@@ -253,16 +253,10 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
 
       const insSug = await users.viewer1.client.from('suggestions').insert({
         tree_id: TREE_1,
-        summary: 'Viewer should not suggest',
+        summary: 'Viewer should not suggest directly',
         change: { people: {}, unions: {} },
       });
-      assert.ok(insSug.error, 'viewer must NOT insert suggestions');
-
-      const insRun = await users.viewer1.client.from('research_runs').insert({
-        tree_id: TREE_1,
-        provider: 'anthropic',
-      });
-      assert.ok(insRun.error, 'viewer must NOT create research_runs');
+      assert.ok(insSug.error, 'viewer must NOT insert suggestions directly');
 
       assertDeniedOrEmpty(await users.viewer1.client.from('findings').select('id'), 'viewer SELECT findings');
       assertDeniedOrEmpty(await users.viewer1.client.from('tree_invites').select('id'), 'viewer SELECT tree_invites');
@@ -761,6 +755,89 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       await admin.from('trees').update({ storage_quota_mb: null }).eq('id', TREE_2);
       await admin.from('research_runs').delete().eq('id', run.id);
       await admin.from('system_admins').delete().eq('user_id', users.owner1.id);
+    });
+  });
+
+  describe('13. Cloud AI Research run queue & private proposals-to-suggestions workflow (Issue #26)', () => {
+    it('requires a connected Vault key, lets any member start/stop runs, keeps proposals private, and converts to suggestion', async () => {
+      // Starting without a connected key fails cleanly
+      const noKey = await users.viewer1.client.rpc('start_research_run', {
+        p_tree_id: TREE_1,
+        p_scope: 'person',
+        p_person_id: 'p-seed-1',
+        p_provider: 'anthropic',
+      });
+      assert.ok(noKey.error, 'start_research_run must require a connected personal API key');
+
+      // Connect a synthetic Vault key for viewer1
+      const vKey = ['sk', 'ant', 'viewer', runTag, '4321'].join('-');
+      const { error: keyErr } = await users.viewer1.client.rpc('upsert_user_api_key', {
+        p_provider: 'anthropic',
+        p_api_key: vKey,
+        p_use_by_default: true,
+      });
+      assert.equal(keyErr, null, `viewer1 upsert key failed: ${keyErr?.message}`);
+
+      // Cross-tree research run on Tree #2 is denied
+      const crossRun = await users.viewer1.client.rpc('start_research_run', {
+        p_tree_id: TREE_2,
+        p_scope: 'tree',
+        p_provider: 'anthropic',
+      });
+      assert.ok(crossRun.error, 'viewer1 must NOT start research on Tree #2');
+
+      // Start research run on Tree #1 -> queued with active prompt_version_id
+      const { data: run, error: runErr } = await users.viewer1.client.rpc('start_research_run', {
+        p_tree_id: TREE_1,
+        p_scope: 'person',
+        p_person_id: 'p-seed-1',
+        p_provider: 'anthropic',
+      });
+      assert.equal(runErr, null, `start_research_run failed: ${runErr?.message}`);
+      assert.equal(run.status, 'queued');
+      assert.ok(run.prompt_version_id, 'run should record active prompt_version_id');
+
+      // Create a private proposal for viewer1
+      const { data: prop, error: propErr } = await users.viewer1.client
+        .from('research_proposals')
+        .insert({
+          run_id: run.id,
+          tree_id: TREE_1,
+          person_id: 'p-seed-1',
+          confidence_score: 86,
+          proposal: {
+            summary: `Add synthetic burial date ${runTag}`,
+            sourceQuote: 'Interred 4 Nov 2001, Haifa.',
+            change: { people: {}, unions: {} },
+          },
+        })
+        .select('id')
+        .single();
+      assert.equal(propErr, null, `insert proposal failed: ${propErr?.message}`);
+
+      // Even Tree #1 owner CANNOT see viewer1's private proposal
+      assertDeniedOrEmpty(
+        await users.owner1.client.from('research_proposals').select('id').eq('id', prop.id),
+        'owner1 SELECT viewer1 private research_proposals',
+      );
+
+      // Convert private proposal into a standard tree suggestion visible to editors/owners
+      const { data: converted, error: convErr } = await users.viewer1.client.rpc(
+        'submit_research_proposal_as_suggestion',
+        { p_proposal_id: prop.id },
+      );
+      assert.equal(convErr, null, `submit_research_proposal_as_suggestion failed: ${convErr?.message}`);
+      assert.ok(converted.suggestion_id, 'should create a suggestion');
+
+      // Stop the queued run
+      const { data: stopped, error: stopErr } = await users.viewer1.client.rpc('stop_research_run', {
+        p_run_id: run.id,
+      });
+      assert.equal(stopErr, null, `stop_research_run failed: ${stopErr?.message}`);
+      assert.equal(stopped.status, 'cancelled');
+
+      // Clean up viewer1's Vault key
+      await users.viewer1.client.rpc('delete_user_api_key', { p_provider: 'anthropic' });
     });
   });
 });

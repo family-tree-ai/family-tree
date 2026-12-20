@@ -10,6 +10,7 @@ import {
   type PendingUser,
   type Profile,
   type ResearchJobEntry,
+  type ResearchProposalEntry,
   type Role,
   type SystemAdminOverview,
   type TreeInvite,
@@ -683,6 +684,78 @@ export class CloudStore {
 
   async gdprPurgeUserKeys(userId: string, reason: string): Promise<void> {
     must(await sb().rpc('system_admin_gdpr_purge_user_keys', { p_user_id: userId, p_reason: reason }));
+  }
+
+  // ---------- Cloud AI Research Runner & Private Proposals (Issue #26) ----------
+
+  async listMyResearchRuns(treeId: string = this.activeTreeId): Promise<ResearchJobEntry[]> {
+    const uid = await this.userId();
+    if (!uid) return [];
+    try {
+      return must(
+        await sb()
+          .from('research_runs')
+          .select('*')
+          .eq('tree_id', treeId)
+          .eq('created_by', uid)
+          .order('created_at', { ascending: false })
+          .limit(30),
+      ) as ResearchJobEntry[];
+    } catch {
+      return [];
+    }
+  }
+
+  async startResearchRun(input: {
+    scope: 'person' | 'branch' | 'tree';
+    personId?: string | null;
+    provider: AiProvider;
+    treeId?: string;
+  }): Promise<ResearchJobEntry> {
+    const run = must(
+      await sb().rpc('start_research_run', {
+        p_tree_id: input.treeId ?? this.activeTreeId,
+        p_scope: input.scope,
+        p_person_id: input.personId ?? null,
+        p_provider: input.provider,
+      }),
+    ) as ResearchJobEntry;
+    // Best-effort trigger of the Edge Function worker (non-blocking if local/offline)
+    sb().functions.invoke('research-worker', { body: { run_id: run.id } }).catch(() => undefined);
+    return run;
+  }
+
+  async stopResearchRun(runId: string): Promise<ResearchJobEntry> {
+    return must(await sb().rpc('stop_research_run', { p_run_id: runId })) as ResearchJobEntry;
+  }
+
+  async listMyResearchProposals(treeId: string = this.activeTreeId): Promise<ResearchProposalEntry[]> {
+    const uid = await this.userId();
+    if (!uid) return [];
+    try {
+      return must(
+        await sb()
+          .from('research_proposals')
+          .select('*')
+          .eq('tree_id', treeId)
+          .eq('created_by', uid)
+          .neq('status', 'dismissed')
+          .order('created_at', { ascending: false })
+          .limit(100),
+      ) as ResearchProposalEntry[];
+    } catch {
+      return [];
+    }
+  }
+
+  async submitProposalAsSuggestion(proposalId: string): Promise<{ proposal_id: string; suggestion_id: string }> {
+    return must(
+      await sb().rpc('submit_research_proposal_as_suggestion', { p_proposal_id: proposalId }),
+    ) as { proposal_id: string; suggestion_id: string };
+  }
+
+  async dismissResearchProposal(proposalId: string): Promise<void> {
+    must(await sb().rpc('dismiss_research_proposal', { p_proposal_id: proposalId }));
   }
 
   /** Adds research findings that are not in the cloud yet, after the existing ones. Never touches the tree. */
