@@ -1,21 +1,63 @@
 import { useEffect, useState } from 'react';
 import { AI_PROVIDERS, formatUsd, validateApiKeyFormat, type AiProvider } from '../lib/aiKeys';
-import type { UserApiKey } from '../lib/supabase';
+import { LANGS, type Lang, type MsgKey } from '../lib/i18n';
+import { normalizeNotificationPrefs, type NotificationPrefs } from '../lib/settings';
+import type { Profile, TreeMembership, UserApiKey } from '../lib/supabase';
 import { cloudStore } from '../data/cloudStore';
 import { useLang } from '../lib/LangContext';
 import { Icon } from './Icons';
 
+export type SettingsTab = 'profile' | 'language' | 'aiKeys' | 'notifications' | 'privacy';
+
 interface Props {
+  initialTab?: SettingsTab;
+  profile: Profile;
+  trees: TreeMembership[];
+  onProfileUpdated: () => Promise<void>;
+  onLang: (l: Lang) => void;
+  autoTranslate?: { on: boolean; set: (v: boolean) => void };
+  onOpenBackup?: () => void;
   onClose: () => void;
 }
 
-export function SettingsModal({ onClose }: Props) {
+const TABS: { id: SettingsTab; label: MsgKey }[] = [
+  { id: 'profile', label: 'settingsTabProfile' },
+  { id: 'language', label: 'settingsTabLanguage' },
+  { id: 'aiKeys', label: 'settingsTabAiKeys' },
+  { id: 'notifications', label: 'settingsTabNotifications' },
+  { id: 'privacy', label: 'settingsTabPrivacy' },
+];
+
+export function SettingsModal({
+  initialTab = 'profile',
+  profile,
+  trees,
+  onProfileUpdated,
+  onLang,
+  autoTranslate,
+  onOpenBackup,
+  onClose,
+}: Props) {
   const { lang, t } = useLang();
+  const [tab, setTab] = useState<SettingsTab>(initialTab);
+
+  // Profile tab state
+  const [displayName, setDisplayName] = useState(profile.display_name ?? '');
+  const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url ?? '');
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileMsg, setProfileMsg] = useState('');
+
+  // Notifications tab state
+  const [notif, setNotif] = useState<NotificationPrefs>(() => normalizeNotificationPrefs(profile.notification_prefs));
+  const [notifBusy, setNotifBusy] = useState(false);
+  const [notifMsg, setNotifMsg] = useState('');
+
+  // AI Research Keys tab state
   const [keys, setKeys] = useState<UserApiKey[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingKeys, setLoadingKeys] = useState(true);
   const [drafts, setDrafts] = useState<Partial<Record<AiProvider, string>>>({});
   const [replacing, setReplacing] = useState<Partial<Record<AiProvider, boolean>>>({});
-  const [busy, setBusy] = useState<AiProvider | null>(null);
+  const [busyKey, setBusyKey] = useState<AiProvider | null>(null);
   const [feedback, setFeedback] = useState<Partial<Record<AiProvider, { ok: boolean; text: string }>>>({});
 
   useEffect(() => {
@@ -23,7 +65,7 @@ export function SettingsModal({ onClose }: Props) {
     cloudStore.listUserApiKeys().then((rows) => {
       if (!cancelled) {
         setKeys(rows);
-        setLoading(false);
+        setLoadingKeys(false);
       }
     });
     const onKey = (e: KeyboardEvent) => {
@@ -47,14 +89,57 @@ export function SettingsModal({ onClose }: Props) {
     }
   };
 
-  const handleSave = async (provider: AiProvider) => {
+  const saveProfile = async () => {
+    setProfileBusy(true);
+    setProfileMsg('');
+    try {
+      await cloudStore.updateMyProfile({
+        displayName: displayName.trim(),
+        avatarUrl: avatarUrl.trim(),
+      });
+      await onProfileUpdated();
+      setProfileMsg(t('profileSaved'));
+    } catch (e) {
+      setProfileMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setProfileBusy(false);
+    }
+  };
+
+  const handleLangChange = async (next: Lang) => {
+    onLang(next);
+    try {
+      await cloudStore.updateMyProfile({ preferredLang: next });
+      await onProfileUpdated();
+    } catch {
+      // Local language still applies immediately even if offline
+    }
+  };
+
+  const toggleNotif = async (key: keyof NotificationPrefs, value: boolean) => {
+    const next = { ...notif, [key]: value };
+    setNotif(next);
+    setNotifBusy(true);
+    setNotifMsg('');
+    try {
+      await cloudStore.updateMyProfile({ notificationPrefs: next });
+      await onProfileUpdated();
+      setNotifMsg(t('notifSaved'));
+    } catch (e) {
+      setNotifMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setNotifBusy(false);
+    }
+  };
+
+  const handleSaveKey = async (provider: AiProvider) => {
     const raw = (drafts[provider] ?? '').trim();
     const check = validateApiKeyFormat(provider, raw);
     if (!check.ok) {
       setFeedback((cur) => ({ ...cur, [provider]: { ok: false, text: check.error ?? t('aiKeyInvalid') } }));
       return;
     }
-    setBusy(provider);
+    setBusyKey(provider);
     setFeedback((cur) => ({ ...cur, [provider]: undefined }));
     try {
       const existing = byProvider.get(provider);
@@ -66,12 +151,12 @@ export function SettingsModal({ onClose }: Props) {
     } catch (e) {
       setFeedback((cur) => ({ ...cur, [provider]: { ok: false, text: e instanceof Error ? e.message : String(e) } }));
     } finally {
-      setBusy(null);
+      setBusyKey(null);
     }
   };
 
-  const handleTest = async (provider: AiProvider) => {
-    setBusy(provider);
+  const handleTestKey = async (provider: AiProvider) => {
+    setBusyKey(provider);
     setFeedback((cur) => ({ ...cur, [provider]: undefined }));
     try {
       const res = await cloudStore.validateUserApiKey(provider);
@@ -86,12 +171,12 @@ export function SettingsModal({ onClose }: Props) {
     } catch (e) {
       setFeedback((cur) => ({ ...cur, [provider]: { ok: false, text: e instanceof Error ? e.message : String(e) } }));
     } finally {
-      setBusy(null);
+      setBusyKey(null);
     }
   };
 
-  const handleRemove = async (provider: AiProvider) => {
-    setBusy(provider);
+  const handleRemoveKey = async (provider: AiProvider) => {
+    setBusyKey(provider);
     setFeedback((cur) => ({ ...cur, [provider]: undefined }));
     try {
       await cloudStore.deleteUserApiKey(provider);
@@ -100,143 +185,288 @@ export function SettingsModal({ onClose }: Props) {
     } catch (e) {
       setFeedback((cur) => ({ ...cur, [provider]: { ok: false, text: e instanceof Error ? e.message : String(e) } }));
     } finally {
-      setBusy(null);
+      setBusyKey(null);
     }
   };
 
-  const handleToggleDefault = async (provider: AiProvider, checked: boolean) => {
-    setBusy(provider);
+  const handleToggleDefaultKey = async (provider: AiProvider, checked: boolean) => {
+    setBusyKey(provider);
     try {
       const updated = await cloudStore.setUserApiKeyDefault(provider, checked);
       setKeys((cur) => cur.map((k) => (k.provider === provider ? updated : k)));
     } catch (e) {
       setFeedback((cur) => ({ ...cur, [provider]: { ok: false, text: e instanceof Error ? e.message : String(e) } }));
     } finally {
-      setBusy(null);
+      setBusyKey(null);
     }
   };
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal settings-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('aiKeysTitle')}>
+      <div className="modal settings-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('settingsTitle')}>
         <div className="settings-head">
-          <div>
-            <h2>{t('aiKeysTitle')}</h2>
-            <p className="muted small">{t('aiKeysSubtitle')}</p>
-          </div>
+          <h2>{t('settingsTitle')}</h2>
           <button type="button" className="icon-btn big" onClick={onClose} aria-label={t('close')}>
             <Icon name="close" />
           </button>
         </div>
 
-        <div className="ai-keys-notice">{t('aiKeysVaultNotice')}</div>
+        <nav className="settings-tabs" role="tablist">
+          {TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              className={`settings-tab${tab === item.id ? ' on' : ''}`}
+              onClick={() => setTab(item.id)}
+            >
+              {t(item.label)}
+            </button>
+          ))}
+        </nav>
 
-        {loading ? (
-          <p className="muted">…</p>
-        ) : (
-          <div className="ai-keys-list">
-            {AI_PROVIDERS.map((p) => {
-              const saved = byProvider.get(p.id);
-              const showInput = !saved || replacing[p.id];
-              const isBusy = busy === p.id;
-              const fb = feedback[p.id];
+        {tab === 'profile' && (
+          <div className="settings-section">
+            <label className="field">
+              <span>{t('profileDisplayName')}</span>
+              <input value={displayName} disabled={profileBusy} onChange={(e) => setDisplayName(e.target.value)} />
+            </label>
+            <label className="field">
+              <span>{t('profileAvatarUrl')}</span>
+              <input dir="ltr" value={avatarUrl} disabled={profileBusy} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://..." />
+            </label>
+            <div>
+              <button type="button" className="btn primary small" disabled={profileBusy} onClick={saveProfile}>
+                {t('save')}
+              </button>
+            </div>
+            {profileMsg && <p className="ai-key-ok">{profileMsg}</p>}
 
-              return (
-                <section key={p.id} className="ai-key-card">
-                  <div className="ai-key-card-head">
-                    <div>
-                      <b>{p.name}</b>
-                      {saved && <span className="role-chip">{t('aiKeyConnected')}</span>}
-                    </div>
-                    <a className="link-btn small" href={p.consoleUrl} target="_blank" rel="noreferrer">
-                      {t('aiKeyOpenConsole', { console: p.consoleName })} ↗
-                    </a>
+            {trees.length > 0 && (
+              <div className="profile-trees">
+                <h3 style={{ margin: '8px 0 0', fontSize: 15 }}>{t('profileTreesTitle')}</h3>
+                {trees.map((tr) => (
+                  <div key={tr.tree_id} className="profile-tree-row">
+                    <b>{tr.name}</b>
+                    <span className="role-chip">{t(`treeRole_${tr.role}` as MsgKey)}</span>
                   </div>
-
-                  {saved && !showInput ? (
-                    <>
-                      <div className="ai-key-meta">
-                        <code className="invite-link-url" dir="ltr">{saved.key_hint ?? '…'}</code>
-                        <span className="muted small">{t('aiKeyAdded', { date: formatDate(saved.created_at) })}</span>
-                        <span className="muted small">{t('aiKeyRuns', { n: String(saved.run_count) })}</span>
-                        <span className="muted small">{t('aiKeySpend', { amount: formatUsd(saved.estimated_spend_usd) })}</span>
-                      </div>
-                      <div className="ai-key-actions">
-                        <button type="button" className="btn tonal small" disabled={isBusy} onClick={() => handleTest(p.id)}>
-                          {t('aiKeyTest')}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn ghost small"
-                          disabled={isBusy}
-                          onClick={() => setReplacing((cur) => ({ ...cur, [p.id]: true }))}
-                        >
-                          {t('aiKeyReplace')}
-                        </button>
-                        <button type="button" className="btn ghost small" disabled={isBusy} onClick={() => handleRemove(p.id)}>
-                          {t('remove')}
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="ai-key-form">
-                      <input
-                        type="password"
-                        dir="ltr"
-                        autoComplete="off"
-                        placeholder={p.placeholder}
-                        value={drafts[p.id] ?? ''}
-                        disabled={isBusy}
-                        onChange={(e) => setDrafts((cur) => ({ ...cur, [p.id]: e.target.value }))}
-                      />
-                      <button
-                        type="button"
-                        className="btn primary small"
-                        disabled={isBusy || !(drafts[p.id] ?? '').trim()}
-                        onClick={() => handleSave(p.id)}
-                      >
-                        {saved ? t('aiKeyReplace') : t('aiKeyConnect')}
-                      </button>
-                      {saved && (
-                        <button
-                          type="button"
-                          className="btn ghost small"
-                          disabled={isBusy}
-                          onClick={() => setReplacing((cur) => ({ ...cur, [p.id]: false }))}
-                        >
-                          {t('cancel')}
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  {fb && <p className={fb.ok ? 'ai-key-ok' : 'error'}>{fb.text}</p>}
-                </section>
-              );
-            })}
-
-            {connected.length > 0 && (
-              <section className="ai-key-defaults">
-                <h3>{t('aiKeyDefaultsTitle')}</h3>
-                <p className="muted small">{t('aiKeyDefaultsHint')}</p>
-                <div className="ai-key-default-checks">
-                  {connected.map((p) => {
-                    const saved = byProvider.get(p.id)!;
-                    return (
-                      <label key={p.id} className="ai-key-check">
-                        <input
-                          type="checkbox"
-                          checked={saved.use_by_default}
-                          disabled={busy === p.id}
-                          onChange={(e) => handleToggleDefault(p.id, e.target.checked)}
-                        />
-                        <span>{p.name}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </section>
+                ))}
+              </div>
             )}
+          </div>
+        )}
+
+        {tab === 'language' && (
+          <div className="settings-section">
+            <p className="muted small" style={{ margin: 0 }}>{t('langSyncHint')}</p>
+            <div className="segmented wrap">
+              {LANGS.map((l) => (
+                <button
+                  key={l.code}
+                  type="button"
+                  className={`seg${l.code === lang ? ' on' : ''}`}
+                  onClick={() => handleLangChange(l.code)}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
+            {autoTranslate && (
+              <label className="settings-toggle">
+                <span>
+                  <b>{t('autoTranslate')}</b>
+                  <br />
+                  <small className="muted">{t('autoTranslateHint')}</small>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="switch"
+                  checked={autoTranslate.on}
+                  onChange={(e) => autoTranslate.set(e.target.checked)}
+                />
+              </label>
+            )}
+          </div>
+        )}
+
+        {tab === 'aiKeys' && (
+          <div className="settings-section">
+            <p className="muted small" style={{ margin: 0 }}>{t('aiKeysSubtitle')}</p>
+            <div className="ai-keys-notice">{t('aiKeysVaultNotice')}</div>
+
+            {loadingKeys ? (
+              <p className="muted">…</p>
+            ) : (
+              <div className="ai-keys-list">
+                {AI_PROVIDERS.map((p) => {
+                  const saved = byProvider.get(p.id);
+                  const showInput = !saved || replacing[p.id];
+                  const isBusy = busyKey === p.id;
+                  const fb = feedback[p.id];
+
+                  return (
+                    <section key={p.id} className="ai-key-card">
+                      <div className="ai-key-card-head">
+                        <div>
+                          <b>{p.name}</b>
+                          {saved && <span className="role-chip">{t('aiKeyConnected')}</span>}
+                        </div>
+                        <a className="link-btn small" href={p.consoleUrl} target="_blank" rel="noreferrer">
+                          {t('aiKeyOpenConsole', { console: p.consoleName })} ↗
+                        </a>
+                      </div>
+
+                      {saved && !showInput ? (
+                        <>
+                          <div className="ai-key-meta">
+                            <code className="invite-link-url" dir="ltr">{saved.key_hint ?? '…'}</code>
+                            <span className="muted small">{t('aiKeyAdded', { date: formatDate(saved.created_at) })}</span>
+                            <span className="muted small">{t('aiKeyRuns', { n: String(saved.run_count) })}</span>
+                            <span className="muted small">{t('aiKeySpend', { amount: formatUsd(saved.estimated_spend_usd) })}</span>
+                          </div>
+                          <div className="ai-key-actions">
+                            <button type="button" className="btn tonal small" disabled={isBusy} onClick={() => handleTestKey(p.id)}>
+                              {t('aiKeyTest')}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn ghost small"
+                              disabled={isBusy}
+                              onClick={() => setReplacing((cur) => ({ ...cur, [p.id]: true }))}
+                            >
+                              {t('aiKeyReplace')}
+                            </button>
+                            <button type="button" className="btn ghost small" disabled={isBusy} onClick={() => handleRemoveKey(p.id)}>
+                              {t('remove')}
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="ai-key-form">
+                          <input
+                            type="password"
+                            dir="ltr"
+                            autoComplete="off"
+                            placeholder={p.placeholder}
+                            value={drafts[p.id] ?? ''}
+                            disabled={isBusy}
+                            onChange={(e) => setDrafts((cur) => ({ ...cur, [p.id]: e.target.value }))}
+                          />
+                          <button
+                            type="button"
+                            className="btn primary small"
+                            disabled={isBusy || !(drafts[p.id] ?? '').trim()}
+                            onClick={() => handleSaveKey(p.id)}
+                          >
+                            {saved ? t('aiKeyReplace') : t('aiKeyConnect')}
+                          </button>
+                          {saved && (
+                            <button
+                              type="button"
+                              className="btn ghost small"
+                              disabled={isBusy}
+                              onClick={() => setReplacing((cur) => ({ ...cur, [p.id]: false }))}
+                            >
+                              {t('cancel')}
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {fb && <p className={fb.ok ? 'ai-key-ok' : 'error'}>{fb.text}</p>}
+                    </section>
+                  );
+                })}
+
+                {connected.length > 0 && (
+                  <section className="ai-key-defaults">
+                    <h3>{t('aiKeyDefaultsTitle')}</h3>
+                    <p className="muted small">{t('aiKeyDefaultsHint')}</p>
+                    <div className="ai-key-default-checks">
+                      {connected.map((p) => {
+                        const saved = byProvider.get(p.id)!;
+                        return (
+                          <label key={p.id} className="ai-key-check">
+                            <input
+                              type="checkbox"
+                              checked={saved.use_by_default}
+                              disabled={busyKey === p.id}
+                              onChange={(e) => handleToggleDefaultKey(p.id, e.target.checked)}
+                            />
+                            <span>{p.name}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === 'notifications' && (
+          <div className="settings-section">
+            <h3 style={{ margin: 0, fontSize: 15 }}>{t('notifTitle')}</h3>
+            <label className="settings-toggle">
+              <span>{t('notifResearch')}</span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={notif.research_completed}
+                disabled={notifBusy}
+                onChange={(e) => toggleNotif('research_completed', e.target.checked)}
+              />
+            </label>
+            <label className="settings-toggle">
+              <span>{t('notifConnections')}</span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={notif.connection_match}
+                disabled={notifBusy}
+                onChange={(e) => toggleNotif('connection_match', e.target.checked)}
+              />
+            </label>
+            <label className="settings-toggle">
+              <span>{t('notifBackups')}</span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={notif.backup_reminders}
+                disabled={notifBusy}
+                onChange={(e) => toggleNotif('backup_reminders', e.target.checked)}
+              />
+            </label>
+            {notifMsg && <p className="ai-key-ok">{notifMsg}</p>}
+          </div>
+        )}
+
+        {tab === 'privacy' && (
+          <div className="settings-section">
+            <div className="backup-disclaimer">{t('backupDisclaimer')}</div>
+            <div className="ai-key-actions">
+              {onOpenBackup && (
+                <button
+                  type="button"
+                  className="btn primary small"
+                  onClick={() => {
+                    onClose();
+                    onOpenBackup();
+                  }}
+                >
+                  {t('privacyOpenBackup')}
+                </button>
+              )}
+              <a className="btn tonal small" href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">
+                {t('privacyReadPolicy')} ↗
+              </a>
+            </div>
           </div>
         )}
       </div>

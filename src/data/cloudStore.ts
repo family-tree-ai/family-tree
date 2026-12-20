@@ -166,6 +166,22 @@ export class CloudStore {
     return must(await sb().from('profiles').select('*').eq('user_id', uid).maybeSingle()) as Profile | null;
   }
 
+  async updateMyProfile(patch: {
+    displayName?: string | null;
+    avatarUrl?: string | null;
+    preferredLang?: 'he' | 'en' | 'fr' | null;
+    notificationPrefs?: { research_completed: boolean; connection_match: boolean; backup_reminders: boolean } | null;
+  }): Promise<Profile> {
+    return must(
+      await sb().rpc('update_my_profile', {
+        p_display_name: patch.displayName ?? null,
+        p_avatar_url: patch.avatarUrl ?? null,
+        p_preferred_lang: patch.preferredLang ?? null,
+        p_notification_prefs: patch.notificationPrefs ?? null,
+      }),
+    ) as Profile;
+  }
+
   async register(f: RegisterForm): Promise<RegisterResult> {
     return must(
       await sb().rpc('register_profile', {

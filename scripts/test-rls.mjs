@@ -572,4 +572,35 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       assert.equal(afterDel?.length ?? 0, 0, 'deleted key metadata should be removed');
     });
   });
+
+  describe('9. User Settings profile/language/notification RPC (Issue #40)', () => {
+    it('allows users to update own display_name, preferred_lang, and notification_prefs without escalating role', async () => {
+      const { data: updated, error } = await users.viewer1.client.rpc('update_my_profile', {
+        p_display_name: 'Synthetic Viewer Updated',
+        p_preferred_lang: 'fr',
+        p_notification_prefs: {
+          research_completed: false,
+          connection_match: true,
+          backup_reminders: false,
+        },
+      });
+      assert.equal(error, null, `update_my_profile failed: ${error?.message}`);
+      assert.equal(updated.display_name, 'Synthetic Viewer Updated');
+      assert.equal(updated.preferred_lang, 'fr');
+      assert.deepEqual(updated.notification_prefs, {
+        research_completed: false,
+        connection_match: true,
+        backup_reminders: false,
+      });
+      assert.notEqual(updated.role, 'admin', 'update_my_profile must never escalate role');
+
+      // Direct UPDATE on profiles.role remains blocked for non-admins
+      const directEsc = await users.viewer1.client
+        .from('profiles')
+        .update({ role: 'admin' })
+        .eq('user_id', users.viewer1.id)
+        .select('role');
+      assertDeniedOrEmpty(directEsc, 'viewer direct UPDATE profiles.role');
+    });
+  });
 });
