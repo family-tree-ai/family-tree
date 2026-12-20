@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import type { Decision, DecisionRecord, FamilyData, Finding, Person, Side } from './types';
 import { FamilyGraph } from './lib/graph';
 import { RelationFinder } from './lib/relation';
@@ -21,35 +21,41 @@ import {
   type TreeMembership,
 } from './lib/supabase';
 import { parseJoinCodeFromHash } from './lib/invites';
-import { restoreBackupPreview } from './lib/backup';
 import { LocalStore } from './data/store';
 import { cloudStore, type Suggestion } from './data/cloudStore';
 import { DECISIONS_KEY, LOCAL_FINDINGS, SEED_DATA, localSavedData, localSavedDecisions } from './data/localSeed';
 import type { CloudSession } from './components/AuthGate';
 import { UnionForm } from './components/UnionForm';
-import { MapView } from './components/MapView';
 import { TreeView } from './components/TreeView';
 import { PersonPanel } from './components/PersonPanel';
 import { PersonForm } from './components/PersonForm';
 import { SearchBox } from './components/SearchBox';
-import { REVIEW_KEYS, ReviewPage } from './components/ReviewPage';
-import { AdminPage, AdminTools, ImportPanel, type AdminTab } from './components/AdminPage';
-import { SuggestionsList } from './components/SuggestionsList';
-import { UsersAdmin } from './components/UsersAdmin';
-import { FamilyInvites } from './components/FamilyInvites';
+import type { AdminTab } from './components/AdminPage';
 import { NextStepBanner } from './components/NextStepBanner';
-import { SettingsModal } from './components/SettingsModal';
-import { DocumentsGallery } from './components/Documents';
-import { ExportDialog } from './components/ExportDialog';
-import { RTREE_KEYS, ResearchTree } from './components/ResearchTree';
 import { ALL_GENS, AccountMenu, FilterChips, NavBar, type NavItem } from './components/MobileChrome';
 import { EventsBell, TodayStrip, useFamilyEvents } from './components/EventsBell';
-import { flag, gens, hashParams, onHistoryMove, oneOf, pick, pushHash, recall, remember, setHash, showGens } from './lib/urlState';
+import {
+  MAP_KEYS, REVIEW_KEYS, RTREE_KEYS,
+  flag, gens, hashParams, onHistoryMove, oneOf, pick, pushHash, recall, remember, setHash, showGens,
+} from './lib/urlState';
 import { PersonReview, personSuggestions } from './components/PersonReview';
-import { MAP_KEYS } from './components/MapView';
 import { useIsMobile } from './lib/useMobile';
 import { Icon } from './components/Icons';
 import { ReviewInfoContext, type ReviewInfo } from './lib/reviewInfo';
+
+// Lazy-loaded heavy views and modals (Issue #41: route/view code splitting)
+const MapView = lazy(() => import('./components/MapView').then((m) => ({ default: m.MapView })));
+const ReviewPage = lazy(() => import('./components/ReviewPage').then((m) => ({ default: m.ReviewPage })));
+const ResearchTree = lazy(() => import('./components/ResearchTree').then((m) => ({ default: m.ResearchTree })));
+const AdminPage = lazy(() => import('./components/AdminPage').then((m) => ({ default: m.AdminPage })));
+const AdminTools = lazy(() => import('./components/AdminPage').then((m) => ({ default: m.AdminTools })));
+const ImportPanel = lazy(() => import('./components/AdminPage').then((m) => ({ default: m.ImportPanel })));
+const SuggestionsList = lazy(() => import('./components/SuggestionsList').then((m) => ({ default: m.SuggestionsList })));
+const UsersAdmin = lazy(() => import('./components/UsersAdmin').then((m) => ({ default: m.UsersAdmin })));
+const FamilyInvites = lazy(() => import('./components/FamilyInvites').then((m) => ({ default: m.FamilyInvites })));
+const SettingsModal = lazy(() => import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal })));
+const DocumentsGallery = lazy(() => import('./components/Documents').then((m) => ({ default: m.DocumentsGallery })));
+const ExportDialog = lazy(() => import('./components/ExportDialog').then((m) => ({ default: m.ExportDialog })));
 
 const initialsOf = (name?: string | null) =>
   (name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -914,6 +920,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                 />
               )}
               <div className="canvas">
+                <Suspense fallback={<div className="loading">…</div>}>
                 {view === 'admin' && isAdmin ? (
                   cloud ? (
                     <AdminPage
@@ -1045,6 +1052,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                     )}
                   </div>
                 )}
+                </Suspense>
               </div>
             </main>
             {!mobile && view === 'tree' && personPanel}
@@ -1121,6 +1129,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
           );
         })()}
 
+        <Suspense fallback={null}>
         {showAiKeys && <SettingsModal onClose={() => setShowAiKeys(false)} />}
 
         {exporting && (
@@ -1132,6 +1141,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
             decisions={decisions}
             treeName={activeMembership?.name || t('appTitle')}
             onRestore={isEditor ? async (preview, onProgress) => {
+              const { restoreBackupPreview } = await import('./lib/backup');
               const restored = await restoreBackupPreview(preview, {
                 uploadPhoto: (id, blob) => (cloud ? cloudStore.uploadPhoto(id, blob) : localStore.uploadPhoto(id, blob)),
                 uploadFile: (id, blob, name) => (cloud ? cloudStore.uploadFile(id, blob, name) : localStore.uploadFile(id, blob, name)),
@@ -1158,6 +1168,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
             onClose={() => setGallery(null)}
           />
         )}
+        </Suspense>
 
         {form && (
           <PersonForm
