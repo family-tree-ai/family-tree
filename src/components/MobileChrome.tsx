@@ -24,6 +24,8 @@ interface MenuProps {
   onExport?: () => void;
   /** "AI research keys" (signed-in cloud users) */
   onAiKeys?: () => void;
+  /** Platform-level System Admin console (only shown to designated system_admins) */
+  onSystemAdmin?: () => void;
   admin?: { label: string; onClick: () => void };
   onLang: (l: Lang) => void;
   /** "translate content automatically" (only offered where the browser can translate) */
@@ -32,7 +34,7 @@ interface MenuProps {
 }
 
 /** The avatar at the end of the search bar and its account card. */
-export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge, onMyCard, treeSwitcher, onExport, onAiKeys, admin, onLang, autoTranslate, onSignOut }: MenuProps) {
+export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge, onMyCard, treeSwitcher, onExport, onAiKeys, onSystemAdmin, admin, onLang, autoTranslate, onSignOut }: MenuProps) {
   const { lang, t } = useLang();
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -97,6 +99,9 @@ export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge
             )}
             {onAiKeys && (
               <button className="m-menu-item" onClick={run(onAiKeys)}><Icon name="manage" /><span>{t('settingsTitle')}</span></button>
+            )}
+            {onSystemAdmin && (
+              <button className="m-menu-item" onClick={run(onSystemAdmin)}><Icon name="shield" /><span>{t('sysAdminTitle')}</span></button>
             )}
             {admin && (
               <button className="m-menu-item" onClick={run(admin.onClick)}>

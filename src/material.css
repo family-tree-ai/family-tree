@@ -357,6 +357,22 @@ h1, h2, h3 { font-weight: 400; }
 .profile-trees { display: flex; flex-direction: column; gap: 8px; }
 .profile-tree-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
 
+/* System Admin modal (Issue #33) */
+.sysadmin-modal { width: min(720px, 95vw); max-height: 88vh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.sysadmin-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.sysadmin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.sysadmin-metric { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; }
+.sysadmin-metric b { font-size: 26px; line-height: 1.1; }
+.sysadmin-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.sysadmin-filters input { flex: 1; min-width: 180px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--ink); font: inherit; }
+.sysadmin-filters select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--ink); font: inherit; }
+.sysadmin-log-list { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow-y: auto; }
+.sysadmin-log-row { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; }
+.sysadmin-log-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sev-pill { font-size: 11px; font-weight: 600; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); }
+.sev-pill.sev-warn { background: #fff3cd; color: #7a5200; }
+.sev-pill.sev-error { background: #fde8e8; color: #9b1c1c; }
+
 .modal-backdrop { background: rgb(0 0 0 / 0.32); }
 .modal { background: var(--surface-3); border-radius: 28px; box-shadow: var(--shadow-3); padding: 0 24px 24px; width: min(760px, 100%); }
 .modal h2 { font-family: var(--font); font-weight: 400; font-size: 24px; }

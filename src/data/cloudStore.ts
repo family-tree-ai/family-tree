@@ -3,11 +3,13 @@ import {
   DEFAULT_TREE_ID,
   storageObjectPath,
   supabase,
+  type AuditLogEntry,
   type InvitePreview,
   type InviteRole,
   type PendingUser,
   type Profile,
   type Role,
+  type SystemAdminOverview,
   type TreeInvite,
   type TreeMemberDetail,
   type TreeMembership,
@@ -558,6 +560,37 @@ export class CloudStore {
       reason?: string | null;
       last_validated_at?: string | null;
     };
+  }
+
+  // ---------- platform-level System Admin (Issue #33) ----------
+
+  async isSystemAdmin(): Promise<boolean> {
+    try {
+      return Boolean(must(await sb().rpc('is_system_admin')));
+    } catch {
+      return false;
+    }
+  }
+
+  async getSystemAdminOverview(): Promise<SystemAdminOverview> {
+    return must(await sb().rpc('system_admin_overview')) as SystemAdminOverview;
+  }
+
+  async listSystemAdminLogs(opts?: {
+    eventType?: string;
+    severity?: string;
+    search?: string;
+    limit?: number;
+  }): Promise<AuditLogEntry[]> {
+    const rows = must(
+      await sb().rpc('system_admin_logs', {
+        p_event_type: opts?.eventType || null,
+        p_severity: opts?.severity || null,
+        p_search: opts?.search || null,
+        p_limit: opts?.limit ?? 100,
+      }),
+    ) as AuditLogEntry[] | null;
+    return rows ?? [];
   }
 
   /** Adds research findings that are not in the cloud yet, after the existing ones. Never touches the tree. */
