@@ -11,7 +11,16 @@ import { displayName, isRtl, relationLabel, translate, type Lang, type MsgKey } 
 import { LangContext } from './lib/LangContext';
 import { TranslateProvider, translationSupported } from './lib/translate';
 import { initialLang, prefs } from './lib/prefs';
-import { treeRoleToAppRole, type PendingUser, type Profile, type Role, type TreeMembership } from './lib/supabase';
+import {
+  treeRoleToAppRole,
+  type PendingUser,
+  type Profile,
+  type Role,
+  type TreeInvite,
+  type TreeMemberDetail,
+  type TreeMembership,
+} from './lib/supabase';
+import { parseJoinCodeFromHash } from './lib/invites';
 import { LocalStore } from './data/store';
 import { cloudStore, type Suggestion } from './data/cloudStore';
 import { DECISIONS_KEY, LOCAL_FINDINGS, SEED_DATA, localSavedData, localSavedDecisions } from './data/localSeed';
@@ -26,6 +35,8 @@ import { REVIEW_KEYS, ReviewPage } from './components/ReviewPage';
 import { AdminPage, AdminTools, ImportPanel, type AdminTab } from './components/AdminPage';
 import { SuggestionsList } from './components/SuggestionsList';
 import { UsersAdmin } from './components/UsersAdmin';
+import { FamilyInvites } from './components/FamilyInvites';
+import { NextStepBanner } from './components/NextStepBanner';
 import { DocumentsGallery } from './components/Documents';
 import { ExportDialog } from './components/ExportDialog';
 import { RTREE_KEYS, ResearchTree } from './components/ResearchTree';
@@ -75,25 +86,45 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
     : undefined;
   const linkedPersonId = activeMembership ? activeMembership.person_id : (cloud?.profile.person_id ?? null);
   const [devAdmin, setDevAdmin] = useState(prefs.get('admin') !== 'false');
-  const isAdmin = cloud ? role === 'admin' : devAdmin;
+  const isOwner = cloud ? role === 'admin' : devAdmin;
+  const isEditor = cloud ? (role === 'admin' || role === 'member') : devAdmin;
+  const isAdmin = isEditor;
   const isGuest = role === 'guest';
   const isViewer = role === 'viewer';
   const namesOnly = role === 'pending';
-  const editMode = namesOnly || isGuest || isViewer ? 'none' : cloud && !isAdmin ? 'suggest' : 'edit';
+  const editMode: 'none' | 'suggest' | 'edit' = namesOnly || isGuest || isViewer ? 'none' : 'edit';
   const unlinkedCloud = Boolean(cloud && (isGuest || isViewer || !linkedPersonId));
+  const [treeMembers, setTreeMembers] = useState<TreeMemberDetail[]>([]);
+  const [treeInvites, setTreeInvites] = useState<TreeInvite[]>([]);
+  const [nextStepDismissed, setNextStepDismissed] = useState(false);
 
-  // Load the signed-in user's tree memberships (for the multi-tree switcher)
+  // Load the signed-in user's tree memberships and redeem #join/<code> invite links if present
   useEffect(() => {
     if (!cloud || cloud.profile.role === 'guest') return;
     let cancelled = false;
-    cloudStore.listMyTrees().then((list) => {
+    (async () => {
+      const joinCode = parseJoinCodeFromHash(location.hash);
+      if (joinCode) {
+        try {
+          const accepted = await cloudStore.acceptTreeInvite(joinCode);
+          if (!cancelled) {
+            history.replaceState(history.state, '', location.pathname + location.search);
+            cloudStore.setActiveTreeId(accepted.tree_id);
+            setActiveTreeId(accepted.tree_id);
+            showToast(translate(lang, 'inviteAccepted', { tree: accepted.tree_name }));
+          }
+        } catch (e) {
+          if (!cancelled) showToast(e instanceof Error ? e.message : String(e));
+        }
+      }
+      const list = await cloudStore.listMyTrees();
       if (cancelled || !list.length) return;
       setMyTrees(list);
       if (!list.some((tr) => tr.tree_id === cloudStore.getActiveTreeId())) {
         cloudStore.setActiveTreeId(list[0].tree_id);
         setActiveTreeId(list[0].tree_id);
       }
-    });
+    })();
     return () => { cancelled = true; };
   }, [cloud?.profile.user_id, cloud?.profile.role]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -207,17 +238,29 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
           setAdminTab(linkedView === 'review' ? 'research' : linkedView === 'research-tree' ? 'researchTree' : tab ?? 'suggestions');
         }
         setUrlReady(true);
-        if (cloud && isAdmin) {
-          const [f, dec, sug, prof, inv] = await Promise.all([
-            cloudStore.loadFindings(), cloudStore.loadDecisions(), cloudStore.listSuggestions(),
-            cloudStore.listProfiles(), cloudStore.listPendingUsers(),
+        if (cloud && isEditor) {
+          const [f, dec, sug, mems] = await Promise.all([
+            cloudStore.loadFindings(),
+            cloudStore.loadDecisions(),
+            cloudStore.listSuggestions(),
+            cloudStore.listTreeMembers(),
           ]);
           if (cancelled) return;
           setFindings(f);
           setDecisions(dec);
           setSuggestions(sug);
-          setProfiles(prof);
-          setInvitedUsers(inv);
+          setTreeMembers(mems);
+          if (isOwner) {
+            const [prof, inv, tInv] = await Promise.all([
+              cloudStore.listProfiles(),
+              cloudStore.listPendingUsers(),
+              cloudStore.listTreeInvites(),
+            ]);
+            if (cancelled) return;
+            setProfiles(prof);
+            setInvitedUsers(inv);
+            setTreeInvites(tInv);
+          }
         }
       } catch (e) {
         if (!cancelled) setLoadError(e instanceof Error ? e.message : String(e));
@@ -830,6 +873,19 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
 
         {!namesOnly && view === 'tree' && <TodayStrip data={data} relations={relations} ev={familyEvents} onOpen={openPerson} />}
 
+        {!namesOnly && view === 'tree' && isEditor && !nextStepDismissed && (
+          <NextStepBanner
+            pendingSuggestions={pendingSuggestions}
+            pendingFindings={pendingFindings}
+            canInvite={Boolean(cloud && isOwner)}
+            memberCount={treeMembers.length}
+            onOpenSuggestions={() => { setView('admin'); setAdminTab('suggestions'); }}
+            onOpenResearch={() => { setView('admin'); setAdminTab('research'); }}
+            onOpenInvite={() => { setView('admin'); setAdminTab('users'); }}
+            onDismiss={() => setNextStepDismissed(true)}
+          />
+        )}
+
         <div className="app-body">
           {!namesOnly && !mobile && <NavBar variant="rail" items={navItems} />}
           <div className="workspace">
@@ -866,55 +922,85 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                         ],
                         research: [research, pendingFindings],
                         researchTree: [researchTree, 0],
-                        users: [
-                          <UsersAdmin
-                            graph={graph}
-                            profiles={profiles}
-                            pendingUsers={invitedUsers}
-                            meId={cloud.profile.user_id}
-                            onRole={async (p, r) => { await cloudStore.setRole(p.user_id, r); await afterUserChange(p); }}
-                            onLink={async (p, pid) => {
-                              await cloudStore.link(p.user_id, pid);
-                              setData(await cloudStore.load(false)); // the Google photo may have been added
-                              await afterUserChange(p);
-                            }}
-                            onInvite={async (email, role, personId) => {
-                              const created = await cloudStore.inviteUser(email, role, personId);
-                              setInvitedUsers((cur) => [created, ...cur.filter((u) => u.email !== created.email)]);
-                            }}
-                            onDeletePending={async (email) => {
-                              await cloudStore.deletePendingUser(email);
-                              setInvitedUsers((cur) => cur.filter((u) => u.email !== email));
-                            }}
-                            onShowPerson={openPerson}
-                          />,
-                          pendingUsers,
-                        ],
-                        import: [
-                          <AdminTools
-                            newFindings={newLocalFindings.length}
-                            onUploadFindings={uploadNewFindings}
-                            leftoverFiles={leftoverFiles.length}
-                            onCleanup={cleanupLeftovers}
-                            onBackup={downloadBackup}
-                            updateFindings={improvedFindings.length}
-                            onUpdateFindings={updateImprovedFindings}
-                            attachCopies={copyTargets.length}
-                            onAttachCopies={attachSourceCopies}
-                            importPanel={canImport && localData ? (
-                              <ImportPanel
-                                counts={{
-                                  people: Object.keys(localData.people).length,
-                                  unions: Object.keys(localData.unions).length,
-                                  findings: LOCAL_FINDINGS.length,
-                                  decisions: Object.keys(localDecisions).length,
+                        ...(isOwner ? {
+                          users: [
+                            <>
+                              <FamilyInvites
+                                treeName={activeMembership?.name || t('appTitle')}
+                                graph={graph}
+                                relations={relations}
+                                meId={cloud.profile.user_id}
+                                members={treeMembers}
+                                invites={treeInvites}
+                                onCreateInvite={async (r) => {
+                                  const created = await cloudStore.createTreeInvite(r);
+                                  setTreeInvites((cur) => [created, ...cur]);
+                                  return created;
                                 }}
-                                onImport={(progress) => cloudStore.importAll(localData, LOCAL_FINDINGS, localDecisions, progress)}
+                                onRevokeInvite={async (inviteId) => {
+                                  await cloudStore.revokeTreeInvite(inviteId);
+                                  setTreeInvites((cur) => cur.filter((x) => x.id !== inviteId));
+                                }}
+                                onChangeMemberRole={async (uid, r) => {
+                                  await cloudStore.updateTreeMemberRole(uid, r);
+                                  setTreeMembers(await cloudStore.listTreeMembers());
+                                }}
+                                onRemoveMember={async (uid) => {
+                                  await cloudStore.removeTreeMember(uid);
+                                  setTreeMembers(await cloudStore.listTreeMembers());
+                                }}
+                                onShowPerson={openPerson}
                               />
-                            ) : undefined}
-                          />,
-                          newLocalFindings.length,
-                        ],
+                              <UsersAdmin
+                                graph={graph}
+                                profiles={profiles}
+                                pendingUsers={invitedUsers}
+                                meId={cloud.profile.user_id}
+                                onRole={async (p, r) => { await cloudStore.setRole(p.user_id, r); await afterUserChange(p); }}
+                                onLink={async (p, pid) => {
+                                  await cloudStore.link(p.user_id, pid);
+                                  setData(await cloudStore.load(false)); // the Google photo may have been added
+                                  await afterUserChange(p);
+                                }}
+                                onInvite={async (email, role, personId) => {
+                                  const created = await cloudStore.inviteUser(email, role, personId);
+                                  setInvitedUsers((cur) => [created, ...cur.filter((u) => u.email !== created.email)]);
+                                }}
+                                onDeletePending={async (email) => {
+                                  await cloudStore.deletePendingUser(email);
+                                  setInvitedUsers((cur) => cur.filter((u) => u.email !== email));
+                                }}
+                                onShowPerson={openPerson}
+                              />
+                            </>,
+                            pendingUsers,
+                          ],
+                          import: [
+                            <AdminTools
+                              newFindings={newLocalFindings.length}
+                              onUploadFindings={uploadNewFindings}
+                              leftoverFiles={leftoverFiles.length}
+                              onCleanup={cleanupLeftovers}
+                              onBackup={downloadBackup}
+                              updateFindings={improvedFindings.length}
+                              onUpdateFindings={updateImprovedFindings}
+                              attachCopies={copyTargets.length}
+                              onAttachCopies={attachSourceCopies}
+                              importPanel={canImport && localData ? (
+                                <ImportPanel
+                                  counts={{
+                                    people: Object.keys(localData.people).length,
+                                    unions: Object.keys(localData.unions).length,
+                                    findings: LOCAL_FINDINGS.length,
+                                    decisions: Object.keys(localDecisions).length,
+                                  }}
+                                  onImport={(progress) => cloudStore.importAll(localData, LOCAL_FINDINGS, localDecisions, progress)}
+                                />
+                              ) : undefined}
+                            />,
+                            newLocalFindings.length,
+                          ],
+                        } : {}),
                       }}
                     />
                   ) : (
@@ -1053,7 +1139,6 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
             onSave={(documents, summary) => {
               // keep an empty list rather than dropping the field, so a suggested removal merges as a removal
               commit(upsertPerson(data, { ...data.people[gallery.personId], documents }), summary);
-              if (editMode === 'suggest') setGallery(null); // members' changes wait for an admin
             }}
             onClose={() => setGallery(null)}
           />

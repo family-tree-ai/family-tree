@@ -3,14 +3,18 @@ import {
   DEFAULT_TREE_ID,
   storageObjectPath,
   supabase,
+  type InvitePreview,
   type InviteRole,
   type PendingUser,
   type Profile,
   type Role,
+  type TreeInvite,
+  type TreeMemberDetail,
   type TreeMembership,
   type TreeRole,
   type TreeVisibility,
 } from '../lib/supabase';
+import { generateInviteCode } from '../lib/invites';
 import { diffData, type Change } from '../lib/diff';
 import { prefs } from '../lib/prefs';
 
@@ -400,6 +404,85 @@ export class CloudStore {
 
   async deletePendingUser(email: string): Promise<void> {
     must(await sb().from('pending_users').delete().eq('email', email).eq('tree_id', this.activeTreeId));
+  }
+
+  // ---------- multi-tree members & shareable invite links (Issue #24) ----------
+
+  async listTreeMembers(treeId: string = this.activeTreeId): Promise<TreeMemberDetail[]> {
+    try {
+      const rows = must(await sb().rpc('list_tree_members', { p_tree_id: treeId })) as TreeMemberDetail[] | null;
+      return rows ?? [];
+    } catch {
+      return [];
+    }
+  }
+
+  async updateTreeMemberRole(userId: string, role: TreeRole, treeId: string = this.activeTreeId): Promise<void> {
+    must(
+      await sb()
+        .from('tree_members')
+        .update({ role })
+        .eq('tree_id', treeId)
+        .eq('user_id', userId),
+    );
+  }
+
+  async removeTreeMember(userId: string, treeId: string = this.activeTreeId): Promise<void> {
+    must(
+      await sb()
+        .from('tree_members')
+        .delete()
+        .eq('tree_id', treeId)
+        .eq('user_id', userId),
+    );
+  }
+
+  async listTreeInvites(treeId: string = this.activeTreeId): Promise<TreeInvite[]> {
+    try {
+      return must(
+        await sb()
+          .from('tree_invites')
+          .select('*')
+          .eq('tree_id', treeId)
+          .is('revoked_at', null)
+          .order('created_at', { ascending: false }),
+      ) as TreeInvite[];
+    } catch {
+      return [];
+    }
+  }
+
+  async createTreeInvite(role: TreeRole = 'viewer', treeId: string = this.activeTreeId): Promise<TreeInvite> {
+    const code = generateInviteCode(12);
+    return must(
+      await sb()
+        .from('tree_invites')
+        .insert({ tree_id: treeId, code, role })
+        .select('*')
+        .single(),
+    ) as TreeInvite;
+  }
+
+  async revokeTreeInvite(inviteId: string, treeId: string = this.activeTreeId): Promise<void> {
+    must(
+      await sb()
+        .from('tree_invites')
+        .update({ revoked_at: new Date().toISOString() })
+        .eq('id', inviteId)
+        .eq('tree_id', treeId),
+    );
+  }
+
+  async getInvitePreview(code: string): Promise<InvitePreview> {
+    return must(await sb().rpc('get_invite_preview', { p_code: code })) as InvitePreview;
+  }
+
+  async acceptTreeInvite(code: string): Promise<{ tree_id: string; tree_name: string; role: TreeRole }> {
+    return must(await sb().rpc('accept_tree_invite', { p_code: code })) as {
+      tree_id: string;
+      tree_name: string;
+      role: TreeRole;
+    };
   }
 
   /** Adds research findings that are not in the cloud yet, after the existing ones. Never touches the tree. */

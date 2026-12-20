@@ -308,6 +308,21 @@ h1, h2, h3 { font-weight: 400; }
 .m-menu-privacy:hover { text-decoration: underline; }
 .m-menu-ver { font-variant-numeric: tabular-nums; }
 
+/* Family invites, 3-role member list, QR modal, and Next Step prompt (Issue #24) */
+.family-mgmt { display: flex; flex-direction: column; gap: 16px; margin-bottom: 16px; }
+.invite-link-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 12px; }
+.invite-link-list, .family-member-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.invite-link-row, .family-member-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.invite-link-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.invite-link-url { font-size: 12px; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); color: var(--ink); overflow-wrap: anywhere; }
+.invite-link-actions, .family-member-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.family-member-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.role-summary { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); padding: 10px 12px; border-radius: 10px; background: var(--surface-2); margin-top: 8px; }
+.qr-modal { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 340px; text-align: center; }
+.qr-img { border-radius: 12px; border: 1px solid var(--line); }
+.next-step-banner { justify-content: space-between; }
+.next-step-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+
 .modal-backdrop { background: rgb(0 0 0 / 0.32); }
 .modal { background: var(--surface-3); border-radius: 28px; box-shadow: var(--shadow-3); padding: 0 24px 24px; width: min(760px, 100%); }
 .modal h2 { font-family: var(--font); font-weight: 400; font-size: 24px; }
