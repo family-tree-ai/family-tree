@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:rls": "node --test scripts/test-rls.mjs",
     "import:gedcom": "node scripts/import-gedcom.mjs",
     "geocode": "node scripts/geocode.ts",
     "check-dist": "node scripts/check-dist.mjs",

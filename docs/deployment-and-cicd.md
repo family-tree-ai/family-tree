@@ -74,7 +74,7 @@ Five GitHub Actions workflows automate quality gates, database migrations, indep
 1. **PR & Branch CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)):**
    - Runs on every Pull Request to `develop` or `production` (and pushes to feature branches).
    - Validates PR titles against Conventional Commits (`feat:`, `fix:`, `chore:`, `ci:`, `docs:`, `release:`, etc.).
-   - Executes `npm ci`, `npm run lint` (ESLint flat config for TypeScript + React Hooks), `npm test` (Vitest unit tests), `npm run build` (`tsc -b` + `vite build` + `check-dist`), `npm run check-privacy` (prohibited-term, private-file, and secret scan), and spins up local Supabase (`supabase start` + `supabase db lint`) to validate all `supabase/migrations/` and synthetic `supabase/seed.sql`.
+   - Executes `npm ci`, `npm run lint` (ESLint flat config for TypeScript + React Hooks), `npm test` (Vitest unit tests), `npm run build` (`tsc -b` + `vite build` + `check-dist`), `npm run check-privacy` (prohibited-term, private-file, and secret scan), and spins up local Supabase (`supabase start` + `supabase db lint` + `npm run test:rls`) to validate all `supabase/migrations/`, synthetic `supabase/seed.sql`, and multi-tenant RLS/Storage security isolation.
 2. **Develop Deployment ([`.github/workflows/deploy-develop.yml`](../.github/workflows/deploy-develop.yml)) + Supabase GitHub Integration:**
    - Triggers automatically on every push/merge to `develop` (or `workflow_dispatch`), using the `develop` GitHub Environment.
    - **Database migrations (`family-tree-dev`):** Owned by the native **Supabase GitHub Integration** connected to `develop` (synthetic `supabase/seed.sql` remains for local dev via `npm run db:reset:local` and CI validation).

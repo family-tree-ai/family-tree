@@ -75,4 +75,5 @@ All 14 tables have RLS enabled. Direct table privileges are revoked from `anon` 
 ## Planned Database Evolution
 
 - **Automated Migrations (Issue `#1`):** Supabase CLI migrations (`supabase/migrations/`), `supabase/config.toml`, and synthetic `supabase/seed.sql` are established for local dev and isolated `develop`/`production` Supabase projects (Issue `#4`).
-- **Multi-Tree Schema (Phase 0, Issue `#22`):** Implemented in `supabase/migrations/20261220124907_multi_tree_isolation.sql` with `tree_id` isolation across Postgres and Storage, Tree #1 migration, and frontend active tree switcher. Automated multi-tenant RLS security tests follow in `#35`.
+- **Multi-Tree Schema (Phase 0, Issue `#22`):** Implemented in `supabase/migrations/20261220124907_multi_tree_isolation.sql` with `tree_id` isolation across Postgres and Storage, Tree #1 migration, and frontend active tree switcher.
+- **Automated Multi-Tenant RLS Security Tests (Phase 0, Issue `#35`):** [`scripts/test-rls.mjs`](../scripts/test-rls.mjs) (`npm run test:rls`) verifies `anon`, `outsider`, `viewer`, `editor`, and `owner` permissions across all 14 tables, `guest_tree()` living-person & `fromSource` privacy filtering, `user_api_keys` & Vault isolation, and `tree_id`-scoped Storage policies against live local Supabase in CI.

@@ -31,6 +31,7 @@ npm run build
 | `npm run lint` | Runs ESLint (flat config for TypeScript + React Hooks) across `src/` |
 | `npm test` | Runs Vitest unit tests once (`vitest run`) covering core pure logic in `src/lib/` |
 | `npm run test:watch` | Runs Vitest in interactive watch mode |
+| `npm run test:rls` | Runs the automated multi-tenant RLS, privacy, and Storage security test suite (`scripts/test-rls.mjs`) against a running local Supabase instance |
 | `npm run release:prepare` | Computes the next SemVer version from Conventional Commits, bumps `package.json`/`package-lock.json`, and updates `CHANGELOG.md` (`scripts/release-bump.mjs`) |
 | `npm run check-dist` | Scans `dist/` to ensure no private family strings or PDFs leaked into the build |
 | `npm run check-privacy` | Scans tracked repository files for prohibited genealogy site terms, private local files, and hardcoded secrets |
