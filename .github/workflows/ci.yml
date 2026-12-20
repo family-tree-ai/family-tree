@@ -24,8 +24,30 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Validate PR title (Conventional Commits)
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          node -e '
+            const title = process.env.PR_TITLE || "";
+            const re = /^(feat|fix|chore|ci|docs|refactor|test|perf|build|style|revert|release)(\([a-z0-9._/-]+\))?!?: .+/;
+            if (!re.test(title)) {
+              console.error(`Invalid PR title: "${title}"`);
+              console.error("PR titles must follow Conventional Commits, e.g. feat(tree): add keyboard navigation (#12)");
+              process.exit(1);
+            }
+            console.log(`PR title OK: "${title}"`);
+          '
+
       - name: Install dependencies
         run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
 
       - name: Typecheck, build & dist privacy check
         run: npm run build

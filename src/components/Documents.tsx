@@ -100,7 +100,10 @@ export function DocumentsGallery({ person, editMode, startIndex, startAdding, up
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') (viewing !== null ? setViewing(null) : onClose());
+      if (e.key === 'Escape') {
+        if (viewing !== null) setViewing(null);
+        else onClose();
+      }
       if (viewing === null || docs.length < 2) return;
       let step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       if (getComputedStyle(document.body).direction === 'rtl') step = -step;
