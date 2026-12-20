@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { cloudStore } from '../data/cloudStore';
-import type { AiPromptTemplate, AuditLogEntry, SystemAdminOverview } from '../lib/supabase';
+import type { AiPromptTemplate, AuditLogEntry, ResearchJobEntry, SystemAdminOverview } from '../lib/supabase';
 import {
   PROMPT_PROVIDERS,
   PROMPT_STAGES,
@@ -18,14 +18,25 @@ interface Props {
 
 export function SystemAdminModal({ onClose }: Props) {
   const { lang, t } = useLang();
-  const [tab, setTab] = useState<'overview' | 'logs' | 'prompts'>('overview');
+  const [tab, setTab] = useState<'overview' | 'logs' | 'prompts' | 'moderation'>('overview');
   const [overview, setOverview] = useState<SystemAdminOverview | null>(null);
   const [logs, setLogs] = useState<AuditLogEntry[]>([]);
   const [prompts, setPrompts] = useState<AiPromptTemplate[]>([]);
+  const [jobs, setJobs] = useState<ResearchJobEntry[]>([]);
   const [severity, setSeverity] = useState('');
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(true);
   const [err, setErr] = useState('');
+
+  // Moderation & takedown state
+  const [modAction, setModAction] = useState<
+    'suspend_tree' | 'unsuspend_tree' | 'suspend_user' | 'unsuspend_user' | 'revoke_invite' | 'set_quota' | 'takedown_tree' | 'purge_user_keys'
+  >('suspend_tree');
+  const [modTarget, setModTarget] = useState('');
+  const [modQuotaMb, setModQuotaMb] = useState('250');
+  const [modReason, setModReason] = useState('');
+  const [modBusy, setModBusy] = useState(false);
+  const [modMsg, setModMsg] = useState('');
 
   // AI Prompts editor state
   const [stage, setStage] = useState<PromptStage>('planner');
@@ -40,14 +51,16 @@ export function SystemAdminModal({ onClose }: Props) {
     setBusy(true);
     setErr('');
     try {
-      const [ov, lg, pr] = await Promise.all([
+      const [ov, lg, pr, jb] = await Promise.all([
         cloudStore.getSystemAdminOverview(),
         cloudStore.listSystemAdminLogs({ severity: severity || undefined, search: search || undefined, limit: 150 }),
         cloudStore.listAiPromptTemplates(),
+        cloudStore.listSystemAdminJobs(),
       ]);
       setOverview(ov);
       setLogs(lg);
       setPrompts(pr);
+      setJobs(jb);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -128,6 +141,51 @@ export function SystemAdminModal({ onClose }: Props) {
     }
   };
 
+  const handleJobAction = async (runId: string, action: 'cancel' | 'requeue') => {
+    const reason = window.prompt(t('sysAdminModReason'));
+    if (!reason || reason.trim().length < 3) return;
+    setModBusy(true);
+    setModMsg('');
+    setErr('');
+    try {
+      await cloudStore.cancelOrRequeueJob(runId, action, reason.trim());
+      await loadAll();
+      setModMsg(t('sysAdminModDone'));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setModBusy(false);
+    }
+  };
+
+  const handleModerationSubmit = async () => {
+    const target = modTarget.trim();
+    const reason = modReason.trim();
+    if (!target || reason.length < 3) return;
+    if (!window.confirm(`Confirm ${modAction} on "${target}"?\nReason: ${reason}`)) return;
+    setModBusy(true);
+    setModMsg('');
+    setErr('');
+    try {
+      if (modAction === 'suspend_tree') await cloudStore.setTreeSuspension(target, true, reason);
+      else if (modAction === 'unsuspend_tree') await cloudStore.setTreeSuspension(target, false, reason);
+      else if (modAction === 'suspend_user') await cloudStore.setUserSuspension(target, true, reason);
+      else if (modAction === 'unsuspend_user') await cloudStore.setUserSuspension(target, false, reason);
+      else if (modAction === 'revoke_invite') await cloudStore.systemAdminRevokeInvite(target, reason);
+      else if (modAction === 'set_quota') await cloudStore.setTreeQuota(target, Number(modQuotaMb) || null, reason);
+      else if (modAction === 'takedown_tree') await cloudStore.takedownTree(target, reason);
+      else if (modAction === 'purge_user_keys') await cloudStore.gdprPurgeUserKeys(target, reason);
+      setModTarget('');
+      setModReason('');
+      await loadAll();
+      setModMsg(t('sysAdminModDone'));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setModBusy(false);
+    }
+  };
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal sysadmin-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('sysAdminTitle')}>
@@ -151,6 +209,9 @@ export function SystemAdminModal({ onClose }: Props) {
             </button>
             <button type="button" className={`seg${tab === 'prompts' ? ' on' : ''}`} onClick={() => setTab('prompts')}>
               {t('sysAdminPrompts')}
+            </button>
+            <button type="button" className={`seg${tab === 'moderation' ? ' on' : ''}`} onClick={() => setTab('moderation')}>
+              {t('sysAdminModeration')}
             </button>
           </div>
           <button type="button" className="btn tonal small" disabled={busy} onClick={loadAll}>
@@ -316,6 +377,98 @@ export function SystemAdminModal({ onClose }: Props) {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {tab === 'moderation' && (
+          <div className="settings-section">
+            <section className="backup-card">
+              <h3>{t('sysAdminModActionsTitle')}</h3>
+              <div className="sysadmin-filters">
+                <select value={modAction} disabled={modBusy} onChange={(e) => setModAction(e.target.value as typeof modAction)}>
+                  <option value="suspend_tree">Suspend Tree</option>
+                  <option value="unsuspend_tree">Unsuspend Tree</option>
+                  <option value="suspend_user">Suspend User</option>
+                  <option value="unsuspend_user">Unsuspend User</option>
+                  <option value="revoke_invite">Revoke Invite Code</option>
+                  <option value="set_quota">Set Tree Storage Quota (MB)</option>
+                  <option value="takedown_tree">GDPR Takedown Tree (DB + Storage)</option>
+                  <option value="purge_user_keys">GDPR Purge User Vault API Keys</option>
+                </select>
+                {modAction === 'set_quota' && (
+                  <input
+                    type="number"
+                    min={1}
+                    dir="ltr"
+                    style={{ maxWidth: 110 }}
+                    value={modQuotaMb}
+                    disabled={modBusy}
+                    onChange={(e) => setModQuotaMb(e.target.value)}
+                    placeholder="MB"
+                  />
+                )}
+              </div>
+              <div className="sysadmin-filters">
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder={t('sysAdminModTarget')}
+                  value={modTarget}
+                  disabled={modBusy}
+                  onChange={(e) => setModTarget(e.target.value)}
+                />
+                <input
+                  type="text"
+                  placeholder={t('sysAdminModReason')}
+                  value={modReason}
+                  disabled={modBusy}
+                  onChange={(e) => setModReason(e.target.value)}
+                />
+              </div>
+              <div>
+                <button
+                  type="button"
+                  className="btn primary small"
+                  disabled={modBusy || !modTarget.trim() || modReason.trim().length < 3}
+                  onClick={handleModerationSubmit}
+                >
+                  {t('continue')}
+                </button>
+              </div>
+              {modMsg && <p className="ai-key-ok">{modMsg}</p>}
+            </section>
+
+            <section className="backup-card">
+              <h3>{t('sysAdminJobsTitle')}</h3>
+              <div className="sysadmin-log-list">
+                {jobs.length === 0 ? (
+                  <p className="muted small" style={{ margin: 0 }}>{t('sysAdminNoJobs')}</p>
+                ) : (
+                  jobs.map((job) => (
+                    <div key={job.id} className="sysadmin-log-row">
+                      <div className="sysadmin-log-head">
+                        <span className={`sev-pill${job.status === 'failed' ? ' sev-error' : job.status === 'cancelled' ? ' sev-warn' : ''}`}>
+                          {job.status}
+                        </span>
+                        <code dir="ltr">{job.provider} · {job.id.slice(0, 8)}</code>
+                        <span className="muted small" dir="ltr">{formatTime(job.created_at)}</span>
+                        {(job.status === 'queued' || job.status === 'running') && (
+                          <button type="button" className="btn ghost small" disabled={modBusy} onClick={() => handleJobAction(job.id, 'cancel')}>
+                            {t('sysAdminForceCancel')}
+                          </button>
+                        )}
+                        {(job.status === 'failed' || job.status === 'cancelled') && (
+                          <button type="button" className="btn tonal small" disabled={modBusy} onClick={() => handleJobAction(job.id, 'requeue')}>
+                            {t('sysAdminRequeue')}
+                          </button>
+                        )}
+                      </div>
+                      {job.error_message && <span className="muted small" dir="ltr">{job.error_message}</span>}
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
           </div>
         )}
       </div>

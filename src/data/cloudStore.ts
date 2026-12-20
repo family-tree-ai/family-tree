@@ -9,6 +9,7 @@ import {
   type InviteRole,
   type PendingUser,
   type Profile,
+  type ResearchJobEntry,
   type Role,
   type SystemAdminOverview,
   type TreeInvite,
@@ -623,6 +624,65 @@ export class CloudStore {
     return must(
       await sb().rpc('system_admin_activate_prompt', { p_prompt_id: promptId }),
     ) as AiPromptTemplate;
+  }
+
+  async listSystemAdminJobs(status?: string, limit = 50): Promise<ResearchJobEntry[]> {
+    const rows = must(
+      await sb().rpc('system_admin_list_jobs', { p_status: status || null, p_limit: limit }),
+    ) as ResearchJobEntry[] | null;
+    return rows ?? [];
+  }
+
+  async cancelOrRequeueJob(runId: string, action: 'cancel' | 'requeue', reason: string): Promise<void> {
+    must(
+      await sb().rpc('system_admin_cancel_or_requeue_job', {
+        p_run_id: runId,
+        p_action: action,
+        p_reason: reason,
+      }),
+    );
+  }
+
+  async setTreeSuspension(treeId: string, suspend: boolean, reason: string): Promise<void> {
+    must(
+      await sb().rpc('system_admin_set_tree_suspension', {
+        p_tree_id: treeId,
+        p_suspend: suspend,
+        p_reason: reason,
+      }),
+    );
+  }
+
+  async setUserSuspension(userId: string, suspend: boolean, reason: string): Promise<void> {
+    must(
+      await sb().rpc('system_admin_set_user_suspension', {
+        p_user_id: userId,
+        p_suspend: suspend,
+        p_reason: reason,
+      }),
+    );
+  }
+
+  async systemAdminRevokeInvite(code: string, reason: string): Promise<void> {
+    must(await sb().rpc('system_admin_revoke_invite', { p_code: code, p_reason: reason }));
+  }
+
+  async setTreeQuota(treeId: string, quotaMb: number | null, reason: string): Promise<void> {
+    must(
+      await sb().rpc('system_admin_set_tree_quota', {
+        p_tree_id: treeId,
+        p_quota_mb: quotaMb,
+        p_reason: reason,
+      }),
+    );
+  }
+
+  async takedownTree(treeId: string, reason: string): Promise<void> {
+    must(await sb().rpc('system_admin_takedown_tree', { p_tree_id: treeId, p_reason: reason }));
+  }
+
+  async gdprPurgeUserKeys(userId: string, reason: string): Promise<void> {
+    must(await sb().rpc('system_admin_gdpr_purge_user_keys', { p_user_id: userId, p_reason: reason }));
   }
 
   /** Adds research findings that are not in the cloud yet, after the existing ones. Never touches the tree. */

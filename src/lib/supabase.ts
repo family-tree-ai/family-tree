@@ -127,6 +127,20 @@ export interface AiPromptTemplate {
   created_at: string;
 }
 
+export interface ResearchJobEntry {
+  id: string;
+  tree_id: string;
+  created_by: string;
+  person_id: string | null;
+  provider: string;
+  model: string | null;
+  status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+  error_message: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
 /** Map a per-tree membership role to the app's UI permission role. */
 export function treeRoleToAppRole(role: TreeRole): Role {
   if (role === 'owner') return 'admin';

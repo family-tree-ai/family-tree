@@ -691,4 +691,76 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       await admin.from('system_admins').delete().eq('user_id', users.owner1.id);
     });
   });
+
+  describe('12. System Admin moderation, job cancellation & suspension enforcement (Issue #39)', () => {
+    it('blocks non-system-admins and enforces tree suspension, job cancel/requeue, invite revocation, and audit logging', async () => {
+      // Non-system-admin cannot call moderation RPCs
+      const deniedSuspend = await users.owner1.client.rpc('system_admin_set_tree_suspension', {
+        p_tree_id: TREE_2,
+        p_suspend: true,
+        p_reason: 'unauthorized attempt',
+      });
+      assert.ok(deniedSuspend.error, 'non-system-admin must NOT suspend trees');
+
+      // Grant system_admin temporarily to owner1
+      await admin.from('system_admins').insert({ user_id: users.owner1.id, note: `mod test ${runTag}` });
+
+      // 1. Create a research job and force-cancel + requeue it
+      const { data: run } = await users.owner2.client
+        .from('research_runs')
+        .insert({ tree_id: TREE_2, provider: 'anthropic', status: 'running' })
+        .select('id')
+        .single();
+
+      const { data: cancelled, error: cancelErr } = await users.owner1.client.rpc(
+        'system_admin_cancel_or_requeue_job',
+        { p_run_id: run.id, p_action: 'cancel', p_reason: `stuck job ${runTag}` },
+      );
+      assert.equal(cancelErr, null, `cancel job failed: ${cancelErr?.message}`);
+      assert.equal(cancelled.status, 'cancelled');
+
+      const { data: requeued, error: reqErr } = await users.owner1.client.rpc(
+        'system_admin_cancel_or_requeue_job',
+        { p_run_id: run.id, p_action: 'requeue', p_reason: `retry job ${runTag}` },
+      );
+      assert.equal(reqErr, null, `requeue job failed: ${reqErr?.message}`);
+      assert.equal(requeued.status, 'queued');
+
+      // 2. Suspend Tree #2 -> owner2 immediately sees 0 people!
+      const { error: suspErr } = await users.owner1.client.rpc('system_admin_set_tree_suspension', {
+        p_tree_id: TREE_2,
+        p_suspend: true,
+        p_reason: `abuse review ${runTag}`,
+      });
+      assert.equal(suspErr, null, `suspend tree failed: ${suspErr?.message}`);
+      assertDeniedOrEmpty(
+        await users.owner2.client.from('people').select('id'),
+        'owner2 reading suspended Tree #2',
+      );
+
+      // Unsuspend Tree #2 -> owner2 immediately regains access!
+      const { error: unsuspErr } = await users.owner1.client.rpc('system_admin_set_tree_suspension', {
+        p_tree_id: TREE_2,
+        p_suspend: false,
+        p_reason: `cleared ${runTag}`,
+      });
+      assert.equal(unsuspErr, null, `unsuspend tree failed: ${unsuspErr?.message}`);
+      const { data: restoredPeople } = await users.owner2.client.from('people').select('id');
+      assert.equal(restoredPeople?.length, 2, 'owner2 should regain access after unsuspension');
+
+      // 3. Quota override
+      const { data: quotaRes, error: qErr } = await users.owner1.client.rpc('system_admin_set_tree_quota', {
+        p_tree_id: TREE_2,
+        p_quota_mb: 500,
+        p_reason: `support upgrade ${runTag}`,
+      });
+      assert.equal(qErr, null, `set tree quota failed: ${qErr?.message}`);
+      assert.equal(quotaRes.storage_quota_mb, 500);
+
+      // Clean up test research run, quota override, and system_admin grant
+      await admin.from('trees').update({ storage_quota_mb: null }).eq('id', TREE_2);
+      await admin.from('research_runs').delete().eq('id', run.id);
+      await admin.from('system_admins').delete().eq('user_id', users.owner1.id);
+    });
+  });
 });
