@@ -134,10 +134,35 @@ export interface ResearchJobEntry {
   person_id: string | null;
   provider: string;
   model: string | null;
+  scope?: 'person' | 'branch' | 'tree';
   status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+  progress_pct?: number;
+  activity_log?: { at: string; message: string }[];
+  estimated_spend_usd?: number;
   error_message: string | null;
   started_at: string | null;
   completed_at: string | null;
+  created_at: string;
+}
+
+export interface ResearchProposalEntry {
+  id: string;
+  run_id: string | null;
+  tree_id: string;
+  created_by: string;
+  person_id: string | null;
+  confidence_score: number | null;
+  status: 'draft' | 'submitted' | 'dismissed';
+  suggestion_id: string | null;
+  proposal: {
+    summary?: string;
+    sourceTitle?: string;
+    sourceUrl?: string;
+    sourceQuote?: string;
+    translation?: string;
+    sourceCopyUrl?: string;
+    change?: Record<string, unknown>;
+  };
   created_at: string;
 }
 
