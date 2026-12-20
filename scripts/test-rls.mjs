@@ -268,16 +268,25 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       assertDeniedOrEmpty(await users.viewer1.client.from('tree_invites').select('id'), 'viewer SELECT tree_invites');
     });
 
-    it('allows editor to suggest and keep private research_proposals, but blocks direct tree writes & admin tables', async () => {
-      // Cannot write people directly
+    it('allows editor to edit tree directly, approve suggestions, and keep private research_proposals, while blocking owner-only tables', async () => {
+      // Editor CAN insert/delete people directly in their own tree (Issue #24 3-role model)
+      const edPid = `p-rls-${runTag}-e1`;
       const insPerson = await users.editor1.client.from('people').insert({
-        id: `p-rls-${runTag}-e1`,
+        id: edPid,
         tree_id: TREE_1,
-        data: { id: `p-rls-${runTag}-e1`, firstName: 'Editor', lastName: 'Direct', sex: 'U', deceased: false },
+        data: { id: edPid, firstName: 'Editor', lastName: 'Direct', sex: 'U', deceased: false },
       });
-      assert.ok(insPerson.error, 'editor must NOT insert people directly');
+      assert.equal(insPerson.error, null, `editor INSERT people in own tree failed: ${insPerson.error?.message}`);
 
-      // Can submit a suggestion
+      // Editor STILL cannot write people into Tree #2
+      const insCross = await users.editor1.client.from('people').insert({
+        id: `p-rls-${runTag}-ex`,
+        tree_id: TREE_2,
+        data: { id: `p-rls-${runTag}-ex`, firstName: 'Cross', lastName: 'Edit', sex: 'U', deceased: false },
+      });
+      assert.ok(insCross.error, 'editor must NOT insert people into Tree #2');
+
+      // Can submit and approve a suggestion in own tree (Issue #24)
       const { data: sug, error: sugErr } = await users.editor1.client
         .from('suggestions')
         .insert({ tree_id: TREE_1, summary: `Synthetic suggestion ${runTag}`, change: { people: {}, unions: {} } })
@@ -286,26 +295,20 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       assert.equal(sugErr, null, `editor INSERT suggestion failed: ${sugErr?.message}`);
       assert.equal(sug.status, 'pending');
 
-      // Editor cannot approve own suggestion
-      const approveAttempt = await users.editor1.client
-        .from('suggestions')
-        .update({ status: 'approved' })
-        .eq('id', sug.id)
-        .select('id');
-      assertDeniedOrEmpty(approveAttempt, 'editor UPDATE suggestion');
-
-      // Owner1 CAN see and approve editor1's suggestion; Owner2 CANNOT see it
+      // Owner2 CANNOT see Tree #1 suggestion
       assertDeniedOrEmpty(
         await users.owner2.client.from('suggestions').select('id').eq('id', sug.id),
         'owner2 SELECT Tree #1 suggestion',
       );
-      const { data: approved, error: appErr } = await users.owner1.client
+
+      // Editor CAN approve suggestion in own tree
+      const { data: approved, error: appErr } = await users.editor1.client
         .from('suggestions')
         .update({ status: 'approved' })
         .eq('id', sug.id)
         .select('id, status')
         .single();
-      assert.equal(appErr, null, `owner1 approve suggestion failed: ${appErr?.message}`);
+      assert.equal(appErr, null, `editor approve suggestion failed: ${appErr?.message}`);
       assert.equal(approved.status, 'approved');
 
       // Editor creates a research_run and private research_proposal
@@ -329,9 +332,14 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
         'owner1 SELECT editor1 private research_proposals',
       );
 
-      // Editor cannot read findings or tree_invites
-      assertDeniedOrEmpty(await users.editor1.client.from('findings').select('id'), 'editor SELECT findings');
+      // Editor cannot manage owner-only tree_invites or tree_members
       assertDeniedOrEmpty(await users.editor1.client.from('tree_invites').select('id'), 'editor SELECT tree_invites');
+      const insInv = await users.editor1.client.from('tree_invites').insert({
+        tree_id: TREE_1,
+        code: `inv-${runTag}-ed`,
+        role: 'viewer',
+      });
+      assert.ok(insInv.error, 'editor must NOT create tree_invites');
     });
 
     it('allows owner to manage people, findings, finding_decisions, invites, and connections in own tree', async () => {
@@ -468,6 +476,48 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       const delOwn2 = await users.owner2.client.storage.from('photos').remove([t2Path]);
       assert.equal(delOwn2.error, null, `owner2 delete Tree #2 file failed: ${delOwn2.error?.message}`);
       assert.equal(delOwn2.data?.length, 1, 'owner2 should delete Tree #2 file');
+    });
+  });
+
+  describe('7. Shareable invite link RPCs (get_invite_preview & accept_tree_invite)', () => {
+    it('previews and redeems an active invite link and rejects revoked links', async () => {
+      const code = `inv-${runTag}-join`;
+      const { data: inv, error: invErr } = await users.owner2.client
+        .from('tree_invites')
+        .insert({ tree_id: TREE_2, code, role: 'viewer' })
+        .select('id')
+        .single();
+      assert.equal(invErr, null, `owner2 create invite failed: ${invErr?.message}`);
+
+      // anon can preview invite metadata without leaking living people
+      const { data: prev, error: prevErr } = await anon.rpc('get_invite_preview', { p_code: code });
+      assert.equal(prevErr, null, `get_invite_preview failed: ${prevErr?.message}`);
+      assert.equal(prev.valid, true);
+      assert.equal(prev.tree_id, TREE_2);
+      assert.equal(prev.role, 'viewer');
+      assert.equal(prev.person_count, 2);
+
+      // outsider redeems invite and gains viewer access to Tree #2
+      const { data: acc, error: accErr } = await users.outsider.client.rpc('accept_tree_invite', { p_code: code });
+      assert.equal(accErr, null, `accept_tree_invite failed: ${accErr?.message}`);
+      assert.equal(acc.tree_id, TREE_2);
+      assert.equal(acc.role, 'viewer');
+
+      const { data: t2People } = await users.outsider.client.from('people').select('id');
+      assert.deepEqual(
+        t2People.map((p) => p.id).sort(),
+        ['p-t2-1', 'p-t2-2'],
+        'newly invited viewer should read Tree #2 people',
+      );
+
+      // Revoke the invite and verify preview returns valid:false
+      await users.owner2.client
+        .from('tree_invites')
+        .update({ revoked_at: new Date().toISOString() })
+        .eq('id', inv.id);
+
+      const { data: revPrev } = await anon.rpc('get_invite_preview', { p_code: code });
+      assert.equal(revPrev.valid, false, 'revoked invite must not preview as valid');
     });
   });
 });
