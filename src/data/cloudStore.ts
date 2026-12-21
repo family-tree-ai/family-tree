@@ -8,6 +8,7 @@ import {
   type InvitePreview,
   type InviteRole,
   type PendingUser,
+  type PrivacyAccessLog,
   type Profile,
   type ResearchJobEntry,
   type ResearchProposalEntry,
@@ -756,6 +757,49 @@ export class CloudStore {
 
   async dismissResearchProposal(proposalId: string): Promise<void> {
     must(await sb().rpc('dismiss_research_proposal', { p_proposal_id: proposalId }));
+  }
+
+  // ---------- Privacy Access Logs & Self-Service GDPR Deletion (Issue #31) ----------
+
+  async recordPrivacyAccess(
+    action: 'living_data_view' | 'tree_export' | 'cross_tree_check',
+    details: Record<string, unknown> = {},
+    treeId: string = this.activeTreeId,
+  ): Promise<void> {
+    try {
+      await sb().rpc('record_privacy_access', {
+        p_tree_id: treeId,
+        p_action: action,
+        p_details: details,
+      });
+    } catch {
+      // Best-effort logging so user workflows never fail offline or for guests
+    }
+  }
+
+  async listPrivacyAccessLogs(treeId: string = this.activeTreeId, limit = 50): Promise<PrivacyAccessLog[]> {
+    const rows = must(
+      await sb().rpc('list_privacy_access_logs', {
+        p_tree_id: treeId,
+        p_limit: limit,
+      }),
+    ) as PrivacyAccessLog[] | null;
+    return rows ?? [];
+  }
+
+  async deleteMyTree(treeId: string): Promise<{ tree_id: string; deleted_storage_objects: number }> {
+    return must(await sb().rpc('delete_my_tree', { p_tree_id: treeId })) as {
+      tree_id: string;
+      deleted_storage_objects: number;
+    };
+  }
+
+  async deleteMyAccount(): Promise<{ deleted_trees: number; deleted_storage_objects: number; purged_keys: number }> {
+    return must(await sb().rpc('delete_my_account')) as {
+      deleted_trees: number;
+      deleted_storage_objects: number;
+      purged_keys: number;
+    };
   }
 
   /** Adds research findings that are not in the cloud yet, after the existing ones. Never touches the tree. */

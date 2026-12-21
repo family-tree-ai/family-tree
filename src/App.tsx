@@ -1150,10 +1150,19 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
           <SettingsModal
             profile={cloud.profile}
             trees={myTrees}
+            activeTreeId={activeTreeId}
             onProfileUpdated={cloud.refreshProfile}
             onLang={setLang}
             autoTranslate={translationSupported() ? { on: autoTranslate, set: setAutoTranslate } : undefined}
             onOpenBackup={canExport ? () => setExporting(true) : undefined}
+            onTreeDeleted={async () => {
+              const list = await cloudStore.listMyTrees();
+              setMyTrees(list);
+              if (list[0]) {
+                await switchTree(list[0].tree_id);
+              }
+            }}
+            onAccountDeleted={cloud.signOut}
             onClose={() => setShowAiKeys(false)}
           />
         )}

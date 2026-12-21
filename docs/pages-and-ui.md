@@ -107,3 +107,6 @@ Defined in `src/styles.css` and `src/material.css` (see the "Classic colours" bl
   - Do **not** add duplicate buttons for the same action.
   - Every new screen or visual change starts as an HTML mockup in `docs/mockups/` and must be verified on both **desktop** and **mobile (`720px` breakpoint)**.
   - Full **RTL** (Hebrew) and **LTR** (English, French) layout mirroring via `document.documentElement.dir`.
+- **Legal & GDPR Self-Service Surfaces (Issue `#31`):**
+  - Static bilingual pages [`public/privacy.html`](../public/privacy.html) (GDPR Privacy Policy) and [`public/terms.html`](../public/terms.html) (Terms of Service) linked from the Sign-In screen (`AuthGate.tsx`, with 16+ minimum age notice) and **Settings → Privacy & data** (`SettingsModal.tsx`).
+  - **Settings → Privacy & data** provides self-service full tree export (GEDCOM / ZIP), an owner-only Privacy & living-data access log viewer, owner-only permanent tree deletion, and permanent account deletion (each guarded by typed `DELETE` confirmation).

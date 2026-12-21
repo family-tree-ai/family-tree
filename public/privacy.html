@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>מדיניות פרטיות · Privacy policy</title>
+  <title>Privacy Policy · מדיניות פרטיות — My Family Tree</title>
   <link rel="icon" href="./logo-64.png" />
   <style>
     :root { --bg: #f6f1ea; --surface: #fffdf8; --ink: #2b2a26; --ink-2: #6b665c; --line: #e3dbcd; --accent: #41702f; }
@@ -11,14 +11,15 @@
       :root { --bg: #1d1c19; --surface: #26241f; --ink: #ece7dd; --ink-2: #aaa395; --line: #3a372f; --accent: #8fbf75; }
     }
     body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 system-ui, "Segoe UI", Arial, sans-serif; }
-    main { max-width: 720px; margin: 0 auto; padding: 32px 16px 48px; }
-    article { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px 22px; margin-bottom: 20px; }
-    h1 { font-size: 24px; margin: 0 0 4px; }
-    h2 { font-size: 17px; margin: 20px 0 6px; color: var(--accent); }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 16px 56px; }
+    article { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 26px 24px; margin-bottom: 24px; }
+    h1 { font-size: 24px; margin: 0 0 6px; }
+    h2 { font-size: 17px; margin: 22px 0 8px; color: var(--accent); }
     p, li { color: var(--ink); }
     .muted { color: var(--ink-2); font-size: 14px; }
     header { text-align: center; margin-bottom: 20px; }
     header img { width: 72px; height: 72px; border-radius: 50%; }
+    header nav { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; margin-top: 8px; font-size: 14px; }
     a { color: var(--accent); }
   </style>
 </head>
@@ -26,63 +27,86 @@
   <main>
     <header>
       <img src="./logo-256.png" alt="" />
-      <p><a href="./">← חזרה לאתר · Back to the site</a></p>
+      <nav>
+        <a href="./">← Back to app · חזרה לאפליקציה</a>
+        <a href="./terms.html">Terms of Service · תנאי שימוש</a>
+      </nav>
     </header>
 
-    <article>
-      <h1>מדיניות פרטיות</h1>
-      <p class="muted">אתר משפחתי פרטי ולא מסחרי.</p>
+    <article dir="ltr" lang="en">
+      <h1>Privacy Policy (GDPR)</h1>
+      <p class="muted">Effective date: December 2026 · My Family Tree</p>
 
-      <h2>מה האתר</h2>
-      <p>אילן יוחסין של משפחה אחת. הוא מיועד לבני המשפחה בלבד, וצפייה בו מחייבת התחברות ואישור של מנהל.</p>
+      <h2>1. Overview &amp; Data Controller</h2>
+      <p><strong>My Family Tree</strong> is a collaborative family genealogy platform. During closed beta, the service is operated by the project maintainers. We do not sell personal data, show third-party ads, or share your family tree with data brokers.</p>
 
-      <h2>איזה מידע נאסף</h2>
+      <h2>2. Minimum Age (GDPR Art. 8)</h2>
+      <p>You must be at least <strong>16 years old</strong> (or the minimum digital consent age in your country, if higher) to create an account. We do not knowingly collect account data from children under 16 without verifiable parental consent.</p>
+
+      <h2>3. Data We Collect</h2>
       <ul>
-        <li>מחשבון Google שלך: שם, כתובת מייל ותמונת פרופיל. רק את אלה – האתר לא מבקש גישה לשום דבר אחר בחשבון.</li>
-        <li>מה שהקלדת בהרשמה: השם שלך ושמות ההורים, כדי לזהות אותך בעץ.</li>
-        <li>מידע משפחתי שבני המשפחה מוסיפים: שמות, תאריכים, מקומות ותמונות.</li>
+        <li><strong>Account profile:</strong> Name, email address, and profile photo provided by your sign-in provider (e.g., Google), plus your language and notification preferences.</li>
+        <li><strong>Family tree content:</strong> Names, family relationships, dates, places, notes, photos, and historical documents that you or invited family members add to a tree.</li>
+        <li><strong>Personal AI API keys (BYOK):</strong> If you choose to connect an Anthropic, OpenAI, or Google Gemini key for AI research, your key is encrypted at rest inside Supabase Vault and is never returned to the browser after saving.</li>
+        <li><strong>Privacy &amp; operational audit logs:</strong> Non-PII operational events (e.g., tree creation, export timestamps, research run status, and living-people access events) so tree owners can verify access to their tree.</li>
       </ul>
 
-      <h2>איך המידע משמש</h2>
+      <h2>4. Protection of Living People</h2>
+      <p>Living individuals receive strict privacy protection by design:</p>
       <ul>
-        <li>לזהות אותך בעץ ולהציג את העץ מנקודת המבט שלך.</li>
-        <li>תמונת הפרופיל מ-Google מוצגת בכרטיס שלך בעץ, אם עדיין אין בו תמונה.</li>
-        <li>המידע לא נמכר, לא משמש לפרסום ולא מועבר לאף גורם. השירותים היחידים שמעורבים הם Supabase (אחסון מסד הנתונים) ו-Google (התחברות).</li>
+        <li>Public trees and unauthenticated guests <strong>never</strong> receive birth dates, places, photos, notes, or documents of living individuals — this filtering is enforced server-side in PostgreSQL.</li>
+        <li>Cloud AI research jobs <strong>never</strong> send living-person details to external AI providers; only deceased individuals are eligible for automated research.</li>
       </ul>
 
-      <h2>מי רואה מה</h2>
-      <p>רק בני משפחה שמנהל אישר רואים את פרטי העץ. מי שנרשם ועוד לא אושר רואה שמות בלבד. שינויים של בני המשפחה נכנסים לעץ רק אחרי שמנהל אישר אותם.</p>
+      <h2>5. Sub-Processors</h2>
+      <ul>
+        <li><strong>Supabase:</strong> Authentication, PostgreSQL database, encrypted Vault storage, and media Storage.</li>
+        <li><strong>Hosting / CDN (GitHub Pages / Cloudflare):</strong> Static application delivery.</li>
+        <li><strong>User-selected AI providers (optional BYOK):</strong> Anthropic, OpenAI, or Google Gemini — contacted only when you explicitly start a research run using your own API key, and only with deceased-ancestor context.</li>
+      </ul>
 
-      <h2>מחיקה ושאלות</h2>
-      <p>אפשר לבקש ממנהל האתר לתקן או למחוק את המידע עליך, או למחוק את החשבון שלך.</p>
+      <h2>6. Your GDPR Rights (Portability, Rectification &amp; Erasure)</h2>
+      <p>You are in full control of your data directly inside <strong>Settings → Privacy &amp; data</strong>:</p>
+      <ul>
+        <li><strong>Data Portability (Art. 20):</strong> Export your entire tree (GEDCOM 5.5.1 + metadata + photos/documents ZIP) at any time.</li>
+        <li><strong>Right to Erasure (Art. 17):</strong> Tree owners can permanently delete any tree they own (cascading all database rows and Storage files). Any user can permanently delete their account, which purges their profile, encrypted Vault API keys, and any sole-owned trees.</li>
+        <li><strong>Access Transparency:</strong> Tree owners can inspect the Privacy Access Log inside Settings to see export and privacy access activity.</li>
+      </ul>
+
+      <h2>7. Contact</h2>
+      <p>For privacy inquiries, data protection requests, or takedown notices, please contact the project maintainers via the support channel listed in the repository documentation.</p>
     </article>
 
-    <article dir="ltr" lang="en">
-      <h1>Privacy policy</h1>
-      <p class="muted">A private, non-commercial family website.</p>
+    <article dir="rtl" lang="he">
+      <h1>מדיניות פרטיות (תואמת GDPR)</h1>
+      <p class="muted">תאריך תוקף: דצמבר 2026 · My Family Tree</p>
 
-      <h2>What this site is</h2>
-      <p>The family tree of one family. Visitors can look at it as guests without signing in; family members sign in and are approved by an administrator.</p>
+      <h2>1. כללי</h2>
+      <p><strong>My Family Tree</strong> היא פלטפורמה שיתופית לבניית אילנות יוחסין. המידע המשפחתי שלך אינו נמכר, אינו משמש לפרסום ואינו מועבר לסוחרי מידע.</p>
 
-      <h2>What we collect</h2>
+      <h2>2. גיל מינימום</h2>
+      <p>פתיחת חשבון מותרת מגיל <strong>16 ומעלה</strong> (בהתאם לסעיף 8 ל-GDPR). איננו אוספים ביודעין פרטי חשבון של קטינים מתחת לגיל 16 ללא הסכמת הורה.</p>
+
+      <h2>3. איזה מידע נאסף</h2>
       <ul>
-        <li>From your Google account: your name, email address and profile picture. Nothing else – the site asks for no other access to your account.</li>
-        <li>What you type when registering: your name and your parents' names, used to find you in the tree.</li>
-        <li>Family information added by family members: names, dates, places and photos.</li>
+        <li><strong>פרטי חשבון:</strong> שם, כתובת אימייל ותמונת פרופיל מספק ההתחברות, והעדפות שפה והתראות.</li>
+        <li><strong>תוכן העץ המשפחתי:</strong> שמות, קשרי משפחה, תאריכים, מקומות, הערות, תמונות ומסמכים היסטוריים שהוספתם.</li>
+        <li><strong>מפתחות AI אישיים (BYOK):</strong> אם בחרתם לחבר מפתח של Anthropic, OpenAI או Google Gemini, המפתח מוצפן ב-Supabase Vault ואינו חוזר לעולם לדפדפן.</li>
+        <li><strong>יומני אבטחה וגישה:</strong> תיעוד טכני בלבד (ללא פרטי אנשים חיים) של ייצואים ופעולות פרטיות לצורך בקרה של בעלי העץ.</li>
       </ul>
 
-      <h2>How it is used</h2>
+      <h2>4. הגנה על אנשים חיים</h2>
       <ul>
-        <li>To find you in the tree and show the tree from your point of view.</li>
-        <li>Your Google profile picture is shown on your card in the tree, if the card has no photo yet.</li>
-        <li>The data is not sold, not used for advertising and not shared with anyone. The only services involved are Supabase (database hosting) and Google (sign-in).</li>
+        <li>אורחים ועצים ציבוריים לעולם אינם מקבלים תאריכי לידה, מקומות, תמונות או מסמכים של אנשים חיים — הסינון נאכף בשרת מסד הנתונים.</li>
+        <li>מחקר AI בענן לעולם אינו שולח פרטים של אנשים חיים לספקי AI חיצוניים; רק אנשים שנפטרו נכללים במחקר אוטומטי.</li>
       </ul>
 
-      <h2>Who sees what</h2>
-      <p>Guests (without signing in) and accounts that are not yet approved see everyone's names and family links, and the dates, places, photos and documents of people who have died. Details of living people – dates, places, photos and documents – are shown only to family members approved by an administrator. Guests cannot change anything. Changes suggested by family members are added only after an administrator approves them.</p>
-
-      <h2>Deletion and questions</h2>
-      <p>You can ask the site administrator to correct or delete the information about you, or to delete your account.</p>
+      <h2>5. הזכויות שלך (ניידות ומחיקה עצמאית)</h2>
+      <p>דרך <strong>הגדרות ← פרטיות ומידע</strong> באפליקציה ניתן בכל עת:</p>
+      <ul>
+        <li><strong>ייצוא מלא:</strong> להוריד את כל העץ כולל קובץ GEDCOM ומדיה ב-ZIP.</li>
+        <li><strong>מחיקה לצמיתות:</strong> בעלי עץ יכולים למחוק עץ לצמיתות (כולל כל קבצי המדיה ב-Storage), וכל משתמש יכול למחוק את חשבונו לצמיתות כולל מחיקת מפתחות ה-Vault שלו.</li>
+      </ul>
     </article>
   </main>
 </body>

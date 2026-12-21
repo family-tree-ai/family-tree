@@ -163,6 +163,12 @@ function SignIn({ langSelect, onGuest }: { langSelect: ReactNode; onGuest: () =>
       <div className="auth-or">{t('or')}</div>
       <button className="btn tonal guest-btn" onClick={onGuest}>{t('guestContinue')}</button>
       <p className="muted small-print">{t('guestHint')}</p>
+      <p className="muted small-print auth-legal">
+        {t('authLegalNotice')}{' '}
+        <a href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noreferrer">{t('privacyReadTerms')}</a>
+        {' · '}
+        <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">{t('privacyReadPolicy')}</a>
+      </p>
     </Screen>
   );
 }

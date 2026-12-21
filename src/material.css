@@ -815,3 +815,15 @@ input.switch:checked::after { inset-inline-start: 19px; }
 .today-strip > .ms { color: var(--gold); flex: none; }
 .today-items { flex: 1; min-width: 0; }
 .today-item .link-btn { font-size: 14px; }
+
+/* Privacy self-service & legal links (Issue #31) */
+.auth-legal { margin-top: 12px; font-size: 12px; }
+.auth-legal a { color: var(--accent); text-decoration: underline; }
+.privacy-log-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--surface-2, var(--bg)); }
+.privacy-log-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
+.privacy-log-item { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.privacy-log-item:last-child { border-bottom: 0; }
+.danger-zone { border: 1px solid var(--danger, #b3261e); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.danger-zone h3 { margin: 0; font-size: 14px; color: var(--danger, #b3261e); }
+.danger-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.btn.danger { background: var(--danger, #b3261e); color: #fff; border-color: transparent; }

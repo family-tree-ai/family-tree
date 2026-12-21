@@ -840,4 +840,83 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       await users.viewer1.client.rpc('delete_user_api_key', { p_provider: 'anthropic' });
     });
   });
+
+  describe('14. GDPR Self-Service Deletion & Privacy Access Logs (Issue #31)', () => {
+    it('enforces owner-only privacy access logs, owner-only tree deletion, and full account erasure with Vault cascade', async () => {
+      // Member can record privacy access on their own tree, outsider cannot
+      const { error: recErr } = await users.viewer1.client.rpc('record_privacy_access', {
+        p_tree_id: TREE_1,
+        p_action: 'tree_export',
+        p_details: { format: 'zip', test: runTag },
+      });
+      assert.equal(recErr, null, `viewer1 record_privacy_access failed: ${recErr?.message}`);
+
+      const outsiderRec = await users.outsider.client.rpc('record_privacy_access', {
+        p_tree_id: TREE_1,
+        p_action: 'tree_export',
+      });
+      assert.ok(outsiderRec.error, 'outsider must NOT record privacy access on Tree #1');
+
+      // Viewer cannot read privacy_access_logs; owner CAN
+      const viewerLogs = await users.viewer1.client.rpc('list_privacy_access_logs', {
+        p_tree_id: TREE_1,
+        p_limit: 10,
+      });
+      assert.ok(viewerLogs.error, 'viewer must NOT list privacy access logs');
+
+      const { data: ownerLogs, error: ownerLogErr } = await users.owner1.client.rpc('list_privacy_access_logs', {
+        p_tree_id: TREE_1,
+        p_limit: 10,
+      });
+      assert.equal(ownerLogErr, null, `owner1 list_privacy_access_logs failed: ${ownerLogErr?.message}`);
+      assert.ok(Array.isArray(ownerLogs) && ownerLogs.length > 0, 'owner should see recorded privacy access log');
+
+      // Non-owner cannot delete Tree #1
+      const viewerDel = await users.viewer1.client.rpc('delete_my_tree', { p_tree_id: TREE_1 });
+      assert.ok(viewerDel.error, 'viewer must NOT delete Tree #1');
+
+      // Create a disposable user + disposable sole-owned tree + Vault key and verify self-service delete_my_tree & delete_my_account
+      const tempUser = await createAuthedUser('gdpr-del');
+      const { data: tempTree1, error: t1Err } = await admin
+        .from('trees')
+        .insert({ name: `Temp Tree 1 ${runTag}`, slug: `temp-t1-${runTag}`, visibility: 'private', created_by: tempUser.id })
+        .select('id')
+        .single();
+      assert.equal(t1Err, null, `seed tempTree1 failed: ${t1Err?.message}`);
+      await admin.from('tree_members').insert({ tree_id: tempTree1.id, user_id: tempUser.id, role: 'owner' });
+
+      const { data: delTreeRes, error: delTreeErr } = await tempUser.client.rpc('delete_my_tree', {
+        p_tree_id: tempTree1.id,
+      });
+      assert.equal(delTreeErr, null, `delete_my_tree failed: ${delTreeErr?.message}`);
+      assert.equal(delTreeRes.tree_id, tempTree1.id);
+
+      // Seed a second sole-owned tree + Vault API key, then call delete_my_account()
+      const { data: tempTree2, error: t2Err } = await admin
+        .from('trees')
+        .insert({ name: `Temp Tree 2 ${runTag}`, slug: `temp-t2-${runTag}`, visibility: 'private', created_by: tempUser.id })
+        .select('id')
+        .single();
+      assert.equal(t2Err, null, `seed tempTree2 failed: ${t2Err?.message}`);
+      await admin.from('tree_members').insert({ tree_id: tempTree2.id, user_id: tempUser.id, role: 'owner' });
+
+      const syntheticKey = ['AIza', 'Sy', 'SyntheticGdprKey0000000000000000001'].join('');
+      const { error: keyErr } = await tempUser.client.rpc('upsert_user_api_key', {
+        p_provider: 'gemini',
+        p_api_key: syntheticKey,
+        p_use_by_default: true,
+      });
+      assert.equal(keyErr, null, `tempUser upsert_user_api_key failed: ${keyErr?.message}`);
+
+      const { data: acctRes, error: acctErr } = await tempUser.client.rpc('delete_my_account');
+      assert.equal(acctErr, null, `delete_my_account failed: ${acctErr?.message}`);
+      assert.equal(acctRes.deleted_trees, 1, 'should cascade sole-owned tree');
+      assert.equal(acctRes.purged_keys, 1, 'should purge Vault API key');
+
+      const { data: remainingTrees } = await admin.from('trees').select('id').eq('id', tempTree2.id);
+      assert.equal(remainingTrees?.length ?? 0, 0, 'sole-owned tree must be deleted');
+      const { data: remainingKeys } = await admin.from('user_api_keys').select('id').eq('user_id', tempUser.id);
+      assert.equal(remainingKeys?.length ?? 0, 0, 'user_api_keys must be purged');
+    });
+  });
 });

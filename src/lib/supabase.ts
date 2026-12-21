@@ -145,6 +145,16 @@ export interface ResearchJobEntry {
   created_at: string;
 }
 
+export interface PrivacyAccessLog {
+  id: string;
+  tree_id: string;
+  actor_user_id: string | null;
+  actor_label: string;
+  action: 'living_data_view' | 'tree_export' | 'cross_tree_check' | 'tree_deleted' | 'account_deleted';
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
 export interface ResearchProposalEntry {
   id: string;
   run_id: string | null;
