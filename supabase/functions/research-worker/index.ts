@@ -138,7 +138,9 @@ Deno.serve(async (req) => {
           ? await callAnthropic(apiKey, renderedPrompt)
           : run.provider === 'openai'
             ? await callOpenAI(apiKey, renderedPrompt)
-            : [];
+            : run.provider === 'gemini'
+              ? await callGemini(apiKey, renderedPrompt)
+              : [];
 
       for (const item of proposals) {
         await admin.from('research_proposals').insert({
@@ -227,4 +229,25 @@ async function callOpenAI(apiKey: string, prompt: string): Promise<RawProposal[]
   if (!res.ok) throw new Error(`OpenAI API returned ${res.status}`);
   const body = (await res.json()) as { output_text?: string };
   return parseProposalsJson(body.output_text ?? '');
+}
+
+async function callGemini(apiKey: string, prompt: string): Promise<RawProposal[]> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      tools: [{ google_search: {} }],
+    }),
+  });
+  if (!res.ok) throw new Error(`Gemini API returned ${res.status}`);
+  const body = (await res.json()) as {
+    candidates?: { content?: { parts?: { text?: string }[] } }[];
+  };
+  const text = (body.candidates ?? [])
+    .flatMap((c) => c.content?.parts ?? [])
+    .map((p) => p.text ?? '')
+    .join('\n');
+  return parseProposalsJson(text);
 }
