@@ -139,9 +139,32 @@ export interface ResearchJobEntry {
   progress_pct?: number;
   activity_log?: { at: string; message: string }[];
   estimated_spend_usd?: number;
+  attempt_count?: number;
+  max_retries?: number;
+  next_retry_at?: string | null;
+  heartbeat_at?: string | null;
+  deadline_at?: string | null;
+  checkpoint_index?: number;
+  total_steps?: number;
+  input_tokens?: number;
+  output_tokens?: number;
   error_message: string | null;
   started_at: string | null;
   completed_at: string | null;
+  created_at: string;
+}
+
+export interface WorkerAlertEntry {
+  id: string;
+  job_type: 'research_run' | 'connection_matcher' | 'sweeper' | 'other';
+  job_id: string | null;
+  tree_id: string | null;
+  severity: 'warn' | 'error' | 'critical';
+  code: string;
+  message: string;
+  metadata: Record<string, unknown>;
+  resolved_at: string | null;
+  resolved_by: string | null;
   created_at: string;
 }
 

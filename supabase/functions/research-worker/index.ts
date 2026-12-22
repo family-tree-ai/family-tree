@@ -1,7 +1,13 @@
-// Supabase Edge Function: Cloud AI Research Worker (Issue #26)
-// Processes queued `research_runs` using the runner's own Vault-encrypted
-// Anthropic (Claude) or OpenAI (GPT) API key, enforces living-people privacy
-// filtering, and stores results as private `research_proposals`.
+// Supabase Edge Function: Cloud AI Research Worker (Issues #26, #27, #37)
+// Durable job queue consumer with:
+// - Atomic FOR UPDATE SKIP LOCKED claiming (`claim_next_research_run`)
+// - Checkpointed resumable execution for 10+ minute multi-ancestor runs
+// - Per-step timeouts (`AbortSignal.timeout`) + exponential-backoff retries
+// - Heartbeats, overall deadline enforcement, and stuck-job sweeper action
+// - Prompt graceful cancellation preserving already-written proposals
+// - Idempotent proposal writes (`upsert_research_proposal_idempotent`)
+// - Per-run token & estimated USD spend accounting
+// - Operator alerting (`worker_alerts` + optional `WORKER_ALERT_WEBHOOK_URL`)
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -14,8 +20,32 @@ interface RunRow {
   scope: 'person' | 'branch' | 'tree';
   status: string;
   prompt_version_id: string | null;
+  attempt_count: number;
+  max_retries: number;
+  step_timeout_ms: number;
+  checkpoint_index: number;
+  deadline_at: string | null;
   activity_log: { at: string; message: string }[];
 }
+
+interface ProviderResult {
+  proposals: RawProposal[];
+  inputTokens: number;
+  outputTokens: number;
+}
+
+interface RawProposal {
+  summary: string;
+  sourceTitle?: string;
+  sourceUrl?: string;
+  sourceQuote?: string;
+  confidence?: number;
+  change?: { people: Record<string, unknown>; unions: Record<string, unknown> };
+}
+
+/** Max wall-clock budget per Edge Function slice before checkpointing & yielding cleanly. */
+const SLICE_BUDGET_MS = 110_000;
+const STEP_RETRY_LIMIT = 2;
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') {
@@ -29,54 +59,83 @@ Deno.serve(async (req) => {
   }
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
-  const { run_id } = (await req.json().catch(() => ({}))) as { run_id?: string };
-  if (!run_id) {
-    return new Response(JSON.stringify({ error: 'run_id is required' }), { status: 400 });
-  }
-
-  const { data: run, error: runErr } = await admin
-    .from('research_runs')
-    .select('*')
-    .eq('id', run_id)
-    .single<RunRow>();
-
-  if (runErr || !run) {
-    return new Response(JSON.stringify({ error: 'Research run not found' }), { status: 404 });
-  }
-  if (run.status !== 'queued') {
-    return new Response(JSON.stringify({ status: run.status, skipped: true }), { status: 200 });
-  }
-
-  const appendLog = async (message: string, patch: Record<string, unknown> = {}) => {
-    const nextLog = [...(run.activity_log ?? []), { at: new Date().toISOString(), message }];
-    run.activity_log = nextLog;
-    await admin.from('research_runs').update({ activity_log: nextLog, ...patch }).eq('id', run.id);
+  const payload = (await req.json().catch(() => ({}))) as {
+    action?: 'run' | 'sweep';
+    run_id?: string;
+    stale_seconds?: number;
   };
 
+  // Mode 1: Stuck-job recovery sweeper (invoked by cron or System Admin)
+  if (payload.action === 'sweep') {
+    const { data, error } = await admin.rpc('sweep_stuck_research_runs', {
+      p_stale_seconds: payload.stale_seconds ?? 120,
+    });
+    if (error) {
+      await notifyWebhook({ code: 'sweeper_error', message: error.message });
+      return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+    }
+    const res = data as { swept_count?: number; failed_count?: number } | null;
+    if (res && (res.failed_count ?? 0) > 0) {
+      await notifyWebhook({
+        code: 'stuck_job_timeout',
+        message: `Sweeper marked ${res.failed_count} abandoned research run(s) as failed`,
+        metadata: res,
+      });
+    }
+    return new Response(JSON.stringify(res ?? { swept_count: 0 }), { status: 200 });
+  }
+
+  // Mode 2: Claim and execute a queued research run
+  const workerId = `edge-${crypto.randomUUID().slice(0, 8)}`;
+  const { data: claimed, error: claimErr } = await admin.rpc('claim_next_research_run', {
+    p_worker_id: workerId,
+    p_run_id: payload.run_id ?? null,
+    p_overall_timeout_minutes: 15,
+  });
+
+  if (claimErr) {
+    return new Response(JSON.stringify({ error: claimErr.message }), { status: 500 });
+  }
+  const run = claimed as RunRow | null;
+  if (!run || !run.id) {
+    return new Response(JSON.stringify({ status: 'idle', claimed: false }), { status: 200 });
+  }
+
+  const sliceStartMs = Date.now();
+  const stepTimeoutMs = Math.max(5_000, Math.min(run.step_timeout_ms || 45_000, 120_000));
+
   try {
-    await appendLog(`Starting ${run.provider} research worker`, {
-      status: 'running',
-      started_at: new Date().toISOString(),
-      progress_pct: 15,
+    await admin.rpc('heartbeat_research_run', {
+      p_run_id: run.id,
+      p_progress_pct: Math.max(10, run.checkpoint_index > 0 ? 20 : 10),
+      p_log_message: `Worker ${workerId} claimed run (attempt ${run.attempt_count}/${run.max_retries}, checkpoint ${run.checkpoint_index})`,
     });
 
     // Load deceased-only targets for the tree (IRON PRIVACY GUARDRAIL: never research living individuals)
-    const { data: peopleRows } = await admin
+    const { data: peopleRows, error: peopleErr } = await admin
       .from('people')
       .select('id, data')
-      .eq('tree_id', run.tree_id);
+      .eq('tree_id', run.tree_id)
+      .order('id', { ascending: true });
+
+    if (peopleErr) throw new Error(`Failed loading tree people: ${peopleErr.message}`);
 
     const deceased = (peopleRows ?? []).filter((r) => Boolean((r.data as { deceased?: boolean })?.deceased));
     const scoped = run.scope === 'person' && run.person_id
       ? deceased.filter((r) => r.id === run.person_id)
-      : deceased.slice(0, 10);
+      : deceased.slice(0, 25);
 
     if (scoped.length === 0) {
-      await appendLog('No eligible deceased ancestors found in scope (living individuals are strictly excluded).', {
-        status: 'completed',
-        progress_pct: 100,
-        completed_at: new Date().toISOString(),
-      });
+      await admin
+        .from('research_runs')
+        .update({
+          status: 'completed',
+          progress_pct: 100,
+          total_steps: 0,
+          completed_at: new Date().toISOString(),
+          heartbeat_at: new Date().toISOString(),
+        })
+        .eq('id', run.id);
       return new Response(JSON.stringify({ status: 'completed', proposals: 0 }), { status: 200 });
     }
 
@@ -101,7 +160,7 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (!keyMeta?.vault_secret_id) {
-      throw new Error(`No Vault API key found for provider ${run.provider}`);
+      throw Object.assign(new Error(`No Vault API key found for provider ${run.provider}`), { retryable: false });
     }
 
     const { data: secretRow } = await admin
@@ -112,75 +171,193 @@ Deno.serve(async (req) => {
       .single();
 
     const apiKey = secretRow?.decrypted_secret as string | undefined;
-    if (!apiKey) throw new Error('Vault secret could not be decrypted');
+    if (!apiKey) {
+      throw Object.assign(new Error('Vault secret could not be decrypted'), { retryable: false });
+    }
 
     let createdProposals = 0;
-    for (let i = 0; i < scoped.length; i++) {
-      // Check for user/admin cancellation before each provider call
-      const { data: fresh } = await admin.from('research_runs').select('status').eq('id', run.id).single();
-      if (fresh?.status === 'cancelled') {
-        return new Response(JSON.stringify({ status: 'cancelled', proposals: createdProposals }), { status: 200 });
+    const startIdx = Math.max(0, run.checkpoint_index || 0);
+
+    for (let i = startIdx; i < scoped.length; i++) {
+      // Heartbeat & check cancellation / overall deadline before every provider call
+      const { data: hb } = await admin.rpc('heartbeat_research_run', {
+        p_run_id: run.id,
+        p_checkpoint_index: i,
+        p_total_steps: scoped.length,
+        p_progress_pct: Math.min(95, 15 + Math.round((i / scoped.length) * 80)),
+        p_log_message: `Researching deceased ancestor ${i + 1}/${scoped.length} via ${run.provider}`,
+      });
+
+      const hbState = hb as { cancel_requested?: boolean; deadline_exceeded?: boolean } | null;
+      if (hbState?.cancel_requested) {
+        return new Response(
+          JSON.stringify({ status: 'cancelled', proposals: createdProposals, checkpoint: i }),
+          { status: 200 },
+        );
+      }
+      if (hbState?.deadline_exceeded) {
+        throw Object.assign(new Error('Overall research run deadline exceeded'), { retryable: false });
       }
 
-      const p = scoped[i].data as { id: string; firstName?: string; lastName?: string; birth?: { date?: string; place?: string } };
+      // Yield cleanly before Edge Function wall-clock limit so multi-minute runs resume seamlessly
+      if (Date.now() - sliceStartMs > SLICE_BUDGET_MS) {
+        await admin
+          .from('research_runs')
+          .update({
+            status: 'queued',
+            checkpoint_index: i,
+            next_retry_at: new Date().toISOString(),
+            heartbeat_at: new Date().toISOString(),
+          })
+          .eq('id', run.id)
+          .eq('status', 'running');
+        return new Response(
+          JSON.stringify({ status: 'requeued_checkpoint', checkpoint: i, total: scoped.length, proposals: createdProposals }),
+          { status: 202 },
+        );
+      }
+
+      const p = scoped[i].data as {
+        id: string;
+        firstName?: string;
+        lastName?: string;
+        birth?: { date?: string; place?: string };
+      };
       const fullName = `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim() || p.id;
       const renderedPrompt = promptBody
         .replaceAll('{{person_name}}', fullName)
         .replaceAll('{{birth_date}}', p.birth?.date ?? 'unknown')
         .replaceAll('{{birth_place}}', p.birth?.place ?? 'unknown');
 
-      await appendLog(`Researching deceased ancestor ${i + 1}/${scoped.length} via ${run.provider}`, {
-        progress_pct: Math.min(90, 20 + Math.round(((i + 1) / scoped.length) * 65)),
+      const result = await callProviderWithStepRetry(run.provider, apiKey, renderedPrompt, stepTimeoutMs);
+
+      // Account for tokens & estimated spend immediately per step
+      const stepSpendUsd = estimateCostUsd(run.provider, result.inputTokens, result.outputTokens);
+      await admin.rpc('record_research_run_usage', {
+        p_run_id: run.id,
+        p_input_tokens: result.inputTokens,
+        p_output_tokens: result.outputTokens,
+        p_spend_usd: stepSpendUsd,
       });
 
-      const proposals =
-        run.provider === 'anthropic'
-          ? await callAnthropic(apiKey, renderedPrompt)
-          : run.provider === 'openai'
-            ? await callOpenAI(apiKey, renderedPrompt)
-            : run.provider === 'gemini'
-              ? await callGemini(apiKey, renderedPrompt)
-              : [];
-
-      for (const item of proposals) {
-        await admin.from('research_proposals').insert({
-          run_id: run.id,
-          tree_id: run.tree_id,
-          created_by: run.created_by,
-          person_id: p.id,
-          confidence_score: Math.max(0, Math.min(100, Math.round(item.confidence ?? 65))),
-          proposal: item,
-          status: 'draft',
+      // Idempotent proposal writes (safe across retries and resumed checkpoints)
+      for (let idx = 0; idx < result.proposals.length; idx++) {
+        const item = result.proposals[idx];
+        const idempotencyKey = buildIdempotencyKey(p.id, item.summary, item.sourceUrl ?? '', idx);
+        const { data: upserted } = await admin.rpc('upsert_research_proposal_idempotent', {
+          p_run_id: run.id,
+          p_tree_id: run.tree_id,
+          p_created_by: run.created_by,
+          p_person_id: p.id,
+          p_idempotency_key: idempotencyKey,
+          p_confidence_score: Math.max(0, Math.min(100, Math.round(item.confidence ?? 65))),
+          p_proposal: item,
         });
-        createdProposals++;
+        if ((upserted as { inserted?: boolean } | null)?.inserted) {
+          createdProposals++;
+        }
       }
     }
 
-    await appendLog(`Completed with ${createdProposals} private proposal(s).`, {
-      status: 'completed',
-      progress_pct: 100,
-      completed_at: new Date().toISOString(),
+    await admin.rpc('heartbeat_research_run', {
+      p_run_id: run.id,
+      p_checkpoint_index: scoped.length,
+      p_total_steps: scoped.length,
+      p_progress_pct: 100,
+      p_log_message: `Completed with ${createdProposals} private proposal(s).`,
     });
+
+    await admin
+      .from('research_runs')
+      .update({
+        status: 'completed',
+        progress_pct: 100,
+        completed_at: new Date().toISOString(),
+        heartbeat_at: new Date().toISOString(),
+      })
+      .eq('id', run.id)
+      .eq('status', 'running');
 
     return new Response(JSON.stringify({ status: 'completed', proposals: createdProposals }), { status: 200 });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    await appendLog(`Error: ${msg}`, {
-      status: 'failed',
-      error_message: msg,
-      completed_at: new Date().toISOString(),
+    const explicitRetryable = typeof (e as { retryable?: boolean })?.retryable === 'boolean'
+      ? (e as { retryable: boolean }).retryable
+      : isTransientError(e);
+
+    const { data: updated } = await admin.rpc('fail_or_retry_research_run', {
+      p_run_id: run.id,
+      p_error_message: msg,
+      p_retryable: explicitRetryable,
     });
-    return new Response(JSON.stringify({ error: msg }), { status: 500 });
+
+    const finalStatus = (updated as { status?: string } | null)?.status ?? 'failed';
+    if (finalStatus === 'failed') {
+      await notifyWebhook({
+        code: 'worker_crash',
+        run_id: run.id,
+        tree_id: run.tree_id,
+        provider: run.provider,
+        message: msg,
+      });
+    }
+
+    return new Response(JSON.stringify({ status: finalStatus, error: msg }), {
+      status: finalStatus === 'queued' ? 202 : 500,
+    });
   }
 });
 
-interface RawProposal {
-  summary: string;
-  sourceTitle?: string;
-  sourceUrl?: string;
-  sourceQuote?: string;
-  confidence?: number;
-  change?: { people: Record<string, unknown>; unions: Record<string, unknown> };
+function isTransientError(err: unknown): boolean {
+  if (err instanceof DOMException && (err.name === 'TimeoutError' || err.name === 'AbortError')) return true;
+  const msg = err instanceof Error ? err.message : String(err);
+  return /\b(408|425|429|500|502|503|504)\b/.test(msg) || /(timeout|timed out|network|fetch failed|rate limit)/i.test(msg);
+}
+
+async function callProviderWithStepRetry(
+  provider: 'anthropic' | 'openai' | 'gemini',
+  apiKey: string,
+  prompt: string,
+  timeoutMs: number,
+): Promise<ProviderResult> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt <= STEP_RETRY_LIMIT; attempt++) {
+    try {
+      if (provider === 'anthropic') return await callAnthropic(apiKey, prompt, timeoutMs);
+      if (provider === 'openai') return await callOpenAI(apiKey, prompt, timeoutMs);
+      return await callGemini(apiKey, prompt, timeoutMs);
+    } catch (err) {
+      lastErr = err;
+      if (attempt >= STEP_RETRY_LIMIT || !isTransientError(err)) throw err;
+      const delayMs = Math.min(8_000, 1_500 * Math.pow(2, attempt));
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+  throw lastErr;
+}
+
+function estimateCostUsd(provider: 'anthropic' | 'openai' | 'gemini', inputTokens: number, outputTokens: number): number {
+  const rates =
+    provider === 'anthropic'
+      ? { input: 3.0, output: 15.0 }
+      : { input: 0.15, output: 0.6 };
+  const raw = (Math.max(0, inputTokens) / 1_000_000) * rates.input + (Math.max(0, outputTokens) / 1_000_000) * rates.output;
+  return Math.round(raw * 10_000) / 10_000;
+}
+
+function buildIdempotencyKey(personId: string, summary: string, sourceUrl: string, idx: number): string {
+  const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 120);
+  const payload = `${norm(personId)}|${norm(summary)}|${norm(sourceUrl)}|${idx}`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < payload.length; i++) {
+    const ch = payload.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= ch;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return `p_${norm(personId).replace(/[^a-z0-9_-]/g, '_').slice(0, 32)}_${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
 }
 
 function parseProposalsJson(text: string): RawProposal[] {
@@ -194,9 +371,10 @@ function parseProposalsJson(text: string): RawProposal[] {
   }
 }
 
-async function callAnthropic(apiKey: string, prompt: string): Promise<RawProposal[]> {
+async function callAnthropic(apiKey: string, prompt: string, timeoutMs: number): Promise<ProviderResult> {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
+    signal: AbortSignal.timeout(timeoutMs),
     headers: {
       'content-type': 'application/json',
       'x-api-key': apiKey,
@@ -209,14 +387,22 @@ async function callAnthropic(apiKey: string, prompt: string): Promise<RawProposa
     }),
   });
   if (!res.ok) throw new Error(`Anthropic API returned ${res.status}`);
-  const body = (await res.json()) as { content?: { text?: string }[] };
+  const body = (await res.json()) as {
+    content?: { text?: string }[];
+    usage?: { input_tokens?: number; output_tokens?: number };
+  };
   const text = (body.content ?? []).map((c) => c.text ?? '').join('\n');
-  return parseProposalsJson(text);
+  return {
+    proposals: parseProposalsJson(text),
+    inputTokens: body.usage?.input_tokens ?? 0,
+    outputTokens: body.usage?.output_tokens ?? 0,
+  };
 }
 
-async function callOpenAI(apiKey: string, prompt: string): Promise<RawProposal[]> {
+async function callOpenAI(apiKey: string, prompt: string, timeoutMs: number): Promise<ProviderResult> {
   const res = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
+    signal: AbortSignal.timeout(timeoutMs),
     headers: {
       'content-type': 'application/json',
       authorization: `Bearer ${apiKey}`,
@@ -227,14 +413,22 @@ async function callOpenAI(apiKey: string, prompt: string): Promise<RawProposal[]
     }),
   });
   if (!res.ok) throw new Error(`OpenAI API returned ${res.status}`);
-  const body = (await res.json()) as { output_text?: string };
-  return parseProposalsJson(body.output_text ?? '');
+  const body = (await res.json()) as {
+    output_text?: string;
+    usage?: { input_tokens?: number; output_tokens?: number };
+  };
+  return {
+    proposals: parseProposalsJson(body.output_text ?? ''),
+    inputTokens: body.usage?.input_tokens ?? 0,
+    outputTokens: body.usage?.output_tokens ?? 0,
+  };
 }
 
-async function callGemini(apiKey: string, prompt: string): Promise<RawProposal[]> {
+async function callGemini(apiKey: string, prompt: string, timeoutMs: number): Promise<ProviderResult> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
   const res = await fetch(url, {
     method: 'POST',
+    signal: AbortSignal.timeout(timeoutMs),
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -244,10 +438,34 @@ async function callGemini(apiKey: string, prompt: string): Promise<RawProposal[]
   if (!res.ok) throw new Error(`Gemini API returned ${res.status}`);
   const body = (await res.json()) as {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
+    usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
   };
   const text = (body.candidates ?? [])
     .flatMap((c) => c.content?.parts ?? [])
     .map((p) => p.text ?? '')
     .join('\n');
-  return parseProposalsJson(text);
+  return {
+    proposals: parseProposalsJson(text),
+    inputTokens: body.usageMetadata?.promptTokenCount ?? 0,
+    outputTokens: body.usageMetadata?.candidatesTokenCount ?? 0,
+  };
+}
+
+async function notifyWebhook(event: Record<string, unknown>): Promise<void> {
+  const webhookUrl = Deno.env.get('WORKER_ALERT_WEBHOOK_URL');
+  if (!webhookUrl) return;
+  try {
+    await fetch(webhookUrl, {
+      method: 'POST',
+      signal: AbortSignal.timeout(5_000),
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        service: 'family-tree-research-worker',
+        at: new Date().toISOString(),
+        ...event,
+      }),
+    });
+  } catch {
+    // Best-effort webhook alerting; alert is already persisted in public.worker_alerts
+  }
 }
