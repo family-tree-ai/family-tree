@@ -6,6 +6,9 @@ import { LANGS, isRtl, translate, type Lang, type MsgKey } from '../lib/i18n';
 import { LangContext, useLang } from '../lib/LangContext';
 import { parseJoinCodeFromHash } from '../lib/invites';
 import { initialLang, prefs } from '../lib/prefs';
+import { formatAbuseError } from '../lib/quotas';
+import { isTurnstileEnabled, verifyTurnstileToken } from '../lib/turnstile';
+import { TurnstileWidget } from './TurnstileWidget';
 
 const OnboardingWizard = lazy(() => import('./OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })));
 const LandingPage = lazy(() => import('./LandingPage').then((m) => ({ default: m.LandingPage })));
@@ -192,6 +195,10 @@ function SignIn({ langSelect, onGuest }: { langSelect: ReactNode; onGuest: () =>
   const [magicSentTo, setMagicSentTo] = useState('');
   const [authError, setAuthError] = useState('');
   const [invitePreview, setInvitePreview] = useState<InvitePreview | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const hasInviteCode = Boolean(parseJoinCodeFromHash(location.hash));
+  const turnstileAction = hasInviteCode ? 'invite_join' : 'magic_link';
 
   useEffect(() => {
     const code = parseJoinCodeFromHash(location.hash);
@@ -229,15 +236,27 @@ function SignIn({ langSelect, onGuest }: { langSelect: ReactNode; onGuest: () =>
     if (!trimmed) return;
     setBusy(true);
     setAuthError('');
-    const { error } = await supabase!.auth.signInWithOtp({
-      email: trimmed,
-      options: { emailRedirectTo: redirectTo },
-    });
-    setBusy(false);
-    if (error) {
-      setAuthError(error.message);
-    } else {
-      setMagicSentTo(trimmed);
+    try {
+      if (isTurnstileEnabled()) {
+        await verifyTurnstileToken(turnstileToken, turnstileAction);
+      }
+      const { error } = await supabase!.auth.signInWithOtp({
+        email: trimmed,
+        options: {
+          emailRedirectTo: redirectTo,
+          ...(turnstileToken ? { captchaToken: turnstileToken } : {}),
+        },
+      });
+      if (error) {
+        setAuthError(formatAbuseError(error, t));
+      } else {
+        setMagicSentTo(trimmed);
+      }
+    } catch (err) {
+      setAuthError(formatAbuseError(err, t));
+    } finally {
+      setBusy(false);
+      if (isTurnstileEnabled()) setTurnstileReset((n) => n + 1);
     }
   };
 
@@ -297,10 +316,12 @@ function SignIn({ langSelect, onGuest }: { langSelect: ReactNode; onGuest: () =>
           disabled={busy}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <button type="submit" className="btn tonal" disabled={busy || !email.trim()}>
+        <button type="submit" className="btn tonal" disabled={busy || !email.trim() || (isTurnstileEnabled() && !turnstileToken)}>
           {t('signInMagicBtn')}
         </button>
       </form>
+
+      <TurnstileWidget action={turnstileAction} resetSignal={turnstileReset} onToken={setTurnstileToken} />
 
       {magicSentTo && <p className="ai-key-ok">{t('signInMagicSent', { email: magicSentTo })}</p>}
       {authError && <p className="error">{authError}</p>}

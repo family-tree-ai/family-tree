@@ -25,6 +25,7 @@ import type { AiProvider } from '../lib/aiKeys';
 import { generateInviteCode } from '../lib/invites';
 import { diffData, type Change } from '../lib/diff';
 import { prefs } from '../lib/prefs';
+import { DEFAULT_QUOTAS, inferMimeType, type PlatformQuotas } from '../lib/quotas';
 
 export interface Suggestion {
   id: string;
@@ -248,23 +249,46 @@ export class CloudStore {
     this.snapshot = next;
   }
 
+  async checkTreeUploadQuota(fileBytes: number, mimeType: string, treeId: string = this.activeTreeId): Promise<void> {
+    must(
+      await sb().rpc('check_tree_upload_quota', {
+        p_tree_id: treeId,
+        p_file_bytes: fileBytes,
+        p_mime_type: mimeType,
+      }),
+    );
+  }
+
+  async getPlatformQuotas(): Promise<PlatformQuotas> {
+    try {
+      const { data } = await sb().from('platform_quotas').select('*').eq('id', 1).maybeSingle();
+      return (data as PlatformQuotas | null) ?? DEFAULT_QUOTAS;
+    } catch {
+      return DEFAULT_QUOTAS;
+    }
+  }
+
   async uploadPhoto(personId: string, blob: Blob): Promise<string> {
+    const mime = blob.type || 'image/jpeg';
+    await this.checkTreeUploadQuota(blob.size, mime);
     const path = storageObjectPath(this.activeTreeId, 'photo', personId, 'photo.jpg');
     must(
       await sb()
         .storage.from('photos')
-        .upload(path, blob, { contentType: blob.type || 'image/jpeg', cacheControl: '31536000', upsert: false }),
+        .upload(path, blob, { contentType: mime, cacheControl: '31536000', upsert: false }),
     );
     return sb().storage.from('photos').getPublicUrl(path).data.publicUrl;
   }
 
   /** Stores a document or picture for a person; the file name stays random so the address can't be guessed. */
   async uploadFile(personId: string, blob: Blob, fileName: string): Promise<string> {
+    const mime = inferMimeType(fileName, blob.type || '') || 'application/octet-stream';
+    await this.checkTreeUploadQuota(blob.size, mime);
     const path = storageObjectPath(this.activeTreeId, 'doc', personId, fileName);
     must(
       await sb()
         .storage.from('photos')
-        .upload(path, blob, { contentType: blob.type || 'application/octet-stream', cacheControl: '31536000', upsert: false }),
+        .upload(path, blob, { contentType: mime, cacheControl: '31536000', upsert: false }),
     );
     return sb().storage.from('photos').getPublicUrl(path).data.publicUrl;
   }
