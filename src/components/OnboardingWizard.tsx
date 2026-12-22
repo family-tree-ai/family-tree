@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
 import type { FamilyData, Person, Union } from '../types';
 import { parseGedcom, type GedcomImportPreview } from '../lib/gedcomImport';
+import { formatAbuseError, validateGedcomPeopleCount } from '../lib/quotas';
+import { isTurnstileEnabled, verifyTurnstileToken } from '../lib/turnstile';
 import { cloudStore } from '../data/cloudStore';
 import { useLang } from '../lib/LangContext';
 import { Icon } from './Icons';
+import { TurnstileWidget } from './TurnstileWidget';
 
 interface Props {
   defaultFirstName?: string;
@@ -143,6 +146,8 @@ export function OnboardingWizard({
   const [gedTreeName, setGedTreeName] = useState('');
   const [gedPreview, setGedPreview] = useState<GedcomImportPreview | null>(null);
   const [gedFileName, setGedFileName] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const wizardBuilt = useMemo(() => buildWizardFamily(draft), [draft]);
   const wizardCount = Object.keys(wizardBuilt.data.people).length;
@@ -156,6 +161,10 @@ export function OnboardingWizard({
     }
     const buf = await file.arrayBuffer();
     const preview = parseGedcom(buf, `g${Date.now().toString(36)}`);
+    const quotaCheck = validateGedcomPeopleCount(preview.stats.peopleCount);
+    if (!quotaCheck.ok) {
+      setError(formatAbuseError(new Error(quotaCheck.code), t));
+    }
     setGedPreview(preview);
   };
 
@@ -173,17 +182,25 @@ export function OnboardingWizard({
       });
       await onCreated({ treeId: res.tree_id, startResearch });
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(formatAbuseError(e, t));
       setBusy(false);
     }
   };
 
   const finishGedcom = async (startResearch: boolean) => {
     if (!gedPreview || gedPreview.errors.length > 0 || gedPreview.stats.peopleCount === 0) return;
+    const quotaCheck = validateGedcomPeopleCount(gedPreview.stats.peopleCount);
+    if (!quotaCheck.ok) {
+      setError(formatAbuseError(new Error(quotaCheck.code), t));
+      return;
+    }
     const name = gedTreeName.trim() || 'Imported Family Tree';
     setBusy(true);
     setError('');
     try {
+      if (isTurnstileEnabled()) {
+        await verifyTurnstileToken(turnstileToken, 'gedcom_import');
+      }
       const res = await cloudStore.createMyTree({
         name,
         people: Object.values(gedPreview.data.people),
@@ -193,8 +210,9 @@ export function OnboardingWizard({
       });
       await onCreated({ treeId: res.tree_id, startResearch });
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(formatAbuseError(e, t));
       setBusy(false);
+      if (isTurnstileEnabled()) setTurnstileReset((n) => n + 1);
     }
   };
 
@@ -410,11 +428,13 @@ export function OnboardingWizard({
 
             {error && <p className="error">{error}</p>}
 
+            <TurnstileWidget action="gedcom_import" resetSignal={turnstileReset} onToken={setTurnstileToken} />
+
             <div className="onboarding-actions">
               <button
                 type="button"
                 className="btn tonal small"
-                disabled={busy || !gedPreview || gedPreview.errors.length > 0 || gedPreview.stats.peopleCount === 0}
+                disabled={busy || !gedPreview || gedPreview.errors.length > 0 || gedPreview.stats.peopleCount === 0 || (isTurnstileEnabled() && !turnstileToken)}
                 onClick={() => finishGedcom(true)}
               >
                 {t('onboardingCreateAndResearch')}
@@ -422,7 +442,7 @@ export function OnboardingWizard({
               <button
                 type="button"
                 className="btn primary small"
-                disabled={busy || !gedPreview || gedPreview.errors.length > 0 || gedPreview.stats.peopleCount === 0}
+                disabled={busy || !gedPreview || gedPreview.errors.length > 0 || gedPreview.stats.peopleCount === 0 || (isTurnstileEnabled() && !turnstileToken)}
                 onClick={() => finishGedcom(false)}
               >
                 {t('onboardingImportGedcomBtn')}
