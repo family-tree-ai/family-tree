@@ -16,6 +16,7 @@ export const prefs = {
 export function initialLang(): Lang {
   const saved = prefs.get('lang') as Lang | null;
   if (saved && LANGS.some((l) => l.code === saved)) return saved;
-  const nav = navigator.language.slice(0, 2);
-  return nav === 'fr' ? 'fr' : nav === 'en' ? 'en' : 'he';
+  const nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
+  const match = LANGS.find((l) => l.code === nav);
+  return match ? match.code : 'en';
 }

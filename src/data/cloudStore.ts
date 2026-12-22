@@ -175,7 +175,7 @@ export class CloudStore {
   async updateMyProfile(patch: {
     displayName?: string | null;
     avatarUrl?: string | null;
-    preferredLang?: 'he' | 'en' | 'fr' | null;
+    preferredLang?: 'en' | 'he' | 'fr' | 'es' | 'pt' | 'de' | 'ru' | 'ar' | 'ja' | 'zh' | null;
     notificationPrefs?: { research_completed: boolean; connection_match: boolean; backup_reminders: boolean } | null;
   }): Promise<Profile> {
     return must(

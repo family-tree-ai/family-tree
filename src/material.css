@@ -852,3 +852,41 @@ input.switch:checked::after { inset-inline-start: 19px; }
   .privacy-explainer-grid { grid-template-columns: 1fr; }
   .onboarding-card { padding: 16px; }
 }
+
+/* Public Landing Page (Issue #29) */
+.landing-page { min-height: 100vh; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; }
+.landing-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 10; flex-wrap: wrap; }
+.landing-brand { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.landing-brand img { border-radius: 50%; }
+.landing-nav { display: flex; gap: 18px; font-size: 14px; }
+.landing-nav a { color: var(--ink-2); text-decoration: none; }
+.landing-nav a:hover { color: var(--accent); }
+.landing-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.landing-main { max-width: 960px; width: 100%; margin: 0 auto; padding: 36px 20px 56px; flex: 1; display: flex; flex-direction: column; gap: 36px; box-sizing: border-box; }
+.landing-hero { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.landing-hero h1 { font-size: clamp(26px, 4.2vw, 40px); line-height: 1.2; margin: 0; max-width: 760px; }
+.landing-hero-sub { font-size: 16px; max-width: 620px; margin: 0; }
+.landing-cta-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.landing-trust-pills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.trust-pill { font-size: 12px; padding: 4px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); }
+.landing-diagram { width: 100%; max-width: 680px; margin-top: 10px; }
+.landing-steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.landing-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.landing-card h3 { margin: 8px 0 6px; font-size: 16px; }
+.landing-card p { margin: 0; }
+.step-num { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+.landing-proof-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+.landing-quote { margin: 8px 0; padding-inline-start: 12px; border-inline-start: 3px solid var(--accent); color: var(--ink-2); font-style: italic; }
+.landing-roles-strip { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+.landing-free-box { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 26px 22px; text-align: center; }
+.landing-free-box h2 { margin: 0 0 8px; }
+.landing-footer { border-top: 1px solid var(--line); padding: 18px 20px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+.landing-footer a { color: var(--accent); text-decoration: none; }
+@media (max-width: 720px) {
+  .landing-header { padding: 12px 14px; }
+  .landing-nav { display: none; }
+  .landing-steps-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) {
+  .landing-steps-grid { grid-template-columns: 1fr; }
+}
