@@ -167,6 +167,52 @@
       --t-dots: none;
     }
 
+    /* Proposal D: Google Apps Inspired (Material 3 Workspace) */
+    .theme-d {
+      --t-backdrop: #f0f4f9;
+      --t-bg: #ffffff;
+      --t-surface: #ffffff;
+      --t-soft: #e9eef6;
+      --t-ink: #1f1f1f;
+      --t-ink2: #444746;
+      --t-line: #e1e3e1;
+      --t-accent: #0b57d0;
+      --t-accent-soft: #d3e3fd;
+      --t-accent-ink: #ffffff;
+      --t-gold: #d58500;
+      --t-gold-soft: #fef7e0;
+      --t-male: #1a73e8;
+      --t-male-soft: #e8f0fe;
+      --t-female: #d81b60;
+      --t-female-soft: #fce8f0;
+      --t-radius: 20px;
+      --t-card-radius: 14px;
+      --t-shadow: 0 1px 2px rgba(60, 64, 67, 0.14), 0 2px 6px 2px rgba(60, 64, 67, 0.06);
+      --t-font-display: 'Plus Jakarta Sans', 'Roboto', 'Noto Sans Hebrew', system-ui, sans-serif;
+      --t-font-body: 'Roboto', 'Noto Sans Hebrew', system-ui, sans-serif;
+      --t-dots: none;
+    }
+    [data-mode="dark"] .theme-d {
+      --t-backdrop: #131314;
+      --t-bg: #1e1f20;
+      --t-surface: #242628;
+      --t-soft: #282a2c;
+      --t-ink: #e3e3e3;
+      --t-ink2: #c4c7c5;
+      --t-line: #333537;
+      --t-accent: #a8c7fa;
+      --t-accent-soft: #0842a0;
+      --t-accent-ink: #062e6f;
+      --t-gold: #fdd663;
+      --t-gold-soft: #352c14;
+      --t-male: #8ab4f8;
+      --t-male-soft: #1d3252;
+      --t-female: #f48fb1;
+      --t-female-soft: #442130;
+      --t-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+      --t-dots: none;
+    }
+
     * { box-sizing: border-box; min-width: 0; }
     body {
       margin: 0;
@@ -425,7 +471,7 @@
 
     /* Comparison Cards */
     .compare-grid {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 28px;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 28px;
     }
     .compare-card {
       background: var(--page-card); border: 1px solid var(--page-line); border-radius: 16px; padding: 16px;
@@ -458,6 +504,7 @@
           <button id="btn-a" class="active" onclick="setProposal('a')">A · Warm Heritage</button>
           <button id="btn-b" onclick="setProposal('b')">B · Modern Botanical</button>
           <button id="btn-c" onclick="setProposal('c')">C · Crisp Studio</button>
+          <button id="btn-d" onclick="setProposal('d')">D · Google Apps</button>
         </div>
         <div class="seg" role="group" aria-label="Color mode">
           <button id="mode-light" class="active" onclick="setMode('light')">Light</button>
@@ -684,6 +731,14 @@
           <li>Sharpest dark mode & data hierarchy for power editors & admins</li>
         </ul>
       </article>
+      <article class="compare-card" id="card-d">
+        <h3>D · Google Apps Inspired</h3>
+        <ul>
+          <li>Google Workspace surface hierarchy (#F0F4F9 backdrop + white rounded panes)</li>
+          <li>Google Blue (#0B57D0 / #A8C7FA) active pills, pill search bar & tonal chips</li>
+          <li>Instantly familiar to Gmail, Drive, Calendar & Contacts users on desktop & mobile</li>
+        </ul>
+      </article>
     </section>
   </main>
 
@@ -703,17 +758,22 @@
         title: 'Proposal C — Crisp Studio Slate ("High-Contrast Clarity")',
         desc: 'A precision, high-contrast workspace designed for large multi-generation trees: warm alabaster canvas, crisp 1px structure, tighter card radii, scannable badges, and ultra-sharp dark mode.',
         swatches: [['Canvas', '#f7f6f2'], ['Primary', '#245c36'], ['Gold Chain', '#b57c08'], ['Male', '#2f6ea6'], ['Female', '#b54d74']]
+      },
+      d: {
+        title: 'Proposal D — Google Apps Inspired ("Material 3 Workspace")',
+        desc: 'Inspired by Google Workspace (Drive, Gmail, Contacts, Calendar): cool pale-blue backdrop (#F0F4F9) framing rounded white panes, iconic pill search bar (#E9EEF6), Google Blue active pills (#0B57D0 / #D3E3FD), and true Google Dark Mode (#131314 / #1E1F20).',
+        swatches: [['Backdrop', '#f0f4f9'], ['Google Blue', '#0b57d0'], ['Gold Chain', '#f9ab00'], ['Male', '#1a73e8'], ['Female', '#d81b60']]
       }
     };
 
     function setProposal(key) {
-      ['a', 'b', 'c'].forEach(k => {
+      ['a', 'b', 'c', 'd'].forEach(k => {
         document.getElementById('btn-' + k).classList.toggle('active', k === key);
         document.getElementById('card-' + k).classList.toggle('active', k === key);
       });
       ['desktop-app', 'mobile-app'].forEach(id => {
         const el = document.getElementById(id);
-        el.classList.remove('theme-a', 'theme-b', 'theme-c');
+        el.classList.remove('theme-a', 'theme-b', 'theme-c', 'theme-d');
         el.classList.add('theme-' + key);
       });
       const m = META[key];
