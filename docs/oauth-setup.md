@@ -2,6 +2,8 @@
 
 This runbook documents how to configure **Google OAuth**, **Apple Sign-In**, and **Email Magic Links** in Supabase Auth for **My Family Tree** (Issue `#23`).
 
+> **Current UI status (`#80`):** Only **Google OAuth** (plus **Continue as guest**) is currently exposed on the sign-in screen. Sections 2 and 3 below are retained for future re-enablement.
+
 ---
 
 ## 1. Google OAuth (External Consent Screen Verification)

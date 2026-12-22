@@ -110,8 +110,8 @@ Defined in `src/styles.css` and `src/material.css` (see the "Classic colours" bl
 - **Legal & GDPR Self-Service Surfaces (Issue `#31`):**
   - Static bilingual pages [`public/privacy.html`](../public/privacy.html) (GDPR Privacy Policy) and [`public/terms.html`](../public/terms.html) (Terms of Service) linked from the Sign-In screen (`AuthGate.tsx`, with 16+ minimum age notice) and **Settings → Privacy & data** (`SettingsModal.tsx`).
   - **Settings → Privacy & data** provides self-service full tree export (GEDCOM / ZIP), an owner-only Privacy & living-data access log viewer, owner-only permanent tree deletion, and permanent account deletion (each guarded by typed `DELETE` confirmation).
-- **Passwordless Sign-In & 3-Step Onboarding (`AuthGate.tsx`, `OnboardingWizard.tsx`, Issue `#23`):**
-  - Sign-In screen supports **Google**, **Apple**, and **Email magic link** (`signInWithOtp`), shows a personalized inviter banner for `#join/<code>` links, and displays **Who sees what** privacy explainer cards.
+- **Sign-In & 3-Step Onboarding (`AuthGate.tsx`, `OnboardingWizard.tsx`, Issues `#23`, `#80`):**
+  - Sign-In screen currently offers **Google OAuth** and **Continue as guest** (Apple OAuth and Email magic link are disabled for now), shows a personalized inviter banner for `#join/<code>` links, and displays **Who sees what** privacy explainer cards.
   - Lazy-loaded `OnboardingWizard` provides a 3-step guided flow ("You → Your parents → Grandparents") with live SVG mini-tree preview, a **GEDCOM import** tab with encoding detection (UTF-8, Windows-1255, ANSEL) and preview-before-import summary, and direct launch into AI research; also accessible from the Account menu ("Create new tree / Import GEDCOM").
 - **Public Landing Page & 10-Language RTL Support (`LandingPage.tsx`, Issue `#29`):**
   - Unauthenticated visitors (without a `#join/<code>` link) land on `LandingPage.tsx`, can switch live across all 10 languages (`en`, `he`, `fr`, `es`, `pt`, `de`, `ru`, `ar`, `ja`, `zh` — with RTL mirroring for `he` and `ar`), and can click **See a sample tree** to explore an interactive fictional 3-generation tree without signing in.
