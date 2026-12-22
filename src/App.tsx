@@ -56,6 +56,7 @@ const FamilyInvites = lazy(() => import('./components/FamilyInvites').then((m) =
 const SettingsModal = lazy(() => import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal })));
 const SystemAdminModal = lazy(() => import('./components/SystemAdminModal').then((m) => ({ default: m.SystemAdminModal })));
 const ResearchRunnerModal = lazy(() => import('./components/ResearchRunnerModal').then((m) => ({ default: m.ResearchRunnerModal })));
+const OnboardingWizard = lazy(() => import('./components/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })));
 const DocumentsGallery = lazy(() => import('./components/Documents').then((m) => ({ default: m.DocumentsGallery })));
 const ExportDialog = lazy(() => import('./components/ExportDialog').then((m) => ({ default: m.ExportDialog })));
 
@@ -196,7 +197,14 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [toast, setToast] = useState('');
   const [exporting, setExporting] = useState(false);
   const [showAiKeys, setShowAiKeys] = useState(false);
-  const [showResearchRunner, setShowResearchRunner] = useState(false);
+  const [showResearchRunner, setShowResearchRunner] = useState(() => {
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('ft_open_research') === '1') {
+      sessionStorage.removeItem('ft_open_research');
+      return true;
+    }
+    return false;
+  });
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const [isSysAdmin, setIsSysAdmin] = useState(false);
   const [showSysAdmin, setShowSysAdmin] = useState(false);
 
@@ -798,6 +806,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
           : undefined
       }
       onExport={canExport ? () => setExporting(true) : undefined}
+      onCreateTree={cloud && !isGuest ? () => setShowOnboarding(true) : undefined}
       onAiKeys={cloud && !isGuest ? () => setShowAiKeys(true) : undefined}
       onResearchRunner={cloud && !isGuest && !namesOnly ? () => setShowResearchRunner(true) : undefined}
       onSystemAdmin={isSysAdmin ? () => setShowSysAdmin(true) : undefined}
@@ -1169,6 +1178,25 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
 
         {showSysAdmin && isSysAdmin && (
           <SystemAdminModal onClose={() => setShowSysAdmin(false)} />
+        )}
+
+        {showOnboarding && cloud && (
+          <div className="modal-backdrop" onClick={() => setShowOnboarding(false)}>
+            <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 640 }}>
+              <OnboardingWizard
+                defaultFirstName={(cloud.profile.display_name ?? '').split(/\s+/)[0] ?? ''}
+                defaultLastName={(cloud.profile.display_name ?? '').split(/\s+/).slice(1).join(' ')}
+                onCreated={async ({ treeId, startResearch }) => {
+                  const list = await cloudStore.listMyTrees();
+                  setMyTrees(list);
+                  await switchTree(treeId);
+                  setShowOnboarding(false);
+                  if (startResearch) setShowResearchRunner(true);
+                }}
+                onClose={() => setShowOnboarding(false)}
+              />
+            </div>
+          </div>
         )}
 
         {showResearchRunner && cloud && (

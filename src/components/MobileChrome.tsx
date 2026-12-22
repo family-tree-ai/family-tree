@@ -24,6 +24,8 @@ interface MenuProps {
   onExport?: () => void;
   /** "AI research keys" (signed-in cloud users) */
   onAiKeys?: () => void;
+  /** Create a new family tree or import GEDCOM (signed-in cloud users) */
+  onCreateTree?: () => void;
   /** Cloud AI Research Runner (any signed-in tree member) */
   onResearchRunner?: () => void;
   /** Platform-level System Admin console (only shown to designated system_admins) */
@@ -36,7 +38,7 @@ interface MenuProps {
 }
 
 /** The avatar at the end of the search bar and its account card. */
-export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge, onMyCard, treeSwitcher, onExport, onAiKeys, onResearchRunner, onSystemAdmin, admin, onLang, autoTranslate, onSignOut }: MenuProps) {
+export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge, onMyCard, treeSwitcher, onExport, onCreateTree, onAiKeys, onResearchRunner, onSystemAdmin, admin, onLang, autoTranslate, onSignOut }: MenuProps) {
   const { lang, t } = useLang();
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -98,6 +100,9 @@ export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge
             )}
             {onExport && (
               <button className="m-menu-item" onClick={run(onExport)}><Icon name="download" /><span>{t('exportData')}</span></button>
+            )}
+            {onCreateTree && (
+              <button className="m-menu-item" onClick={run(onCreateTree)}><Icon name="plus" /><span>{t('menuCreateTree')}</span></button>
             )}
             {onResearchRunner && (
               <button className="m-menu-item" onClick={run(onResearchRunner)}><Icon name="search" /><span>{t('researchRunnerTitle')}</span></button>
