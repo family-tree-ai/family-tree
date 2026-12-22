@@ -517,6 +517,24 @@ export class CloudStore {
     };
   }
 
+  async createMyTree(input: {
+    name: string;
+    people: Person[];
+    unions: Union[];
+    homePersonId?: string | null;
+    visibility?: TreeVisibility;
+  }): Promise<{ tree_id: string; name: string; visibility: TreeVisibility; people_count: number; unions_count: number }> {
+    return must(
+      await sb().rpc('create_my_tree', {
+        p_name: input.name,
+        p_people: input.people,
+        p_unions: input.unions,
+        p_home_person_id: input.homePersonId ?? null,
+        p_visibility: input.visibility ?? 'public',
+      }),
+    ) as { tree_id: string; name: string; visibility: TreeVisibility; people_count: number; unions_count: number };
+  }
+
   // ---------- personal AI research keys (Supabase Vault, Issue #25) ----------
 
   async listUserApiKeys(): Promise<UserApiKey[]> {

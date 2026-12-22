@@ -919,4 +919,36 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       assert.equal(remainingKeys?.length ?? 0, 0, 'user_api_keys must be purged');
     });
   });
+
+  describe('15. Self-Service Onboarding create_my_tree RPC (Issue #23)', () => {
+    it('allows authenticated users to create a tree with initial people/unions and blocks anon', async () => {
+      const anonRes = await anon.rpc('create_my_tree', {
+        p_name: `Anon Tree ${runTag}`,
+        p_people: [],
+        p_unions: [],
+      });
+      assert.ok(anonRes.error, 'anon must NOT call create_my_tree');
+
+      const { data: created, error: createErr } = await users.outsider.client.rpc('create_my_tree', {
+        p_name: `Self Service Tree ${runTag}`,
+        p_people: [
+          { id: `ss-p1-${runTag}`, firstName: 'Self', lastName: 'User', sex: 'U', deceased: false },
+          { id: `ss-p2-${runTag}`, firstName: 'Ancestor', lastName: 'User', sex: 'M', deceased: true },
+        ],
+        p_unions: [
+          { id: `ss-u1-${runTag}`, partners: [`ss-p2-${runTag}`], children: [`ss-p1-${runTag}`], kind: 'married' },
+        ],
+        p_home_person_id: `ss-p1-${runTag}`,
+        p_visibility: 'public',
+      });
+      assert.equal(createErr, null, `create_my_tree failed: ${createErr?.message}`);
+      assert.ok(created.tree_id, 'should return new tree_id');
+      assert.equal(created.people_count, 2);
+      assert.equal(created.unions_count, 1);
+
+      // Creator is owner and can delete their new tree
+      const { error: delErr } = await users.outsider.client.rpc('delete_my_tree', { p_tree_id: created.tree_id });
+      assert.equal(delErr, null, `owner should delete self-created tree: ${delErr?.message}`);
+    });
+  });
 });
