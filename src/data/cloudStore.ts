@@ -20,6 +20,7 @@ import {
   type TreeRole,
   type TreeVisibility,
   type UserApiKey,
+  type WorkerAlertEntry,
 } from '../lib/supabase';
 import type { AiProvider } from '../lib/aiKeys';
 import { generateInviteCode } from '../lib/invites';
@@ -727,6 +728,30 @@ export class CloudStore {
 
   async gdprPurgeUserKeys(userId: string, reason: string): Promise<void> {
     must(await sb().rpc('system_admin_gdpr_purge_user_keys', { p_user_id: userId, p_reason: reason }));
+  }
+
+  // ---------- Background Worker Alerts & Sweeper (Issue #37) ----------
+
+  async listWorkerAlerts(unresolvedOnly = true, limit = 50): Promise<WorkerAlertEntry[]> {
+    const rows = must(
+      await sb().rpc('system_admin_list_alerts', {
+        p_unresolved_only: unresolvedOnly,
+        p_limit: limit,
+      }),
+    ) as WorkerAlertEntry[] | null;
+    return rows ?? [];
+  }
+
+  async resolveWorkerAlert(alertId: string): Promise<void> {
+    must(await sb().rpc('system_admin_resolve_alert', { p_alert_id: alertId }));
+  }
+
+  async sweepStuckJobs(staleSeconds = 120): Promise<{ swept_count: number; requeued_count: number; failed_count: number }> {
+    return must(await sb().rpc('system_admin_sweep_stuck_jobs', { p_stale_seconds: staleSeconds })) as {
+      swept_count: number;
+      requeued_count: number;
+      failed_count: number;
+    };
   }
 
   // ---------- Cloud AI Research Runner & Private Proposals (Issue #26) ----------

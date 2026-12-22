@@ -18,6 +18,7 @@ This directory is the canonical reference for how the application is architected
 | [Issue Tracking](ISSUE-TRACKING.md) | Mandatory GitHub Issue tracking rules, issue types, labels, status lifecycle, and `gh` CLI commands |
 | [Product & Governance Decisions](product-decisions.md) | Legal entity, support ownership, public-tree discovery policy, repository visibility, and minimum age (16+) decisions |
 | [OAuth & Sign-In Runbook](oauth-setup.md) | Google OAuth external consent screen verification, Apple Sign-In provisioning & 6-month key rotation runbook, and Email Magic Link setup |
+| [ADR 0001: Background Worker Runtime](adr/0001-background-worker-runtime.md) | Architecture Decision Record for durable AI research job queue, retries, timeouts, stuck-job recovery, and operator alerting |
 
 ## Related Documents in Repository Root
 
