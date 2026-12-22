@@ -8,9 +8,11 @@ import { parseJoinCodeFromHash } from '../lib/invites';
 import { initialLang, prefs } from '../lib/prefs';
 
 const OnboardingWizard = lazy(() => import('./OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })));
+const LandingPage = lazy(() => import('./LandingPage').then((m) => ({ default: m.LandingPage })));
 
 export interface CloudSession {
   profile: Profile;
+  sampleMode?: boolean;
   signOut: () => void;
   refreshProfile: () => Promise<void>;
   openRegister: () => void;
@@ -28,6 +30,8 @@ export function AuthGate({ children }: { children: (cloud: CloudSession) => Reac
   const [error, setError] = useState('');
   // "continue as guest": view only, no account; remembered until the visitor chooses to sign in
   const [guest, setGuest] = useState(() => prefs.get('guest') === '1');
+  const [sampleMode, setSampleMode] = useState(false);
+  const [showSignIn, setShowSignIn] = useState(() => Boolean(parseJoinCodeFromHash(location.hash)));
   const t = useMemo(() => (key: Parameters<typeof translate>[1], vars?: Record<string, string>) => translate(lang, key, vars), [lang]);
 
   useEffect(() => {
@@ -83,15 +87,39 @@ export function AuthGate({ children }: { children: (cloud: CloudSession) => Reac
   let content: ReactNode;
   if (session === undefined || (session && profile === undefined)) {
     content = <div className="loading">…</div>;
-  } else if (!session && guest) {
+  } else if (!session && sampleMode) {
     content = children({
       profile: GUEST_PROFILE,
-      signOut: () => { prefs.set('guest', null); setGuest(false); },
+      sampleMode: true,
+      signOut: () => { setSampleMode(false); setShowSignIn(true); },
       refreshProfile: async () => undefined,
       openRegister: () => undefined,
     });
+  } else if (!session && guest) {
+    content = children({
+      profile: GUEST_PROFILE,
+      signOut: () => { prefs.set('guest', null); setGuest(false); setShowSignIn(true); },
+      refreshProfile: async () => undefined,
+      openRegister: () => undefined,
+    });
+  } else if (!session && !showSignIn) {
+    content = (
+      <Suspense fallback={<div className="loading">…</div>}>
+        <LandingPage
+          langSelect={langSelect}
+          onSignIn={() => setShowSignIn(true)}
+          onStartTree={() => setShowSignIn(true)}
+          onSampleTree={() => setSampleMode(true)}
+        />
+      </Suspense>
+    );
   } else if (!session) {
-    content = <SignIn langSelect={langSelect} onGuest={() => { prefs.set('guest', '1'); setGuest(true); }} />;
+    content = (
+      <SignIn
+        langSelect={langSelect}
+        onGuest={() => { prefs.set('guest', '1'); setGuest(true); }}
+      />
+    );
   } else if (!profile) {
     content = (
       <Screen langSelect={langSelect}>

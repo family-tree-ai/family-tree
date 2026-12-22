@@ -1,13 +1,21 @@
 import type { LifeEvent, Person, Sex } from '../types';
 import type { BloodRel, PartnerStatus, Relation } from './relation';
+import { EXTRA_DICTS } from './i18nExtra';
 
-export type Lang = 'he' | 'fr' | 'en';
+export type Lang = 'en' | 'he' | 'fr' | 'es' | 'pt' | 'de' | 'ru' | 'ar' | 'ja' | 'zh';
 export const LANGS: { code: Lang; label: string }[] = [
+  { code: 'en', label: 'English' },
   { code: 'he', label: 'עברית' },
   { code: 'fr', label: 'Français' },
-  { code: 'en', label: 'English' },
+  { code: 'es', label: 'Español' },
+  { code: 'pt', label: 'Português' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'ru', label: 'Русский' },
+  { code: 'ar', label: 'العربية' },
+  { code: 'ja', label: '日本語' },
+  { code: 'zh', label: '中文' },
 ];
-export const isRtl = (lang: Lang) => lang === 'he';
+export const isRtl = (lang: Lang) => lang === 'he' || lang === 'ar';
 
 const he = {
   appTitle: 'אילן היוחסין שלנו',
@@ -382,6 +390,30 @@ const he = {
   onboardingImportGedcomBtn: "ייבא קובץ GEDCOM",
   onboardingClaimExisting: "מצטרף/ת לעץ משפחתי קיים? זיהוי עצמי",
   menuCreateTree: "צור עץ חדש / ייבוא GEDCOM",
+  landingNavHow: "איך זה עובד",
+  landingNavResearch: "מחקר AI",
+  landingNavFree: "חינם",
+  landingNavPrivacy: "פרטיות",
+  landingStartTree: "התחילו את העץ",
+  landingHeroTitle: "בנו את אילן היוחסין שלכם. תנו למחקר להשלים את השאר",
+  landingHeroSub: "הזמינו את המשפחה, חקרו מפות היסטוריות וגלו מקורות מאומתים בעזרת AI.",
+  landingStartFree: "התחילו בחינם",
+  landingSeeSample: "צפו בעץ לדוגמה",
+  landingTrustLiving: "אנשים חיים נשארים מוסתרים",
+  landingTrustSourced: "כל ממצא מגובה במקור",
+  landingTrustBackup: "גיבוי מלא בכל עת",
+  landingStep1Title: "בנו",
+  landingStep1Body: "התחילו ב-3 צעדים קצרים או ייבאו קובץ GEDCOM קיים.",
+  landingStep2Title: "הזמינו",
+  landingStep2Body: "שתפו קישור או קוד QR עם המשפחה בהרשאות ברורות.",
+  landingStep3Title: "חקרו",
+  landingStep3Body: "הריצו מחקר AI על אבות שנפטרו באמצעות מפתח ה-API האישי שלכם.",
+  landingStep4Title: "חברו",
+  landingStep4Body: "גלו חיבורים בין עצים רק בהסכמה הדדית של שני הצדדים.",
+  landingFreeTitle: "חינם. המחקר רץ על מפתח ה-AI האישי שלכם.",
+  landingFreeBody: "ללא מנויים וללא פרסומות. חברו מפתח Anthropic, OpenAI או Google Gemini מוצפן ב-Vault.",
+  landingSupportEmail: "תמיכה באימייל",
+  sampleBanner: "אתם צופים בעץ אינטראקטיבי לדוגמה (אנשים בדיוניים).",
   sysAdminTitle: "ניהול מערכת",
   sysAdminSubtitle: "מדדים גלובליים ויומן פעילות תפעולי (ללא חשיפת מידע פרטי של אנשים חיים).",
   sysAdminOverview: "סקירה כללית",
@@ -1029,6 +1061,30 @@ const en: Record<MsgKey, string> = {
   onboardingImportGedcomBtn: "Import GEDCOM tree",
   onboardingClaimExisting: "Joining an existing family tree? Claim your card",
   menuCreateTree: "Create new tree / Import GEDCOM",
+  landingNavHow: "How it works",
+  landingNavResearch: "Research",
+  landingNavFree: "Free",
+  landingNavPrivacy: "Privacy",
+  landingStartTree: "Start your tree",
+  landingHeroTitle: "Build your family tree. Let research fill in the rest",
+  landingHeroSub: "Bring your family together, explore historical maps, and uncover sourced records with AI.",
+  landingStartFree: "Start free",
+  landingSeeSample: "See a sample tree",
+  landingTrustLiving: "Living people stay hidden",
+  landingTrustSourced: "Every finding sourced",
+  landingTrustBackup: "Full backup anytime",
+  landingStep1Title: "Build",
+  landingStep1Body: "Start in 3 quick steps or import an existing GEDCOM file.",
+  landingStep2Title: "Invite",
+  landingStep2Body: "Share a link or QR code over WhatsApp or email with simple roles.",
+  landingStep3Title: "Research",
+  landingStep3Body: "Run AI research on deceased ancestors using your own API key.",
+  landingStep4Title: "Connect",
+  landingStep4Body: "Discover shared ancestors across trees with mutual owner consent only.",
+  landingFreeTitle: "Free. Research runs on your own AI key.",
+  landingFreeBody: "No subscriptions and no ads. Connect your Anthropic, OpenAI, or Google Gemini key encrypted in Vault.",
+  landingSupportEmail: "Support by email",
+  sampleBanner: "You are exploring an interactive sample tree (fictional people).",
   sysAdminTitle: "System Admin",
   sysAdminSubtitle: "Global platform metrics and operational audit logs (privacy-preserving; no living-person details).",
   sysAdminOverview: "Overview",
@@ -1675,6 +1731,30 @@ const fr: Record<MsgKey, string> = {
   onboardingImportGedcomBtn: "Importer le fichier GEDCOM",
   onboardingClaimExisting: "Rejoindre un arbre existant ? Identifier ma fiche",
   menuCreateTree: "Créer un arbre / Importer GEDCOM",
+  landingNavHow: "Comment ça marche",
+  landingNavResearch: "Recherche IA",
+  landingNavFree: "Gratuit",
+  landingNavPrivacy: "Confidentialité",
+  landingStartTree: "Créer votre arbre",
+  landingHeroTitle: "Construisez votre arbre familial. Laissez la recherche compléter le reste",
+  landingHeroSub: "Réunissez votre famille, explorez les cartes historiques et découvrez des archives sourcées avec l’IA.",
+  landingStartFree: "Commencer gratuitement",
+  landingSeeSample: "Voir un arbre exemple",
+  landingTrustLiving: "Les personnes vivantes restent cachées",
+  landingTrustSourced: "Chaque découverte est sourcée",
+  landingTrustBackup: "Sauvegarde complète à tout moment",
+  landingStep1Title: "Construire",
+  landingStep1Body: "Démarrez en 3 étapes ou importez un fichier GEDCOM existant.",
+  landingStep2Title: "Inviter",
+  landingStep2Body: "Partagez un lien ou QR code avec des rôles simples.",
+  landingStep3Title: "Rechercher",
+  landingStep3Body: "Lancez la recherche IA sur vos ancêtres décédés avec votre propre clé API.",
+  landingStep4Title: "Connecter",
+  landingStep4Body: "Reliez des ancêtres communs entre arbres uniquement par consentement mutuel.",
+  landingFreeTitle: "Gratuit. La recherche utilise votre propre clé IA.",
+  landingFreeBody: "Sans abonnement ni publicité. Clés Anthropic, OpenAI ou Google Gemini chiffrées dans Vault.",
+  landingSupportEmail: "Support par e-mail",
+  sampleBanner: "Vous explorez un arbre d’exemple interactif (personnes fictives).",
   sysAdminTitle: "Admin Système",
   sysAdminSubtitle: "Métriques globales et journaux d’audit opérationnels (sans données privées des personnes vivantes).",
   sysAdminOverview: "Vue d’ensemble",
@@ -1948,10 +2028,15 @@ const fr: Record<MsgKey, string> = {
   addedFromTree: "Ajouté depuis l’arbre de {name}",
 };
 
-const DICTS: Record<Lang, Record<MsgKey, string>> = { he, en, fr };
+const DICTS: Record<Lang, Partial<Record<MsgKey, string>>> = {
+  he,
+  en,
+  fr,
+  ...EXTRA_DICTS,
+};
 
 export function translate(lang: Lang, key: MsgKey, vars?: Record<string, string>): string {
-  let s = DICTS[lang][key] ?? he[key];
+  let s = DICTS[lang]?.[key] ?? en[key] ?? he[key];
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, v);
   return s;
 }
@@ -2020,7 +2105,18 @@ export function searchText(p: Person): string {
 
 /* ---------------- Dates ---------------- */
 
-const LOCALE: Record<Lang, string> = { he: 'he-IL', fr: 'fr-FR', en: 'en-GB' };
+const LOCALE: Record<Lang, string> = {
+  en: 'en-GB',
+  he: 'he-IL',
+  fr: 'fr-FR',
+  es: 'es-ES',
+  pt: 'pt-BR',
+  de: 'de-DE',
+  ru: 'ru-RU',
+  ar: 'ar-EG',
+  ja: 'ja-JP',
+  zh: 'zh-CN',
+};
 
 export function formatDate(ev: LifeEvent | undefined, lang: Lang): string {
   if (!ev?.date) return '';
@@ -2161,7 +2257,8 @@ export function relationLabel(rel: Relation | undefined, lang: Lang): string {
   const { kind, sex: t, viewerSex: v } = rel;
   const blood = lang === 'he' ? heBlood : lang === 'fr' ? frBlood : enBlood;
   switch (kind.k) {
-    case 'self': return { he: 'אני', fr: 'Moi', en: 'Me' }[lang];
+    case 'self':
+      return { he: 'אני', fr: 'Moi', en: 'Me', es: 'Yo', pt: 'Eu', de: 'Ich', ru: 'Я', ar: 'أنا', ja: '私', zh: '我' }[lang];
     case 'partner': return partnerWord(lang, t, kind.status, false);
     case 'blood': return blood(kind, t);
     case 'parentInLaw':

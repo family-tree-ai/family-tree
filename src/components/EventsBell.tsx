@@ -23,7 +23,18 @@ interface Props {
   onOpen: (personId: string) => void;
 }
 
-const LOCALE = { he: 'he-IL', en: 'en-GB', fr: 'fr-FR' } as const;
+const LOCALE = {
+  en: 'en-GB',
+  he: 'he-IL',
+  fr: 'fr-FR',
+  es: 'es-ES',
+  pt: 'pt-BR',
+  de: 'de-DE',
+  ru: 'ru-RU',
+  ar: 'ar-EG',
+  ja: 'ja-JP',
+  zh: 'zh-CN',
+} as const;
 const todayKey = () => new Date().toISOString().slice(0, 10);
 
 /** The events with the viewer's settings, shared by the bell and the today strip. */

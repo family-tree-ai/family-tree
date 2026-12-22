@@ -24,6 +24,7 @@ import { parseJoinCodeFromHash } from './lib/invites';
 import { LocalStore } from './data/store';
 import { cloudStore, type Suggestion } from './data/cloudStore';
 import { DECISIONS_KEY, LOCAL_FINDINGS, SEED_DATA, localSavedData, localSavedDecisions } from './data/localSeed';
+import { SAMPLE_FINDINGS, SAMPLE_HOME_ID, SAMPLE_TREE_DATA } from './data/sampleTree';
 import type { CloudSession } from './components/AuthGate';
 import { UnionForm } from './components/UnionForm';
 import { TreeView } from './components/TreeView';
@@ -236,7 +237,11 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
         let d: FamilyData;
         let home: string | undefined;
         if (!cloud) d = await localStore.load();
-        else if (isGuest || namesOnly) {
+        else if (cloud.sampleMode) {
+          d = SAMPLE_TREE_DATA;
+          home = SAMPLE_HOME_ID;
+          setFindings(SAMPLE_FINDINGS);
+        } else if (isGuest || namesOnly) {
           // waiting accounts see what guests see (older databases without guest_tree: names only)
           const g = await cloudStore.loadGuest().catch((e) => (isGuest ? Promise.reject(e) : null));
           d = g ? g.data : await cloudStore.load(true);
@@ -892,8 +897,10 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
 
         {isGuest && (
           <div className="banner">
-            <span>{t('guestBanner')}</span>
-            <button className="btn primary small" onClick={cloud!.signOut}>{t('signIn')}</button>
+            <span>{cloud?.sampleMode ? t('sampleBanner') : t('guestBanner')}</span>
+            <button className="btn primary small" onClick={cloud!.signOut}>
+              {cloud?.sampleMode ? t('landingStartTree') : t('signIn')}
+            </button>
           </div>
         )}
 

@@ -218,7 +218,7 @@ export interface Profile {
   claim: Record<string, string> | null;
   attempts: number;
   registered_at: string | null;
-  preferred_lang?: 'he' | 'en' | 'fr' | null;
+  preferred_lang?: 'en' | 'he' | 'fr' | 'es' | 'pt' | 'de' | 'ru' | 'ar' | 'ja' | 'zh' | null;
   notification_prefs?: {
     research_completed?: boolean;
     connection_match?: boolean;
