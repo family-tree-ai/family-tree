@@ -106,7 +106,7 @@ create or replace function public.delete_my_tree(
 language plpgsql security definer set search_path = public, storage as $$
 declare
   uid uuid := (select auth.uid());
-  deleted_objects int := 0;
+  storage_paths text[] := '{}'::text[];
 begin
   if uid is null then
     raise exception 'Authentication required';
@@ -115,10 +115,12 @@ begin
     raise exception 'Only a tree owner can delete this tree';
   end if;
 
-  delete from storage.objects
+  -- Supabase Storage blocks direct SQL DELETE on storage.objects;
+  -- return object paths so the caller (or background cleanup) removes them via the Storage API.
+  select coalesce(array_agg(name), '{}'::text[]) into storage_paths
+    from storage.objects
    where bucket_id = 'photos'
      and name like 'trees/' || p_tree_id::text || '/%';
-  get diagnostics deleted_objects = row_count;
 
   delete from public.trees where id = p_tree_id;
   if not found then
@@ -130,12 +132,12 @@ begin
     'warn',
     null,
     p_tree_id::text,
-    jsonb_build_object('deleted_storage_objects', deleted_objects)
+    jsonb_build_object('storage_object_count', coalesce(array_length(storage_paths, 1), 0))
   );
 
   return jsonb_build_object(
     'tree_id', p_tree_id,
-    'deleted_storage_objects', deleted_objects
+    'storage_paths', to_jsonb(storage_paths)
   );
 end $$;
 
@@ -150,8 +152,8 @@ declare
   purged_keys int := 0;
   sole_tree_ids uuid[];
   tid uuid;
-  obj_count int := 0;
-  total_objects int := 0;
+  tree_paths text[];
+  all_storage_paths text[] := '{}'::text[];
   deleted_trees int := 0;
 begin
   if uid is null then
@@ -170,7 +172,7 @@ begin
     delete from vault.secrets where id = any(secret_ids);
   end if;
 
-  -- 2. Delete trees where this user is the sole owner (+ their Storage files)
+  -- 2. Delete trees where this user is the sole owner (collect Storage paths for API cleanup)
   select array_agg(tm.tree_id) into sole_tree_ids
     from public.tree_members tm
    where tm.user_id = uid
@@ -184,11 +186,11 @@ begin
 
   if sole_tree_ids is not null then
     foreach tid in array sole_tree_ids loop
-      delete from storage.objects
+      select coalesce(array_agg(name), '{}'::text[]) into tree_paths
+        from storage.objects
        where bucket_id = 'photos'
          and name like 'trees/' || tid::text || '/%';
-      get diagnostics obj_count = row_count;
-      total_objects := total_objects + obj_count;
+      all_storage_paths := all_storage_paths || tree_paths;
 
       delete from public.trees where id = tid;
       deleted_trees := deleted_trees + 1;
@@ -203,7 +205,7 @@ begin
     uid::text,
     jsonb_build_object(
       'deleted_trees', deleted_trees,
-      'deleted_storage_objects', total_objects,
+      'storage_object_count', coalesce(array_length(all_storage_paths, 1), 0),
       'purged_keys', purged_keys
     )
   );
@@ -217,7 +219,7 @@ begin
 
   return jsonb_build_object(
     'deleted_trees', deleted_trees,
-    'deleted_storage_objects', total_objects,
+    'storage_paths', to_jsonb(all_storage_paths),
     'purged_keys', purged_keys
   );
 end $$;

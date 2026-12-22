@@ -787,17 +787,43 @@ export class CloudStore {
     return rows ?? [];
   }
 
-  async deleteMyTree(treeId: string): Promise<{ tree_id: string; deleted_storage_objects: number }> {
+  /** Best-effort recursive removal of all Storage objects under `trees/<treeId>/` via Storage API. */
+  private async removeTreeStorageObjects(treeId: string): Promise<void> {
+    const prefix = `trees/${treeId}`;
+    const queue = [prefix];
+    const files: string[] = [];
+    while (queue.length) {
+      const dir = queue.shift()!;
+      const { data } = await sb().storage.from('photos').list(dir, { limit: 500 });
+      for (const item of data ?? []) {
+        const full = `${dir}/${item.name}`;
+        if (item.id) files.push(full);
+        else queue.push(full);
+      }
+    }
+    for (const part of chunks(files, 100)) {
+      await sb().storage.from('photos').remove(part).catch(() => undefined);
+    }
+  }
+
+  async deleteMyTree(treeId: string): Promise<{ tree_id: string; storage_paths: string[] }> {
+    await this.removeTreeStorageObjects(treeId).catch(() => undefined);
     return must(await sb().rpc('delete_my_tree', { p_tree_id: treeId })) as {
       tree_id: string;
-      deleted_storage_objects: number;
+      storage_paths: string[];
     };
   }
 
-  async deleteMyAccount(): Promise<{ deleted_trees: number; deleted_storage_objects: number; purged_keys: number }> {
+  async deleteMyAccount(): Promise<{ deleted_trees: number; storage_paths: string[]; purged_keys: number }> {
+    const myTrees = await this.listMyTrees().catch(() => []);
+    for (const tr of myTrees) {
+      if (tr.role === 'owner') {
+        await this.removeTreeStorageObjects(tr.tree_id).catch(() => undefined);
+      }
+    }
     return must(await sb().rpc('delete_my_account')) as {
       deleted_trees: number;
-      deleted_storage_objects: number;
+      storage_paths: string[];
       purged_keys: number;
     };
   }
