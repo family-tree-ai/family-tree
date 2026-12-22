@@ -879,7 +879,7 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       const tempUser = await createAuthedUser('gdpr-del');
       const { data: tempTree1, error: t1Err } = await admin
         .from('trees')
-        .insert({ name: `Temp Tree 1 ${runTag}`, slug: `temp-t1-${runTag}`, visibility: 'private', created_by: tempUser.id })
+        .insert({ name: `Temp Tree 1 ${runTag}`, slug: `temp-t1-${runTag}`, visibility: 'private', owner_id: tempUser.id })
         .select('id')
         .single();
       assert.equal(t1Err, null, `seed tempTree1 failed: ${t1Err?.message}`);
@@ -894,7 +894,7 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       // Seed a second sole-owned tree + Vault API key, then call delete_my_account()
       const { data: tempTree2, error: t2Err } = await admin
         .from('trees')
-        .insert({ name: `Temp Tree 2 ${runTag}`, slug: `temp-t2-${runTag}`, visibility: 'private', created_by: tempUser.id })
+        .insert({ name: `Temp Tree 2 ${runTag}`, slug: `temp-t2-${runTag}`, visibility: 'private', owner_id: tempUser.id })
         .select('id')
         .single();
       assert.equal(t2Err, null, `seed tempTree2 failed: ${t2Err?.message}`);
