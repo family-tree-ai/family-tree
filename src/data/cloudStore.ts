@@ -8,6 +8,7 @@ import {
   type InvitePreview,
   type InviteRole,
   type PendingUser,
+  type PrivacyAccessLog,
   type Profile,
   type ResearchJobEntry,
   type ResearchProposalEntry,
@@ -756,6 +757,75 @@ export class CloudStore {
 
   async dismissResearchProposal(proposalId: string): Promise<void> {
     must(await sb().rpc('dismiss_research_proposal', { p_proposal_id: proposalId }));
+  }
+
+  // ---------- Privacy Access Logs & Self-Service GDPR Deletion (Issue #31) ----------
+
+  async recordPrivacyAccess(
+    action: 'living_data_view' | 'tree_export' | 'cross_tree_check',
+    details: Record<string, unknown> = {},
+    treeId: string = this.activeTreeId,
+  ): Promise<void> {
+    try {
+      await sb().rpc('record_privacy_access', {
+        p_tree_id: treeId,
+        p_action: action,
+        p_details: details,
+      });
+    } catch {
+      // Best-effort logging so user workflows never fail offline or for guests
+    }
+  }
+
+  async listPrivacyAccessLogs(treeId: string = this.activeTreeId, limit = 50): Promise<PrivacyAccessLog[]> {
+    const rows = must(
+      await sb().rpc('list_privacy_access_logs', {
+        p_tree_id: treeId,
+        p_limit: limit,
+      }),
+    ) as PrivacyAccessLog[] | null;
+    return rows ?? [];
+  }
+
+  /** Best-effort recursive removal of all Storage objects under `trees/<treeId>/` via Storage API. */
+  private async removeTreeStorageObjects(treeId: string): Promise<void> {
+    const prefix = `trees/${treeId}`;
+    const queue = [prefix];
+    const files: string[] = [];
+    while (queue.length) {
+      const dir = queue.shift()!;
+      const { data } = await sb().storage.from('photos').list(dir, { limit: 500 });
+      for (const item of data ?? []) {
+        const full = `${dir}/${item.name}`;
+        if (item.id) files.push(full);
+        else queue.push(full);
+      }
+    }
+    for (const part of chunks(files, 100)) {
+      await sb().storage.from('photos').remove(part).catch(() => undefined);
+    }
+  }
+
+  async deleteMyTree(treeId: string): Promise<{ tree_id: string; storage_paths: string[] }> {
+    await this.removeTreeStorageObjects(treeId).catch(() => undefined);
+    return must(await sb().rpc('delete_my_tree', { p_tree_id: treeId })) as {
+      tree_id: string;
+      storage_paths: string[];
+    };
+  }
+
+  async deleteMyAccount(): Promise<{ deleted_trees: number; storage_paths: string[]; purged_keys: number }> {
+    const myTrees = await this.listMyTrees().catch(() => []);
+    for (const tr of myTrees) {
+      if (tr.role === 'owner') {
+        await this.removeTreeStorageObjects(tr.tree_id).catch(() => undefined);
+      }
+    }
+    return must(await sb().rpc('delete_my_account')) as {
+      deleted_trees: number;
+      storage_paths: string[];
+      purged_keys: number;
+    };
   }
 
   /** Adds research findings that are not in the cloud yet, after the existing ones. Never touches the tree. */

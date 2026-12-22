@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { AI_PROVIDERS, formatUsd, validateApiKeyFormat, type AiProvider } from '../lib/aiKeys';
 import { LANGS, type Lang, type MsgKey } from '../lib/i18n';
 import { normalizeNotificationPrefs, type NotificationPrefs } from '../lib/settings';
-import type { Profile, TreeMembership, UserApiKey } from '../lib/supabase';
+import { formatPrivacyAction, isDeleteConfirmed } from '../lib/privacy';
+import type { PrivacyAccessLog, Profile, TreeMembership, UserApiKey } from '../lib/supabase';
 import { cloudStore } from '../data/cloudStore';
 import { useLang } from '../lib/LangContext';
 import { Icon } from './Icons';
@@ -13,10 +14,13 @@ interface Props {
   initialTab?: SettingsTab;
   profile: Profile;
   trees: TreeMembership[];
+  activeTreeId?: string;
   onProfileUpdated: () => Promise<void>;
   onLang: (l: Lang) => void;
   autoTranslate?: { on: boolean; set: (v: boolean) => void };
   onOpenBackup?: () => void;
+  onTreeDeleted?: () => Promise<void>;
+  onAccountDeleted?: () => void;
   onClose: () => void;
 }
 
@@ -32,10 +36,13 @@ export function SettingsModal({
   initialTab = 'profile',
   profile,
   trees,
+  activeTreeId,
   onProfileUpdated,
   onLang,
   autoTranslate,
   onOpenBackup,
+  onTreeDeleted,
+  onAccountDeleted,
   onClose,
 }: Props) {
   const { lang, t } = useLang();
@@ -59,6 +66,67 @@ export function SettingsModal({
   const [replacing, setReplacing] = useState<Partial<Record<AiProvider, boolean>>>({});
   const [busyKey, setBusyKey] = useState<AiProvider | null>(null);
   const [feedback, setFeedback] = useState<Partial<Record<AiProvider, { ok: boolean; text: string }>>>({});
+
+  // Privacy & data tab state (Issue #31)
+  const activeTree = trees.find((tr) => tr.tree_id === activeTreeId);
+  const isActiveTreeOwner = activeTree?.role === 'owner';
+  const [privacyLogs, setPrivacyLogs] = useState<PrivacyAccessLog[]>([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
+  const [privacyBusy, setPrivacyBusy] = useState(false);
+  const [privacyError, setPrivacyError] = useState('');
+
+  useEffect(() => {
+    if (tab !== 'privacy' || !activeTreeId || !isActiveTreeOwner) return;
+    let cancelled = false;
+    setLoadingLogs(true);
+    cloudStore
+      .listPrivacyAccessLogs(activeTreeId, 30)
+      .then((rows) => {
+        if (!cancelled) setPrivacyLogs(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setPrivacyLogs([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingLogs(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, activeTreeId, isActiveTreeOwner]);
+
+  const handleDeleteTree = async () => {
+    if (!activeTreeId || !isActiveTreeOwner) return;
+    const typed = window.prompt(t('privacyDeleteTreeConfirm'));
+    if (typed === null || !isDeleteConfirmed(typed)) return;
+    setPrivacyBusy(true);
+    setPrivacyError('');
+    try {
+      await cloudStore.deleteMyTree(activeTreeId);
+      onClose();
+      if (onTreeDeleted) await onTreeDeleted();
+    } catch (e) {
+      setPrivacyError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPrivacyBusy(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    const typed = window.prompt(t('privacyDeleteAccountConfirm'));
+    if (typed === null || !isDeleteConfirmed(typed)) return;
+    setPrivacyBusy(true);
+    setPrivacyError('');
+    try {
+      await cloudStore.deleteMyAccount();
+      onClose();
+      onAccountDeleted?.();
+    } catch (e) {
+      setPrivacyError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPrivacyBusy(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -456,6 +524,7 @@ export function SettingsModal({
                   type="button"
                   className="btn primary small"
                   onClick={() => {
+                    if (activeTreeId) void cloudStore.recordPrivacyAccess('tree_export', { source: 'settings' }, activeTreeId);
                     onClose();
                     onOpenBackup();
                   }}
@@ -466,7 +535,58 @@ export function SettingsModal({
               <a className="btn tonal small" href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">
                 {t('privacyReadPolicy')} ↗
               </a>
+              <a className="btn tonal small" href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noreferrer">
+                {t('privacyReadTerms')} ↗
+              </a>
             </div>
+
+            {isActiveTreeOwner && activeTreeId && (
+              <section className="privacy-log-box">
+                <h3 style={{ margin: 0, fontSize: 14 }}>{t('privacyAccessLogTitle')}</h3>
+                <p className="muted small" style={{ margin: '4px 0 0' }}>{t('privacyAccessLogHint')}</p>
+                {loadingLogs ? (
+                  <p className="muted small">…</p>
+                ) : privacyLogs.length === 0 ? (
+                  <p className="muted small" style={{ margin: '8px 0 0' }}>{t('privacyAccessLogEmpty')}</p>
+                ) : (
+                  <ul className="privacy-log-list">
+                    {privacyLogs.map((entry) => (
+                      <li key={entry.id} className="privacy-log-item">
+                        <span>
+                          <b>{formatPrivacyAction(entry.action)}</b> · <span className="muted">{entry.actor_label}</span>
+                        </span>
+                        <span className="muted">{formatDate(entry.created_at)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+
+            <section className="danger-zone">
+              <h3>{t('privacyDangerTitle')}</h3>
+              {isActiveTreeOwner && activeTreeId && (
+                <div className="danger-row">
+                  <div>
+                    <b>{t('privacyDeleteTreeTitle')}</b>
+                    <div className="muted small">{t('privacyDeleteTreeHint')}</div>
+                  </div>
+                  <button type="button" className="btn danger small" disabled={privacyBusy} onClick={handleDeleteTree}>
+                    {t('privacyDeleteTreeBtn')}
+                  </button>
+                </div>
+              )}
+              <div className="danger-row">
+                <div>
+                  <b>{t('privacyDeleteAccountTitle')}</b>
+                  <div className="muted small">{t('privacyDeleteAccountHint')}</div>
+                </div>
+                <button type="button" className="btn danger small" disabled={privacyBusy} onClick={handleDeleteAccount}>
+                  {t('privacyDeleteAccountBtn')}
+                </button>
+              </div>
+              {privacyError && <p className="error" style={{ margin: 0 }}>{privacyError}</p>}
+            </section>
           </div>
         )}
       </div>

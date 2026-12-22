@@ -16,6 +16,7 @@ This directory is the canonical reference for how the application is architected
 | [Release & Rollback Runbook](RELEASE.md) | Semantic Versioning, Conventional Commits, `develop` → `production` release lifecycle, hotfix flow, and rollback procedures |
 | [Processes & Workflows](processes-and-workflows.md) | Local development, git worktree & PR workflow, issue tracking lifecycle, mockup-first design process, owner upload workflow, and documentation maintenance |
 | [Issue Tracking](ISSUE-TRACKING.md) | Mandatory GitHub Issue tracking rules, issue types, labels, status lifecycle, and `gh` CLI commands |
+| [Product & Governance Decisions](product-decisions.md) | Legal entity, support ownership, public-tree discovery policy, repository visibility, and minimum age (16+) decisions |
 
 ## Related Documents in Repository Root
 
