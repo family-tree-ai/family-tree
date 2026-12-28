@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>My Family Tree — AI File Upload &amp; Proposal Assistant Mockups</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-backdrop: #f1f4ed;
+      --surface: #f7f8f3;
+      --surface-2: #e9ede3;
+      --surface-3: #f3f5ef;
+      --surface-4: #e3e7dc;
+      --card-line: #d9dfd0;
+      --ink: #191d16;
+      --ink-2: #4e5449;
+      --line: #cfd5c7;
+      --outline: #73796d;
+      --accent: #3d6a2e;
+      --accent-ink: #ffffff;
+      --accent-soft: #d7e8cc;
+      --on-accent-soft: #121f0e;
+      --gold: #8a6400;
+      --gold-soft: #fbf3db;
+      --gold-line: #e4cc82;
+      --male: #d3e4ff;
+      --male-ink: #001c38;
+      --female: #ffd9e2;
+      --female-ink: #3e0021;
+      --danger: #ba1a1a;
+      --danger-soft: #fdeaea;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 14px rgba(0,0,0,0.05);
+      --radius: 16px;
+      --font: 'Roboto', 'Noto Sans Hebrew', system-ui, -apple-system, sans-serif;
+    }
+    [data-theme="dark"] {
+      --bg: #11140e;
+      --bg-backdrop: #0b0e09;
+      --surface: #191d16;
+      --surface-2: #242920;
+      --surface-3: #1e221b;
+      --surface-4: #2d3229;
+      --card-line: #32382e;
+      --ink: #e4e7dc;
+      --ink-2: #b4bab0;
+      --line: #3b4137;
+      --outline: #8d9387;
+      --accent: #a2d58c;
+      --accent-ink: #0c3500;
+      --accent-soft: #31422a;
+      --on-accent-soft: #d7e8cc;
+      --gold: #e9c16c;
+      --gold-soft: #2e2612;
+      --gold-line: #5b491b;
+      --male: #004a77;
+      --male-ink: #d3e4ff;
+      --female: #7b2949;
+      --female-ink: #ffd9e2;
+      --danger: #ffb4ab;
+      --danger-soft: #3d1c19;
+      --shadow: 0 2px 8px rgba(0,0,0,0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg-backdrop);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    /* Presentation Explorer Controls */
+    .explorer-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .explorer-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .explorer-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--on-accent-soft);
+    }
+    .explorer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--ink-2);
+      padding: 6px 12px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    /* Viewport Frame */
+    .stage {
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+    .device-frame {
+      width: 100%;
+      max-width: 1180px;
+      background: var(--bg-backdrop);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      transition: max-width 0.2s ease;
+    }
+    .device-frame.mobile {
+      max-width: 396px;
+      border-width: 6px;
+      border-color: var(--ink);
+      border-radius: 32px;
+    }
+
+    /* App Chrome */
+    .app-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--card-line);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 16px;
+    }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .nav-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .nav-pill {
+      border: 0;
+      background: transparent;
+      color: var(--ink-2);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .nav-pill.active {
+      background: var(--accent-soft);
+      color: var(--on-accent-soft);
+    }
+    .role-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--surface-4);
+      color: var(--ink-2);
+      font-weight: 500;
+    }
+    .device-frame.mobile .nav-pills,
+    .device-frame.mobile .role-pill { display: none; }
+
+    /* Stepper Bar */
+    .stepper {
+      display: flex;
+      gap: 8px;
+      padding: 12px 18px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--card-line);
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .step-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .step-tab {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .step-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    .propose-banner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-line);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* Main Views */
+    .view { display: none; padding: 18px; }
+    .view.active { display: block; }
+    .device-frame.mobile .view { padding: 12px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .split-review {
+      display: grid;
+      grid-template-columns: 0.92fr 1.25fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .device-frame.mobile .grid-2,
+    .device-frame.mobile .split-review {
+      grid-template-columns: 1fr;
+    }
+
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--card-line);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 4px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .muted { color: var(--ink-2); font-size: 13px; }
+    .small { font-size: 12px; }
+
+    /* Dropzone */
+    .dropzone {
+      margin-top: 12px;
+      border: 2px dashed var(--outline);
+      border-radius: 14px;
+      padding: 26px 16px;
+      text-align: center;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .drop-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--on-accent-soft);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid var(--outline);
+      background: transparent;
+      color: var(--accent);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    .btn.tonal {
+      background: var(--accent-soft);
+      border-color: transparent;
+      color: var(--on-accent-soft);
+    }
+    .btn.ghost {
+      border-color: transparent;
+      padding: 0 10px;
+    }
+    .btn.danger {
+      color: var(--danger);
+      border-color: var(--line);
+    }
+    .btn.sm { min-height: 30px; padding: 0 12px; font-size: 12px; }
+    .btn.full { width: 100%; }
+
+    /* File Queue */
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .file-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--card-line);
+    }
+    .file-thumb {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .thumb-pdf { background: #f2e4d4; color: #6e4110; }
+    .thumb-img { background: var(--male); color: var(--male-ink); }
+    .thumb-doc { background: var(--accent-soft); color: var(--on-accent-soft); }
+    .file-meta { flex: 1; min-width: 0; }
+    .file-name { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .progress-track {
+      margin-top: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-4);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Form elements */
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+    .field select, .field input, .field textarea {
+      font: inherit;
+      font-size: 13px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      width: 100%;
+    }
+
+    /* File Switcher Tabs */
+    .file-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-bottom: 14px;
+      padding-bottom: 2px;
+    }
+    .file-tab {
+      flex: none;
+      border: 1px solid var(--card-line);
+      background: var(--bg);
+      color: var(--ink-2);
+      padding: 8px 12px;
+      border-radius: 12px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .file-tab.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--on-accent-soft);
+    }
+    .count-pill {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* Document Preview Mock */
+    .doc-preview-box {
+      border-radius: 12px;
+      border: 1px solid var(--card-line);
+      background: #f5eedc;
+      color: #2f2618;
+      padding: 16px;
+      font-family: Georgia, serif;
+      position: relative;
+      margin-bottom: 12px;
+    }
+    [data-theme="dark"] .doc-preview-box {
+      background: #2b261d;
+      color: #ece2cc;
+      border-color: #4b4335;
+    }
+    .doc-preview-stamp {
+      font-family: var(--font);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      margin-bottom: 8px;
+    }
+    .hl {
+      background: rgba(235, 190, 52, 0.38);
+      border-bottom: 2px solid #b8860b;
+      padding: 0 3px;
+      border-radius: 3px;
+    }
+    .portrait-mock {
+      height: 160px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #d7cec0, #b8ac99);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #3a3226;
+      gap: 8px;
+    }
+    .portrait-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #6f6251;
+      color: #f6efe4;
+      display: grid;
+      place-items: center;
+      font-family: var(--font);
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    /* Proposal Cards */
+    .proposal-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .proposal-card {
+      border: 1.5px solid var(--card-line);
+      border-radius: 14px;
+      padding: 14px;
+      background: var(--bg);
+      transition: border-color 0.15s, opacity 0.15s;
+    }
+    .proposal-card.accepted {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent-soft) 24%, var(--bg));
+    }
+    .proposal-card.skipped {
+      opacity: 0.58;
+    }
+    .prop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .conf-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .conf-high { background: var(--accent-soft); color: var(--on-accent-soft); }
+    .conf-med { background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold-line); }
+    .person-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin: 8px 0;
+    }
+    .person-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px 4px 5px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--surface);
+      border: 1px solid var(--card-line);
+    }
+    .av-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .av-m { background: var(--male); color: var(--male-ink); }
+    .av-f { background: var(--female); color: var(--female-ink); }
+
+    .diff-box {
+      background: var(--surface);
+      border: 1px solid var(--card-line);
+      border-radius: 10px;
+      padding: 10px;
+      margin: 8px 0;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .diff-old { color: var(--ink-2); text-decoration: line-through; }
+    .diff-new { color: var(--accent); font-weight: 600; }
+
+    .why-box {
+      font-size: 12px;
+      color: var(--ink-2);
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface);
+      border-inline-start: 3px solid var(--gold);
+      margin: 8px 0 10px;
+    }
+
+    .prop-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--card-line);
+    }
+
+    /* Sticky Bottom Action Bar (No FABs) */
+    .decision-footer {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--bg);
+      border: 1px solid var(--card-line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .toast {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--on-accent-soft);
+      font-size: 13px;
+      font-weight: 500;
+      display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <!-- Interactive Mockup Explorer Header -->
+  <div class="explorer-bar">
+    <div class="explorer-title">
+      <span>My Family Tree — Interactive Mockup Explorer</span>
+      <span class="explorer-badge">AI File Upload &amp; Proposals</span>
+    </div>
+    <div class="explorer-controls">
+      <div class="seg-group" aria-label="Viewport">
+        <button class="seg-btn active" onclick="setViewport('desktop', this)">Desktop</button>
+        <button class="seg-btn" onclick="setViewport('mobile', this)">Mobile (390px)</button>
+      </div>
+      <div class="seg-group" aria-label="Theme">
+        <button class="seg-btn active" onclick="setTheme('light', this)">Light</button>
+        <button class="seg-btn" onclick="setTheme('dark', this)">Dark</button>
+      </div>
+      <div class="seg-group" aria-label="Direction">
+        <button class="seg-btn active" onclick="setDir('ltr', this)">LTR</button>
+        <button class="seg-btn" onclick="setDir('rtl', this)">RTL</button>
+      </div>
+      <div class="seg-group" aria-label="Role">
+        <button class="seg-btn active" onclick="setRole('editor', this)">Owner / Editor</button>
+        <button class="seg-btn" onclick="setRole('member', this)">Member (Suggest)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div id="frame" class="device-frame">
+      <!-- App Topbar -->
+      <div class="app-topbar">
+        <div class="brand">
+          <div class="brand-icon">FT</div>
+          <span>My Family Tree</span>
+        </div>
+        <div class="nav-pills">
+          <button class="nav-pill">Tree</button>
+          <button class="nav-pill">Map</button>
+          <button class="nav-pill">Connect</button>
+          <button class="nav-pill active">Upload &amp; Analyze</button>
+        </div>
+        <div id="roleChip" class="role-pill">Role: Owner / Editor</div>
+      </div>
+
+      <!-- Flow Stepper & Propose-Only Notice -->
+      <div class="stepper">
+        <div class="step-tabs">
+          <button id="stepBtn1" class="step-tab active" onclick="showStep(1)">1. Upload &amp; Configure</button>
+          <button id="stepBtn2" class="step-tab" onclick="showStep(2)">2. AI Analyzing</button>
+          <button id="stepBtn3" class="step-tab" onclick="showStep(3)">3. Review &amp; Decide</button>
+        </div>
+        <div class="propose-banner">
+          <span>AI proposes only — nothing is added to the tree until you confirm.</span>
+        </div>
+      </div>
+
+      <!-- STEP 1: UPLOAD & CONFIGURE -->
+      <div id="step1" class="view active">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Upload family files for AI analysis</h2>
+            <p class="muted">Upload old photos, civil certificates, headstones, or letters. AI reads each file and proposes which relatives it belongs to and how to attach it.</p>
+
+            <div class="dropzone">
+              <div class="drop-icon">+</div>
+              <strong>Drop photos, PDFs, or text records here</strong>
+              <span class="muted small">JPG, PNG, WebP, PDF, TXT · Up to 10 MB per file · Staged privately until you decide</span>
+              <button class="btn tonal sm" onclick="showStep(2)">Browse files (3 sample files queued)</button>
+            </div>
+
+            <div class="file-list">
+              <div class="file-row">
+                <div class="file-thumb thumb-pdf">PDF</div>
+                <div class="file-meta">
+                  <div class="file-name">rivera_marriage_1926.pdf</div>
+                  <div class="muted small">1.4 MB · Civil registry scan</div>
+                </div>
+                <span class="small muted">Ready</span>
+              </div>
+              <div class="file-row">
+                <div class="file-thumb thumb-img">JPG</div>
+                <div class="file-meta">
+                  <div class="file-name">mateo_portrait_1924.jpg</div>
+                  <div class="muted small">820 KB · Studio portrait</div>
+                </div>
+                <span class="small muted">Ready</span>
+              </div>
+              <div class="file-row">
+                <div class="file-thumb thumb-doc">JPG</div>
+                <div class="file-meta">
+                  <div class="file-name">buenos_aires_letter_1931.jpg</div>
+                  <div class="muted small">2.1 MB · Handwritten family letter</div>
+                </div>
+                <span class="small muted">Ready</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Analysis settings</h3>
+            <div class="field">
+              <label>Personal AI Key (BYOK — Encrypted in Vault)</label>
+              <select>
+                <option>Google Gemini 2.5 Pro · Connected (Vision + PDF)</option>
+                <option>Anthropic Claude Sonnet · Connected (Vision + PDF)</option>
+                <option>OpenAI GPT-4o · Connected (Vision)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Optional branch focus</label>
+              <select>
+                <option>Whole tree (match all profiles)</option>
+                <option>Rivera branch (Mateo Rivera &amp; descendants)</option>
+                <option>Lindqvist branch (Henrik Lindqvist &amp; descendants)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Optional context note for AI</label>
+              <textarea rows="3" placeholder="e.g., Found in grandmother's album from Buenos Aires, 1920s–1930s">Found in grandmother's shoebox — mostly Buenos Aires records from the 1920s.</textarea>
+            </div>
+            <div class="why-box">
+              <strong>Privacy notice:</strong> Files are sent only to your selected AI provider using your personal key and held in private staging storage. Avoid uploading private ID documents of living individuals without consent.
+            </div>
+            <div class="small muted" style="margin-bottom:10px;">Tree storage quota: 42 MB / 500 MB used</div>
+            <button class="btn primary full" onclick="showStep(2)">Analyze 3 files</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: AI ANALYZING -->
+      <div id="step2" class="view">
+        <div class="card">
+          <h2>Analyzing uploaded files...</h2>
+          <p class="muted">Reading text, matching names/dates/places against your tree, and drafting reviewable proposals. Your tree has not been modified.</p>
+
+          <div class="file-list">
+            <div class="file-row">
+              <div class="file-thumb thumb-pdf">PDF</div>
+              <div class="file-meta">
+                <div class="file-name">rivera_marriage_1926.pdf — Complete (3 proposals drafted)</div>
+                <div class="muted small">Matched Mateo Rivera &amp; Elena Morales (94%) · Extracted 1926 marriage record + father name</div>
+                <div class="progress-track"><div class="progress-fill" style="width:100%"></div></div>
+              </div>
+              <button class="btn tonal sm" onclick="showStep(3)">Review</button>
+            </div>
+
+            <div class="file-row">
+              <div class="file-thumb thumb-img">JPG</div>
+              <div class="file-meta">
+                <div class="file-name">mateo_portrait_1924.jpg — Complete (2 proposals drafted)</div>
+                <div class="muted small">Matched Mateo Rivera (92%) · Suggested as Profile Portrait + Document</div>
+                <div class="progress-track"><div class="progress-fill" style="width:100%"></div></div>
+              </div>
+              <button class="btn tonal sm" onclick="selectFile(1); showStep(3)">Review</button>
+            </div>
+
+            <div class="file-row">
+              <div class="file-thumb thumb-doc">JPG</div>
+              <div class="file-meta">
+                <div class="file-name">buenos_aires_letter_1931.jpg — Reading handwriting &amp; matching tree (74%)</div>
+                <div class="muted small">Extracting dates, places, and mentioned relatives...</div>
+                <div class="progress-track"><div class="progress-fill" style="width:74%"></div></div>
+              </div>
+              <span class="small muted">Working...</span>
+            </div>
+          </div>
+
+          <div class="decision-footer">
+            <button class="btn ghost danger" onclick="showStep(1)">Cancel &amp; discard staged files</button>
+            <button class="btn primary" onclick="showStep(3)">Open Proposal Review (5 ready)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: REVIEW & DECIDE -->
+      <div id="step3" class="view">
+        <div class="file-tabs">
+          <button id="ftab0" class="file-tab active" onclick="selectFile(0)">
+            <span>rivera_marriage_1926.pdf</span>
+            <span class="count-pill">3 proposals</span>
+          </button>
+          <button id="ftab1" class="file-tab" onclick="selectFile(1)">
+            <span>mateo_portrait_1924.jpg</span>
+            <span class="count-pill">2 proposals</span>
+          </button>
+        </div>
+
+        <div class="split-review">
+          <!-- Left Pane: Preview + OCR Clues -->
+          <div class="card">
+            <h3 id="previewHeading">Source File Preview — rivera_marriage_1926.pdf</h3>
+            <div id="previewContent"></div>
+            <div class="why-box" id="ocrQuote"></div>
+            <div class="small muted">Staged privately in tree storage. Unaccepted files are automatically deleted when dismissed.</div>
+          </div>
+
+          <!-- Right Pane: Proposal Cards -->
+          <div>
+            <div id="proposalList" class="proposal-stack"></div>
+
+            <div class="decision-footer">
+              <div>
+                <strong id="summaryCount">2 proposals selected</strong>
+                <div class="small muted" id="summaryMode">Will apply directly to tree (undoable)</div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn ghost danger" onclick="discardAll()">Discard all</button>
+                <button id="applyBtn" class="btn primary" onclick="applySelected()">Apply 2 selected proposals</button>
+              </div>
+            </div>
+            <div id="toast" class="toast"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentFile = 0;
+    let currentRole = 'editor';
+
+    const files = [
+      {
+        name: 'rivera_marriage_1926.pdf',
+        previewHtml: `
+          <div class="doc-preview-box">
+            <div class="doc-preview-stamp">Registro Civil — Sección 4 · Buenos Aires · 1926</div>
+            <p style="margin:0 0 8px;">On <span class="hl">15 June 1926</span>, appeared before this civil office <span class="hl">Mateo Rivera</span> (born in Lisbon, cartographer) and <span class="hl">Elena Morales</span> (born in Seville, daughter of <span class="hl">Joaquin Morales</span>) to register their marriage.</p>
+            <p style="margin:0; font-size:12px; opacity:0.8;">Archive copy · Folio 118 · Entry 42</p>
+          </div>`,
+        ocr: '<strong>Extracted clues:</strong> Names "Mateo Rivera" &amp; "Elena Morales", marriage date "1926-06-15", place "Registro Civil Sec. 4, Buenos Aires", bride\'s father "Joaquin Morales".',
+        proposals: [
+          {
+            id: 'p1',
+            kind: 'Attach File',
+            confidence: 'Strong Match · 94%',
+            confClass: 'conf-high',
+            title: 'Attach certificate as Document',
+            people: [
+              { initials: 'MR', name: 'Mateo Rivera', sex: 'm' },
+              { initials: 'EM', name: 'Elena Morales', sex: 'f' }
+            ],
+            overridePerson: 'Mateo Rivera & Elena Morales (Both spouses)',
+            howToAdd: 'Attach as Document (both spouses)',
+            docTitle: 'Marriage Certificate — Buenos Aires (1926)',
+            why: 'Names, Lisbon/Seville birthplaces, and 1926 Buenos Aires marriage match both existing profiles.',
+            status: 'accepted'
+          },
+          {
+            id: 'p2',
+            kind: 'Field Update',
+            confidence: 'Strong Match · 91%',
+            confClass: 'conf-high',
+            title: 'Enrich Union Marriage Place',
+            people: [{ initials: 'MR', name: 'Mateo Rivera & Elena Morales', sex: 'm' }],
+            diffOld: 'Buenos Aires, Argentina',
+            diffNew: 'Registro Civil Sec. 4, Buenos Aires, Argentina',
+            why: 'Record specifies the exact civil registry office for the existing 1926-06-15 marriage.',
+            status: 'accepted'
+          },
+          {
+            id: 'p3',
+            kind: 'New Person',
+            confidence: 'Review · 76%',
+            confClass: 'conf-med',
+            title: 'Create New Relative: Joaquin Morales',
+            people: [{ initials: 'JM', name: 'Joaquin Morales (Proposed)', sex: 'm' }],
+            relation: 'Father of Elena Morales',
+            why: 'Listed as bride\'s father on line 4; no parents are currently recorded for Elena Morales.',
+            status: 'pending'
+          }
+        ]
+      },
+      {
+        name: 'mateo_portrait_1924.jpg',
+        previewHtml: `
+          <div class="portrait-mock">
+            <div class="portrait-circle">MR</div>
+            <div style="font-size:12px; font-weight:600;">Studio Portrait · Buenos Aires, 1924</div>
+            <div style="font-size:11px; opacity:0.85;">Back caption: "Mateo Rivera, age 26"</div>
+          </div>`,
+        ocr: '<strong>Extracted clues:</strong> Handwritten back caption "Mateo Rivera, age 26" + studio imprint "Foto Central, Buenos Aires, 1924".',
+        proposals: [
+          {
+            id: 'p4',
+            kind: 'Profile Photo',
+            confidence: 'Strong Match · 92%',
+            confClass: 'conf-high',
+            title: 'Set as Profile Portrait',
+            people: [{ initials: 'MR', name: 'Mateo Rivera (1898–1974)', sex: 'm' }],
+            overridePerson: 'Mateo Rivera',
+            howToAdd: 'Set as Profile Photo + Attach to Documents',
+            docTitle: 'Studio Portrait — Buenos Aires (1924)',
+            why: 'Age 26 in 1924 matches Mateo Rivera\'s birth year (1898) and arrival in Buenos Aires (1923).',
+            status: 'accepted'
+          },
+          {
+            id: 'p5',
+            kind: 'Custom Fact',
+            confidence: 'Review · 78%',
+            confClass: 'conf-med',
+            title: 'Add Biography / Residence Note',
+            people: [{ initials: 'MR', name: 'Mateo Rivera', sex: 'm' }],
+            diffOld: '(No 1924 residence fact)',
+            diffNew: 'Residence (1924): Buenos Aires, Argentina (portrait studio imprint)',
+            why: 'Corroborates residence in Buenos Aires in 1924.',
+            status: 'pending'
+          }
+        ]
+      }
+    ];
+
+    function showStep(n) {
+      [1, 2, 3].forEach(i => {
+        document.getElementById('step' + i).classList.toggle('active', i === n);
+        document.getElementById('stepBtn' + i).classList.toggle('active', i === n);
+      });
+      if (n === 3) renderReview();
+    }
+
+    function selectFile(idx) {
+      currentFile = idx;
+      document.getElementById('ftab0').classList.toggle('active', idx === 0);
+      document.getElementById('ftab1').classList.toggle('active', idx === 1);
+      renderReview();
+    }
+
+    function renderReview() {
+      const f = files[currentFile];
+      document.getElementById('previewHeading').textContent = 'Source File Preview — ' + f.name;
+      document.getElementById('previewContent').innerHTML = f.previewHtml;
+      document.getElementById('ocrQuote').innerHTML = f.ocr;
+
+      const list = document.getElementById('proposalList');
+      list.innerHTML = f.proposals.map((p, idx) => {
+        const cls = p.status === 'accepted' ? 'accepted' : (p.status === 'skipped' ? 'skipped' : '');
+        const chips = p.people.map(pe => `
+          <span class="person-chip">
+            <span class="av-dot ${pe.sex === 'f' ? 'av-f' : 'av-m'}">${pe.initials}</span>
+            ${pe.name}
+          </span>`).join('');
+
+        const controls = p.howToAdd ? `
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+            <div class="field" style="margin:0;">
+              <label>Assign to person</label>
+              <select onchange="updateField(${idx}, 'overridePerson', this.value)">
+                <option selected>${p.overridePerson}</option>
+                <option>Mateo Rivera</option>
+                <option>Elena Morales</option>
+                <option>Carlos Rivera</option>
+                <option>+ Create new person...</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label>How to add file</label>
+              <select onchange="updateField(${idx}, 'howToAdd', this.value)">
+                <option selected>${p.howToAdd}</option>
+                <option>Attach as Document only</option>
+                <option>Set as Profile Photo only</option>
+                <option>Set as Profile Photo + Attach to Documents</option>
+                <option>Attach to both spouses</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin:8px 0 0;">
+            <label>Document title (editable)</label>
+            <input type="text" value="${p.docTitle}" oninput="updateField(${idx}, 'docTitle', this.value)" />
+          </div>` : '';
+
+        const diff = p.diffNew ? `
+          <div class="diff-box">
+            <div class="diff-old">Current: ${p.diffOld}</div>
+            <div class="diff-new">Proposed: ${p.diffNew}</div>
+          </div>` : '';
+
+        const rel = p.relation ? `
+          <div class="field" style="margin:6px 0 0;">
+            <label>Proposed relationship</label>
+            <select>
+              <option selected>${p.relation}</option>
+              <option>Brother of Elena Morales</option>
+              <option>Uncle of Elena Morales</option>
+              <option>Unlinked / witness only (skip creating person)</option>
+            </select>
+          </div>` : '';
+
+        return `
+          <div class="proposal-card ${cls}">
+            <div class="prop-head">
+              <strong>${p.title}</strong>
+              <span class="conf-badge ${p.confClass}">${p.confidence}</span>
+            </div>
+            <div class="person-chips">${chips}</div>
+            ${controls}
+            ${diff}
+            ${rel}
+            <div class="why-box"><strong>Why AI proposes this:</strong> ${p.why}</div>
+            <div class="prop-actions">
+              <span class="small muted">Status: <strong>${p.status === 'accepted' ? 'Selected to apply' : p.status === 'skipped' ? 'Skipped' : 'Waiting for your decision'}</strong></span>
+              <div style="display:flex; gap:6px;">
+                <button class="btn sm ${p.status === 'skipped' ? 'danger' : 'ghost'}" onclick="setPropStatus(${idx}, 'skipped')">Skip</button>
+                <button class="btn sm ${p.status === 'accepted' ? 'primary' : 'tonal'}" onclick="setPropStatus(${idx}, 'accepted')">${p.status === 'accepted' ? 'Accepted ✓' : 'Accept'}</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+
+      updateSummary();
+    }
+
+    function updateField(idx, key, val) {
+      files[currentFile].proposals[idx][key] = val;
+    }
+
+    function setPropStatus(idx, st) {
+      const cur = files[currentFile].proposals[idx].status;
+      files[currentFile].proposals[idx].status = (cur === st) ? 'pending' : st;
+      document.getElementById('toast').classList.remove('show');
+      renderReview();
+    }
+
+    function updateSummary() {
+      const allProps = files.flatMap(f => f.proposals);
+      const count = allProps.filter(p => p.status === 'accepted').length;
+      document.getElementById('summaryCount').textContent = `${count} proposal${count === 1 ? '' : 's'} selected across ${files.length} files`;
+      const isEditor = currentRole === 'editor';
+      document.getElementById('summaryMode').textContent = isEditor
+        ? 'Owner/Editor mode: selected items apply directly to the tree (with undo).'
+        : 'Member mode: selected items convert into standard tree suggestions for approval.';
+      const btn = document.getElementById('applyBtn');
+      btn.disabled = count === 0;
+      btn.textContent = isEditor
+        ? `Apply ${count} selected proposal${count === 1 ? '' : 's'}`
+        : `Submit ${count} suggestion${count === 1 ? '' : 's'} for review`;
+    }
+
+    function applySelected() {
+      const count = files.flatMap(f => f.proposals).filter(p => p.status === 'accepted').length;
+      const toast = document.getElementById('toast');
+      toast.textContent = currentRole === 'editor'
+        ? `Applied ${count} confirmed proposal(s) to the tree and moved accepted files to permanent storage. Skipped items were left untouched.`
+        : `Submitted ${count} confirmed proposal(s) as tree suggestions for editor/owner approval.`;
+      toast.classList.add('show');
+    }
+
+    function discardAll() {
+      files.forEach(f => f.proposals.forEach(p => { p.status = 'skipped'; }));
+      renderReview();
+      const toast = document.getElementById('toast');
+      toast.textContent = 'All proposals dismissed. No changes were made to your tree and staged files were cleared.';
+      toast.classList.add('show');
+    }
+
+    function setViewport(mode, btn) {
+      activateSeg(btn);
+      document.getElementById('frame').classList.toggle('mobile', mode === 'mobile');
+    }
+    function setTheme(theme, btn) {
+      activateSeg(btn);
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+    function setDir(dir, btn) {
+      activateSeg(btn);
+      document.documentElement.setAttribute('dir', dir);
+    }
+    function setRole(role, btn) {
+      activateSeg(btn);
+      currentRole = role;
+      document.getElementById('roleChip').textContent = role === 'editor' ? 'Role: Owner / Editor' : 'Role: Member (Suggest)';
+      updateSummary();
+    }
+    function activateSeg(btn) {
+      Array.from(btn.parentElement.children).forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    renderReview();
+  </script>
+</body>
+</html>
