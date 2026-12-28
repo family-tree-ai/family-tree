@@ -70,6 +70,14 @@ Summary of the status lifecycle:
 4. **`In Review`** (`status:in-review`) — Set when the PR is open and ready for review; completed checklist items checked off.
 5. **`Done`** (`status:done`) — Issue closed automatically on PR merge (`Closes #<number>`) or closed manually once verified.
 
+## Project-Local Agent Skills (`.agents/skills/`)
+
+Repository-scoped Antigravity skills live under `.agents/skills/` and are discovered only inside `family-tree-ai/family-tree`:
+
+| Skill | Path | Purpose |
+|---|---|---|
+| `implement-next-tasks` | [`.agents/skills/implement-next-tasks/SKILL.md`](../.agents/skills/implement-next-tasks/SKILL.md) | Prompts the user first for how many tasks (`N`) they agree to implement in parallel, discovers and ranks eligible unblocked GitHub Issues by Priority, and executes `1` task directly or `N > 1` tasks in parallel using isolated git worktrees from `develop`, full ticket lifecycle updates, `docs/` updates, verification gates, and PRs targeting `develop`. |
+
 ## Visual & UI Change Process (Mockup-First)
 
 1. **Design Mockup First:** Every new screen or visual redesign starts as an HTML mockup (saved in `docs/mockups/`) and requires explicit approval before coding.

@@ -67,6 +67,7 @@ Because the repository is public, multiple defense-in-depth layers protect perso
 
 ```text
 family-tree/
+├── .agents/skills/             # Project-local Antigravity agent skills
 ├── .github/workflows/
 │   └── deploy.yml              # GitHub Actions workflow deploying main to GitHub Pages
 ├── docs/                       # Application documentation & HTML design mockups
