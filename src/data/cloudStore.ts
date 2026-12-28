@@ -14,17 +14,21 @@ import {
   type ResearchProposalEntry,
   type Role,
   type SystemAdminOverview,
+  type TreeConnectionEntry,
   type TreeInvite,
   type TreeMemberDetail,
   type TreeMembership,
   type TreeRole,
   type TreeVisibility,
   type UserApiKey,
+  type WorkerAlertEntry,
+  type LinkedTreeBranchesPayload,
 } from '../lib/supabase';
 import type { AiProvider } from '../lib/aiKeys';
 import { generateInviteCode } from '../lib/invites';
 import { diffData, type Change } from '../lib/diff';
 import { prefs } from '../lib/prefs';
+import { DEFAULT_QUOTAS, inferMimeType, type PlatformQuotas } from '../lib/quotas';
 
 export interface Suggestion {
   id: string;
@@ -248,23 +252,46 @@ export class CloudStore {
     this.snapshot = next;
   }
 
+  async checkTreeUploadQuota(fileBytes: number, mimeType: string, treeId: string = this.activeTreeId): Promise<void> {
+    must(
+      await sb().rpc('check_tree_upload_quota', {
+        p_tree_id: treeId,
+        p_file_bytes: fileBytes,
+        p_mime_type: mimeType,
+      }),
+    );
+  }
+
+  async getPlatformQuotas(): Promise<PlatformQuotas> {
+    try {
+      const { data } = await sb().from('platform_quotas').select('*').eq('id', 1).maybeSingle();
+      return (data as PlatformQuotas | null) ?? DEFAULT_QUOTAS;
+    } catch {
+      return DEFAULT_QUOTAS;
+    }
+  }
+
   async uploadPhoto(personId: string, blob: Blob): Promise<string> {
+    const mime = blob.type || 'image/jpeg';
+    await this.checkTreeUploadQuota(blob.size, mime);
     const path = storageObjectPath(this.activeTreeId, 'photo', personId, 'photo.jpg');
     must(
       await sb()
         .storage.from('photos')
-        .upload(path, blob, { contentType: blob.type || 'image/jpeg', cacheControl: '31536000', upsert: false }),
+        .upload(path, blob, { contentType: mime, cacheControl: '31536000', upsert: false }),
     );
     return sb().storage.from('photos').getPublicUrl(path).data.publicUrl;
   }
 
   /** Stores a document or picture for a person; the file name stays random so the address can't be guessed. */
   async uploadFile(personId: string, blob: Blob, fileName: string): Promise<string> {
+    const mime = inferMimeType(fileName, blob.type || '') || 'application/octet-stream';
+    await this.checkTreeUploadQuota(blob.size, mime);
     const path = storageObjectPath(this.activeTreeId, 'doc', personId, fileName);
     must(
       await sb()
         .storage.from('photos')
-        .upload(path, blob, { contentType: blob.type || 'application/octet-stream', cacheControl: '31536000', upsert: false }),
+        .upload(path, blob, { contentType: mime, cacheControl: '31536000', upsert: false }),
     );
     return sb().storage.from('photos').getPublicUrl(path).data.publicUrl;
   }
@@ -705,6 +732,30 @@ export class CloudStore {
     must(await sb().rpc('system_admin_gdpr_purge_user_keys', { p_user_id: userId, p_reason: reason }));
   }
 
+  // ---------- Background Worker Alerts & Sweeper (Issue #37) ----------
+
+  async listWorkerAlerts(unresolvedOnly = true, limit = 50): Promise<WorkerAlertEntry[]> {
+    const rows = must(
+      await sb().rpc('system_admin_list_alerts', {
+        p_unresolved_only: unresolvedOnly,
+        p_limit: limit,
+      }),
+    ) as WorkerAlertEntry[] | null;
+    return rows ?? [];
+  }
+
+  async resolveWorkerAlert(alertId: string): Promise<void> {
+    must(await sb().rpc('system_admin_resolve_alert', { p_alert_id: alertId }));
+  }
+
+  async sweepStuckJobs(staleSeconds = 120): Promise<{ swept_count: number; requeued_count: number; failed_count: number }> {
+    return must(await sb().rpc('system_admin_sweep_stuck_jobs', { p_stale_seconds: staleSeconds })) as {
+      swept_count: number;
+      requeued_count: number;
+      failed_count: number;
+    };
+  }
+
   // ---------- Cloud AI Research Runner & Private Proposals (Issue #26) ----------
 
   async listMyResearchRuns(treeId: string = this.activeTreeId): Promise<ResearchJobEntry[]> {
@@ -916,6 +967,34 @@ export class CloudStore {
     }));
     for (const part of chunks(decisionRows, 200)) must(await sb().from('finding_decisions').upsert(part));
     this.snapshot = { people, unions: data.unions };
+  }
+
+  // ---------- Cross-Tree Connections (Issue #28) ----------
+
+  async listTreeConnections(treeId: string = this.activeTreeId): Promise<TreeConnectionEntry[]> {
+    const res = await sb().rpc('list_tree_connections', { p_tree_id: treeId });
+    if (res.error) return [];
+    return (res.data as TreeConnectionEntry[]) ?? [];
+  }
+
+  async decideTreeConnection(
+    connectionId: string,
+    decision: 'approve' | 'reject' | 'disconnect',
+    treeId: string = this.activeTreeId,
+  ): Promise<{ id: string; status: string }> {
+    return must(
+      await sb().rpc('decide_tree_connection', {
+        p_connection_id: connectionId,
+        p_tree_id: treeId,
+        p_decision: decision,
+      }),
+    ) as { id: string; status: string };
+  }
+
+  async getLinkedTreeBranches(treeId: string = this.activeTreeId): Promise<LinkedTreeBranchesPayload> {
+    const res = await sb().rpc('get_linked_tree_branches', { p_tree_id: treeId });
+    if (res.error || !res.data) return { links: [], branches: [] };
+    return res.data as LinkedTreeBranchesPayload;
   }
 }
 

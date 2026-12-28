@@ -10,6 +10,7 @@ import { displayName, isRtl, lifeSpan, relationLabel } from '../lib/i18n';
 import { useLang } from '../lib/LangContext';
 import { Avatar } from './Avatar';
 import { Icon } from './Icons';
+import type { ConnectedPersonMeta } from '../lib/connectedTrees';
 
 interface Props {
   graph: FamilyGraph;
@@ -36,10 +37,14 @@ interface Props {
   chain?: string[];
   /** wide view: fade everyone not on the chain */
   dimOthers?: boolean;
+  /** connected trees: metadata for merged deceased people from linked trees */
+  connectedMeta?: Record<string, ConnectedPersonMeta>;
+  /** connected trees: local shared-ancestor IDs bridging to another tree */
+  bridgePersonIds?: Set<string>;
 }
 
 export function TreeView({
-  graph, relations, focusId, viewerId, selectedId, side, up, down, onSelect, panelOpen, overview, badges, ghosts, leaves, dimmed, keepView, chain, dimOthers,
+  graph, relations, focusId, viewerId, selectedId, side, up, down, onSelect, panelOpen, overview, badges, ghosts, leaves, dimmed, keepView, chain, dimOthers, connectedMeta, bridgePersonIds,
 }: Props) {
   const { lang, t } = useLang();
   const rtl = isRtl(lang);
@@ -228,6 +233,10 @@ export function TreeView({
           if (dimmed?.has(n.id)) classes.push('dim');
           if (n.onChain) classes.push('on-chain');
           if (dimOthers && joinedWith && chain && chain.length > 1 && !n.onChain) classes.push('dim');
+          const connInfo = connectedMeta?.[n.id];
+          const isBridge = bridgePersonIds?.has(n.id);
+          if (connInfo) classes.push('connected-remote');
+          if (isBridge) classes.push('connected-bridge');
           const branch = ghost || badges ? 0 : graph.branchSize(n.id);
           const pending = badges?.[n.id] ?? 0;
           return (
@@ -236,15 +245,17 @@ export function TreeView({
               className={classes.join(' ')}
               style={{ width: CARD_W, height: CARD_H, transform: `translate(${n.x - CARD_W / 2}px, ${n.y - CARD_H / 2}px)` }}
               onClick={() => onSelect(n.id)}
-              title={displayName(p, lang)}
+              title={connInfo ? `${displayName(p, lang)} (${connInfo.treeName})` : displayName(p, lang)}
             >
               <Avatar person={p} size={46} />
               <span className="card-text">
                 <span className="card-name">{displayName(p, lang)}</span>
                 <span className="card-years">{lifeSpan(p, lang)}</span>
                 {ghost ? <span className="card-rel ghost-tag">{t('ghostTag')}</span>
+                  : connInfo ? <span className="card-rel conn-tag">{connInfo.treeName}</span>
                   : label && <span className={`card-rel${rel?.kind.k === 'self' ? ' me' : ''}`}>{label}</span>}
               </span>
+              {isBridge && <span className="card-bridge-icon" title={t('connectLinkedBadge')}><Icon name="link" size={14} /></span>}
               {n.added && <span className="card-added" title={t('addedFromTree', { name: graph.get(joinedWith) ? displayName(graph.get(joinedWith)!, lang) : '' })}>+</span>}
               {pending > 0 && <span className="card-badge" aria-label={t('pendingForPerson', { n: String(pending) })}>{pending}</span>}
               {leaves?.has(n.id) && <span className="leaf-tag">{t('leafTag')}</span>}

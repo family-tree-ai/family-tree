@@ -27,6 +27,7 @@ Defined in [`.env.example`](../.env.example):
 |---|---|---|---|
 | `VITE_SUPABASE_URL` | Cloud mode / CI builds | Public | Supabase project URL (`https://<project-ref>.supabase.co`) |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Cloud mode / CI builds | Public | Supabase publishable/anon API key (safe for client bundles; protected by RLS) |
+| `VITE_TURNSTILE_SITE_KEY` | Optional (Cloud mode) | Public | Cloudflare Turnstile public sitekey; enables bot protection on sign-in/magic-link, invite-join, and GEDCOM import (paired with Edge Function secrets `TURNSTILE_SECRET` and `TURNSTILE_HOSTNAMES`) |
 | `VITE_BACKEND` | Optional (local dev) | Local only | Set to `local` to force offline `localStorage` prototype mode even when Supabase keys are set |
 
 > **Security Rule:** Secret keys (Supabase `service_role` key, database password, Google OAuth Client Secret, personal AI API keys) are **never** stored in `.env*` files committed to the repo, never prefixed with `VITE_`, and never shared in chat.

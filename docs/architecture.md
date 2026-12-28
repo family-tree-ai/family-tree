@@ -105,7 +105,8 @@ family-tree/
 
 ## Planned Target Architecture
 
-As tracked under GitHub Issue `#9` (Cloud Deployment & CI/CD Epic) and `PARTNER-HANDOFF.md` Section 8, the architecture is planned to evolve in two major directions:
+As tracked under GitHub Issue `#9` (Cloud Deployment & CI/CD Epic), `#37` (Background Worker Runtime), and `PARTNER-HANDOFF.md` Section 8, the architecture evolves in three major directions:
 
 1. **Cloudflare Workers + Isolated Environments:** Move static hosting from GitHub Pages to **Cloudflare Workers with Static Assets** with dedicated `develop` and `production` environments, automated Supabase CLI migrations, and a Worker layer that exposes public tree content (deceased individuals) to search engines and AI bots.
 2. **Multi-Tree Global Platform ("My Family Tree"):** Partition all data by `tree_id` with three roles (`viewer`, `editor`, `owner`), per-tree visibility (`private` / `public`), invite links, user-supplied AI research keys (Anthropic, OpenAI, Google Gemini), and a nightly cross-tree connection matching engine.
+3. **Durable Background Worker Runtime (ADR 0001):** Multi-minute AI research runs execute via a Postgres-backed durable job queue (`research_runs` with `FOR UPDATE SKIP LOCKED`) and resumable chunked Supabase Edge Function worker (`supabase/functions/research-worker/index.ts`), with exponential backoff retries, per-step & overall timeouts, heartbeats, stuck-job recovery (`sweep_stuck_research_runs`), idempotent proposal writes, token/spend accounting, and operator alerting (`worker_alerts`). See [`docs/adr/0001-background-worker-runtime.md`](adr/0001-background-worker-runtime.md).

@@ -3,6 +3,7 @@ import type { FamilyGraph } from '../lib/graph';
 import type { RelationFinder } from '../lib/relation';
 import type { TreeInvite, TreeMemberDetail, TreeRole } from '../lib/supabase';
 import { buildInviteUrl, buildWhatsAppShareUrl, renderInviteQrDataUrl } from '../lib/invites';
+import { formatAbuseError } from '../lib/quotas';
 import { displayName, relationLabel, type MsgKey } from '../lib/i18n';
 import { useLang } from '../lib/LangContext';
 
@@ -52,7 +53,7 @@ export function FamilyInvites({
     try {
       await onCreateInvite(defaultRole);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(formatAbuseError(e, t));
     } finally {
       setCreating(false);
     }

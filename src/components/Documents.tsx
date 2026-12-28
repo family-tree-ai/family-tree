@@ -4,11 +4,10 @@ import { displayName, isRtl } from '../lib/i18n';
 import { useLang } from '../lib/LangContext';
 import { compressImage } from '../lib/image';
 import { docKind, newId } from '../lib/ops';
+import { formatAbuseError, validateUploadFile } from '../lib/quotas';
 import { swipeHandlers } from '../lib/useMobile';
 import { Icon } from './Icons';
 import { TrText } from '../lib/translate';
-
-const MAX_FILE = 20 * 1024 * 1024;
 
 /** A link that downloads the file instead of opening it (Supabase honours ?download=<name>). */
 export function downloadHref(doc: PersonDoc): string {
@@ -116,9 +115,18 @@ export function DocumentsGallery({ person, editMode, startIndex, startAdding, up
   const pick = (files: FileList | null) => {
     setError('');
     const list = [...(files ?? [])];
-    const tooBig = list.filter((f) => f.size > MAX_FILE);
-    if (tooBig.length) setError(`${t('fileTooBig')}: ${tooBig.map((f) => f.name).join(', ')}`);
-    setPending((cur) => [...cur, ...list.filter((f) => f.size <= MAX_FILE).map((file) => ({ file, title: '' }))]);
+    const valid: Pending[] = [];
+    const errors: string[] = [];
+    for (const file of list) {
+      const check = validateUploadFile(file);
+      if (!check.ok) {
+        errors.push(`${formatAbuseError(new Error(check.code), t)} (${file.name})`);
+      } else {
+        valid.push({ file, title: '' });
+      }
+    }
+    if (errors.length) setError(errors.join(' · '));
+    setPending((cur) => [...cur, ...valid]);
   };
 
   const save = async () => {
@@ -150,7 +158,7 @@ export function DocumentsGallery({ person, editMode, startIndex, startAdding, up
       setPending([]);
       setAdding(false);
     } catch (e) {
-      setError(String((e as Error)?.message ?? e));
+      setError(formatAbuseError(e, t));
     } finally {
       setBusy(false);
     }

@@ -6,6 +6,9 @@ import { LANGS, isRtl, translate, type Lang, type MsgKey } from '../lib/i18n';
 import { LangContext, useLang } from '../lib/LangContext';
 import { parseJoinCodeFromHash } from '../lib/invites';
 import { initialLang, prefs } from '../lib/prefs';
+import { formatAbuseError } from '../lib/quotas';
+import { isTurnstileEnabled, verifyTurnstileToken } from '../lib/turnstile';
+import { TurnstileWidget } from './TurnstileWidget';
 
 const OnboardingWizard = lazy(() => import('./OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })));
 const LandingPage = lazy(() => import('./LandingPage').then((m) => ({ default: m.LandingPage })));
@@ -190,6 +193,10 @@ function SignIn({ langSelect, onGuest }: { langSelect: ReactNode; onGuest: () =>
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState('');
   const [invitePreview, setInvitePreview] = useState<InvitePreview | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const hasInviteCode = Boolean(parseJoinCodeFromHash(location.hash));
+  const requireTurnstile = hasInviteCode && isTurnstileEnabled();
 
   useEffect(() => {
     const code = parseJoinCodeFromHash(location.hash);
@@ -211,16 +218,24 @@ function SignIn({ langSelect, onGuest }: { langSelect: ReactNode; onGuest: () =>
   const signInGoogle = async () => {
     setBusy(true);
     setAuthError('');
-    const { error } = await supabase!.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo },
-    });
-    if (error) {
-      setAuthError(error.message);
+    try {
+      if (requireTurnstile) {
+        await verifyTurnstileToken(turnstileToken, 'invite_join');
+      }
+      const { error } = await supabase!.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo },
+      });
+      if (error) {
+        setAuthError(formatAbuseError(error, t));
+        setBusy(false);
+      }
+    } catch (err) {
+      setAuthError(formatAbuseError(err, t));
       setBusy(false);
+      if (requireTurnstile) setTurnstileReset((n) => n + 1);
     }
   };
-
   const inviterName = invitePreview?.inviter_name || 'A family member';
   const inviterInitials = inviterName
     .split(/\s+/)
@@ -250,7 +265,7 @@ function SignIn({ langSelect, onGuest }: { langSelect: ReactNode; onGuest: () =>
       <h2>{t('signInTitle')}</h2>
       <p className="muted">{t('signInText')}</p>
 
-      <button className="btn google-btn" onClick={signInGoogle} disabled={busy}>
+      <button className="btn google-btn" onClick={signInGoogle} disabled={busy || (requireTurnstile && !turnstileToken)}>
         <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
           <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
           <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
@@ -260,6 +275,9 @@ function SignIn({ langSelect, onGuest }: { langSelect: ReactNode; onGuest: () =>
         {t('signInGoogle')}
       </button>
 
+      {requireTurnstile && (
+        <TurnstileWidget action="invite_join" resetSignal={turnstileReset} onToken={setTurnstileToken} />
+      )}
       {authError && <p className="error">{authError}</p>}
 
       <div className="auth-or">{t('or')}</div>

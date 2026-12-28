@@ -3,6 +3,7 @@ import type { FamilyData } from '../types';
 import { AI_PROVIDERS, formatUsd, type AiProvider } from '../lib/aiKeys';
 import { filterResearchTargets, type ResearchScope } from '../lib/researchEngine';
 import { mergeMultiModelProposals } from '../lib/proposalMerge';
+import { formatAbuseError } from '../lib/quotas';
 import type { ResearchJobEntry, ResearchProposalEntry, UserApiKey } from '../lib/supabase';
 import { cloudStore } from '../data/cloudStore';
 import { useLang } from '../lib/LangContext';
@@ -80,7 +81,7 @@ export function ResearchRunnerModal({ data, currentPersonId, onOpenAiKeys, onSug
       await loadAll();
       setMsg(t('researchRunStarted'));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(formatAbuseError(e, t));
     } finally {
       setBusy(false);
     }
