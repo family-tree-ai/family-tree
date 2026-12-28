@@ -249,3 +249,84 @@ export interface Profile {
   } | null;
   created_at: string;
 }
+
+export type TreeConnectionStatus =
+  | 'suggested'
+  | 'source_approved'
+  | 'target_approved'
+  | 'linked'
+  | 'rejected'
+  | 'disconnected';
+
+export interface ConnectionPersonSnapshot {
+  id: string;
+  firstName: string;
+  lastName: string;
+  firstNameHe?: string | null;
+  lastNameHe?: string | null;
+  marriedName?: string | null;
+  marriedNameHe?: string | null;
+  nativeLang?: string | null;
+  sex: string;
+  birthDate?: string | null;
+  birthPlace?: string | null;
+  deathDate?: string | null;
+  deathPlace?: string | null;
+  spouses?: string[];
+  children?: string[];
+  parents?: string[];
+}
+
+export interface TreeConnectionEntry {
+  id: string;
+  status: TreeConnectionStatus;
+  match_score: number | null;
+  match_details: {
+    reasons?: {
+      kind: 'match' | 'difference';
+      attribute: string;
+      detail: string;
+      weight: number;
+    }[];
+    sharedKeys?: string[];
+    needsAiVerification?: boolean;
+  };
+  ai_verified: boolean;
+  ai_verdict: { same_person?: boolean; confidence?: number; reason?: string } | null;
+  my_side: 'source' | 'target';
+  my_tree_id: string;
+  my_tree_name: string;
+  other_tree_id: string;
+  other_tree_name: string;
+  my_person_id: string;
+  other_person_id: string;
+  my_person: ConnectionPersonSnapshot | null;
+  other_person: ConnectionPersonSnapshot | null;
+  my_approved: boolean;
+  other_approved: boolean;
+  linked_at: string | null;
+  disconnected_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LinkedTreeBranch {
+  connection_id: string;
+  local_person_id: string;
+  remote_tree_id: string;
+  remote_tree_name: string;
+  remote_person_id: string;
+  people: Record<string, import('../types').Person>;
+  unions: Record<string, import('../types').Union>;
+}
+
+export interface LinkedTreeBranchesPayload {
+  links: {
+    connection_id: string;
+    local_person_id: string;
+    remote_tree_id: string;
+    remote_tree_name: string;
+    remote_person_id: string;
+  }[];
+  branches: LinkedTreeBranch[];
+}

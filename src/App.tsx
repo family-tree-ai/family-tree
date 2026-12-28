@@ -16,10 +16,13 @@ import {
   type PendingUser,
   type Profile,
   type Role,
+  type TreeConnectionEntry,
   type TreeInvite,
   type TreeMemberDetail,
   type TreeMembership,
+  type LinkedTreeBranch,
 } from './lib/supabase';
+import { buildLocalDemoConnection, isConnectedPersonId, mergeLinkedBranches } from './lib/connectedTrees';
 import { parseJoinCodeFromHash } from './lib/invites';
 import { LocalStore } from './data/store';
 import { cloudStore, type Suggestion } from './data/cloudStore';
@@ -60,6 +63,7 @@ const ResearchRunnerModal = lazy(() => import('./components/ResearchRunnerModal'
 const OnboardingWizard = lazy(() => import('./components/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })));
 const DocumentsGallery = lazy(() => import('./components/Documents').then((m) => ({ default: m.DocumentsGallery })));
 const ExportDialog = lazy(() => import('./components/ExportDialog').then((m) => ({ default: m.ExportDialog })));
+const ConnectionsView = lazy(() => import('./components/ConnectionsView').then((m) => ({ default: m.ConnectionsView })));
 
 const initialsOf = (name?: string | null) =>
   (name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -184,7 +188,10 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [urlReady, setUrlReady] = useState(false);
   /** where the tree is centred when nobody is picked (the viewer, or for guests the family's home person) */
   const [homeId, setHomeId] = useState('');
-  const [view, setView] = useState<'tree' | 'admin' | 'map'>('tree');
+  const [view, setView] = useState<'tree' | 'admin' | 'map' | 'connect'>('tree');
+  const [treeConnections, setTreeConnections] = useState<TreeConnectionEntry[]>([]);
+  const [linkedBranches, setLinkedBranches] = useState<LinkedTreeBranch[]>([]);
+  const [localDemoBranch, setLocalDemoBranch] = useState<LinkedTreeBranch | null>(null);
   const mobile = useIsMobile();
   const [adminTab, setAdminTab] = useState<AdminTab>('suggestions');
   const [form, setForm] = useState<FormState | null>(null);
@@ -268,12 +275,30 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
         setFocusId(has(linkedFocus) ? linkedFocus : has(linked) ? linked : center);
         const linkedView = params.get('view');
         if (linkedView === 'map' && !namesOnly) setView('map');
+        if (linkedView === 'connect' && !namesOnly && !isGuest) setView('connect');
         if (isAdmin && (linkedView === 'admin' || linkedView === 'review' || linkedView === 'research-tree')) {
           const tab = oneOf<AdminTab>('suggestions', 'research', 'researchTree', 'users', 'import')(params.get('tab'));
           setView('admin');
           setAdminTab(linkedView === 'review' ? 'research' : linkedView === 'research-tree' ? 'researchTree' : tab ?? 'suggestions');
         }
         setUrlReady(true);
+        if (!cloud || cloud.sampleMode) {
+          const demo = buildLocalDemoConnection(d);
+          setTreeConnections(demo ? [demo.connection] : []);
+          setLocalDemoBranch(demo ? demo.branch : null);
+          setLinkedBranches([]);
+        } else if (!isGuest && !namesOnly) {
+          const [conns, branchPayload] = await Promise.all([
+            cloudStore.listTreeConnections(),
+            cloudStore.getLinkedTreeBranches(),
+          ]);
+          if (cancelled) return;
+          setTreeConnections(conns);
+          setLinkedBranches(branchPayload.branches);
+        } else {
+          setTreeConnections([]);
+          setLinkedBranches([]);
+        }
         if (cloud && isEditor) {
           const [f, dec, sug, mems] = await Promise.all([
             cloudStore.loadFindings(),
@@ -362,18 +387,81 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
     if (has(p) || has(f)) setOverview(false);
     const v = params.get('view');
     const tab = oneOf<AdminTab>('suggestions', 'research', 'researchTree', 'users', 'import')(params.get('tab'));
-    setView(v === 'map' && !namesOnly ? 'map' : v === 'admin' && isAdmin ? 'admin' : 'tree');
+    setView(
+      v === 'map' && !namesOnly
+        ? 'map'
+        : v === 'connect' && !namesOnly && !isGuest
+          ? 'connect'
+          : v === 'admin' && isAdmin
+            ? 'admin'
+            : 'tree',
+    );
     if (tab) setAdminTab(tab);
     // the tree filter: what is not in the address is the default
     setSide(oneOf<Side>('all', 'father', 'mother')(params.get('side')) ?? 'all');
     setUp(gens(ALL_GENS)(params.get('up')) ?? 3);
     setDown(gens(ALL_GENS)(params.get('down')) ?? 2);
-  }), [data, viewerId, homeId, isAdmin, namesOnly]);
+  }), [data, viewerId, homeId, isAdmin, isGuest, namesOnly]);
 
-  const graph = useMemo(() => (data ? new FamilyGraph(data) : null), [data]);
+  const mergedTree = useMemo(
+    () => (data ? mergeLinkedBranches(data, linkedBranches) : null),
+    [data, linkedBranches],
+  );
+  const graph = useMemo(() => (mergedTree ? new FamilyGraph(mergedTree.data) : null), [mergedTree]);
+  const connectedMeta = mergedTree?.connectedMeta ?? {};
+  const bridgePersonIds = mergedTree?.bridgePersonIds ?? new Set<string>();
   const relations = useMemo(() => (graph && viewerId ? new RelationFinder(graph, viewerId) : undefined), [graph, viewerId]);
   // upcoming birthdays, memorial days and anniversaries (the bell and the "today" strip share these)
   const familyEvents = useFamilyEvents(data ?? NO_DATA, relations);
+
+  const pendingConnectionsCount = useMemo(
+    () =>
+      isOwner
+        ? treeConnections.filter(
+            (c) => c.status === 'suggested' || (!c.my_approved && (c.status === 'source_approved' || c.status === 'target_approved')),
+          ).length
+        : 0,
+    [treeConnections, isOwner],
+  );
+
+  const decideConnection = async (connectionId: string, decision: 'approve' | 'reject' | 'disconnect') => {
+    if (!cloud || cloud.sampleMode) {
+      setTreeConnections((prev) =>
+        prev.map((c) => {
+          if (c.id !== connectionId) return c;
+          if (decision === 'approve') {
+            return { ...c, status: 'linked', my_approved: true, other_approved: true, linked_at: new Date().toISOString() };
+          }
+          if (decision === 'reject') {
+            return { ...c, status: 'rejected', my_approved: false };
+          }
+          return { ...c, status: 'disconnected', my_approved: false, disconnected_at: new Date().toISOString() };
+        }),
+      );
+      if (decision === 'approve' && localDemoBranch && localDemoBranch.connection_id === connectionId) {
+        setLinkedBranches([localDemoBranch]);
+        showToast(t('connectLinkedToast'));
+      } else if (decision === 'disconnect') {
+        setLinkedBranches((prev) => prev.filter((b) => b.connection_id !== connectionId));
+        showToast(t('connectDisconnectedToast'));
+      } else if (decision === 'reject') {
+        showToast(t('connectRejectedToast'));
+      }
+      return;
+    }
+
+    const res = await cloudStore.decideTreeConnection(connectionId, decision);
+    const [conns, branchPayload] = await Promise.all([
+      cloudStore.listTreeConnections(),
+      cloudStore.getLinkedTreeBranches(),
+    ]);
+    setTreeConnections(conns);
+    setLinkedBranches(branchPayload.branches);
+    if (res.status === 'linked') showToast(t('connectLinkedToast'));
+    else if (decision === 'approve') showToast(t('connectAskedToast'));
+    else if (decision === 'disconnect') showToast(t('connectDisconnectedToast'));
+    else showToast(t('connectRejectedToast'));
+  };
 
   /**
    * Every change goes through here. Admins (and the local prototype) change the tree directly;
@@ -784,6 +872,10 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const navItems: NavItem[] = [
     { key: 'tree', label: t('tree'), icon: 'tree', active: view === 'tree', onClick: () => setView('tree') },
     { key: 'map', label: t('map'), icon: 'map', active: view === 'map', onClick: () => setView('map') },
+    ...(!namesOnly && (!isGuest || cloud?.sampleMode) ? [{
+      key: 'connect', label: t('connectTab'), icon: 'link', active: view === 'connect', badge: pendingConnectionsCount,
+      onClick: () => setView('connect'),
+    }] : []),
     ...(isAdmin ? [{
       key: 'admin', label: cloud ? t('manage') : t('review'), icon: 'manage', active: view === 'admin', badge: adminBadge,
       onClick: () => setView('admin'),
@@ -861,12 +953,12 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const personPanel = selected && (
     <PersonPanel
       connection={connection}
-      review={personReview}
+      review={isConnectedPersonId(selected.id) ? undefined : personReview}
       graph={graph}
       person={selected}
       relations={relations}
-      isAdmin={isAdmin}
-      editMode={editMode}
+      isAdmin={isConnectedPersonId(selected.id) ? false : isAdmin}
+      editMode={isConnectedPersonId(selected.id) ? 'none' : editMode}
       onOpen={keepView ? pickInTree : openPerson}
       onEdit={() => setForm({ mode: 'edit', person: selected })}
       onEditUnion={(unionId) => setEditingUnion({ unionId, fromId: selected.id })}
@@ -932,7 +1024,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
           {!namesOnly && !mobile && <NavBar variant="rail" items={navItems} />}
           <div className="workspace">
             <main className="main">
-              {view !== 'admin' && hasPeople && (
+              {view !== 'admin' && view !== 'connect' && hasPeople && (
                 <FilterChips
                   side={side} up={up} down={down} showDepth={view === 'tree'} onSide={setSide} onUp={setUp} onDown={setDown}
                   maxUp={graph.get(focusId) ? graph.depthUp(focusId, side) : 1} maxDown={graph.get(focusId) ? graph.depthDown(focusId) : 0}
@@ -1049,6 +1141,17 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                   ) : (
                     <AdminPage tab={adminTab} onTab={setAdminTab} tabs={{ research: [research, pendingFindings], researchTree: [researchTree, 0] }} />
                   )
+                ) : view === 'connect' && !namesOnly ? (
+                  <ConnectionsView
+                    connections={treeConnections}
+                    isOwner={isOwner || Boolean(cloud?.sampleMode)}
+                    onDecide={decideConnection}
+                    onOpenInTree={(pid) => {
+                      setKeepView(true);
+                      setView('tree');
+                      openPerson(pid);
+                    }}
+                  />
                 ) : view === 'map' && !namesOnly ? (
                   <MapView graph={graph} relations={relations} side={side} isAdmin={isAdmin} onOpenPerson={openPerson} />
                 ) : hasPeople && graph.get(focusId) ? (
@@ -1068,6 +1171,8 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                       keepView={keepView}
                       chain={chain}
                       dimOthers={dimOthers}
+                      connectedMeta={connectedMeta}
+                      bridgePersonIds={bridgePersonIds}
                     />
                     {mobile && personPanel}
                   </>

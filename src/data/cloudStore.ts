@@ -14,6 +14,7 @@ import {
   type ResearchProposalEntry,
   type Role,
   type SystemAdminOverview,
+  type TreeConnectionEntry,
   type TreeInvite,
   type TreeMemberDetail,
   type TreeMembership,
@@ -21,6 +22,7 @@ import {
   type TreeVisibility,
   type UserApiKey,
   type WorkerAlertEntry,
+  type LinkedTreeBranchesPayload,
 } from '../lib/supabase';
 import type { AiProvider } from '../lib/aiKeys';
 import { generateInviteCode } from '../lib/invites';
@@ -965,6 +967,34 @@ export class CloudStore {
     }));
     for (const part of chunks(decisionRows, 200)) must(await sb().from('finding_decisions').upsert(part));
     this.snapshot = { people, unions: data.unions };
+  }
+
+  // ---------- Cross-Tree Connections (Issue #28) ----------
+
+  async listTreeConnections(treeId: string = this.activeTreeId): Promise<TreeConnectionEntry[]> {
+    const res = await sb().rpc('list_tree_connections', { p_tree_id: treeId });
+    if (res.error) return [];
+    return (res.data as TreeConnectionEntry[]) ?? [];
+  }
+
+  async decideTreeConnection(
+    connectionId: string,
+    decision: 'approve' | 'reject' | 'disconnect',
+    treeId: string = this.activeTreeId,
+  ): Promise<{ id: string; status: string }> {
+    return must(
+      await sb().rpc('decide_tree_connection', {
+        p_connection_id: connectionId,
+        p_tree_id: treeId,
+        p_decision: decision,
+      }),
+    ) as { id: string; status: string };
+  }
+
+  async getLinkedTreeBranches(treeId: string = this.activeTreeId): Promise<LinkedTreeBranchesPayload> {
+    const res = await sb().rpc('get_linked_tree_branches', { p_tree_id: treeId });
+    if (res.error || !res.data) return { links: [], branches: [] };
+    return res.data as LinkedTreeBranchesPayload;
   }
 }
 

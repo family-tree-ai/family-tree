@@ -1,0 +1,39 @@
+name: Nightly Cross-Tree Connection Finder
+
+on:
+  schedule:
+    # Runs nightly at 02:00 UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Action to execute (scan or notify)'
+        required: false
+        default: 'scan'
+        type: choice
+        options:
+          - scan
+          - notify
+
+permissions:
+  contents: read
+
+jobs:
+  run-connection-finder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Invoke Supabase connection-finder Edge Function
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ACTION: ${{ github.event.inputs.action || 'scan' }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY not configured; skipping."
+            exit 0
+          fi
+          curl --fail-with-body -sS -X POST \
+            "${SUPABASE_URL}/functions/v1/connection-finder" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/json" \
+            -d "{\"action\":\"${ACTION}\"}"
