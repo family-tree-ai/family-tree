@@ -822,3 +822,96 @@ dd { margin: 0; display: flex; flex-direction: column; gap: 1px; }
   .viewing .doc-actions .btn.danger { color: #e8907f; }
   .viewing .doc-actions a.btn:not(.primary) { color: #ece7dd; }
 }
+
+/* ---------- Cross-Tree Connections (Issue #28) ---------- */
+.conn-page { display: flex; flex-direction: column; gap: 20px; padding-bottom: 40px; }
+.conn-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.conn-header h2 { margin: 0 0 4px; font-size: 22px; }
+.conn-header p { margin: 0; }
+.conn-privacy-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+  border-radius: 99px; background: var(--accent-soft); color: var(--accent);
+  font-size: 13px; font-weight: 500; white-space: nowrap;
+}
+.conn-error { padding: 12px 14px; border-radius: 10px; background: #fdecea; color: #9c2b23; font-size: 14px; }
+.conn-featured-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 20px; display: flex; flex-direction: column; gap: 18px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.04);
+}
+.conn-featured-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.conn-section-label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+.conn-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.conn-confidence-badge {
+  display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 99px;
+  background: #e9f3e7; color: #245724; font-weight: 600; font-size: 14px;
+}
+.conn-confidence-badge.small { padding: 3px 10px; font-size: 12px; }
+.conn-ai-badge {
+  display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 99px;
+  background: #eef3fb; color: #26518f; font-size: 12px; font-weight: 500;
+}
+.conn-waiting-badge {
+  display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 99px;
+  background: #fff5df; color: #8c5a00; font-size: 12px; font-weight: 500;
+}
+.conn-waiting-badge.ready { background: #e8f5e9; color: #1b5e20; }
+.conn-compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.conn-side-card {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+}
+.conn-side-card.other { border-color: #c8b68c; background: #fbf8f0; }
+.conn-side-head { display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.conn-side-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.conn-side-tree { font-size: 14px; }
+.conn-side-name { display: flex; flex-direction: column; gap: 2px; }
+.conn-person-primary { font-size: 18px; font-weight: 600; }
+.conn-person-secondary { font-size: 13px; color: var(--muted); }
+.conn-facts { margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.conn-facts > div { display: flex; gap: 8px; }
+.conn-facts dt { min-width: 72px; color: var(--muted); flex-shrink: 0; }
+.conn-facts dd { margin: 0; flex: 1; }
+.conn-reasons h3, .conn-rules-box h3, .conn-list-section h3 { margin: 0 0 8px; font-size: 15px; }
+.conn-reasons ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.conn-reason { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.conn-reason.match { color: #245724; }
+.conn-reason.difference { color: #8c5a00; }
+.conn-rules-box {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+}
+.conn-rules-box ul { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink); }
+.conn-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.conn-empty {
+  background: var(--surface); border: 1px dashed var(--line); border-radius: 16px;
+  padding: 36px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.conn-empty h3 { margin: 4px 0 0; }
+.conn-empty p { margin: 0; max-width: 480px; }
+.conn-list { display: flex; flex-direction: column; gap: 8px; }
+.conn-list-row, .conn-linked-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  text-align: start; width: 100%;
+}
+.conn-list-row { cursor: pointer; }
+.conn-list-row:hover { border-color: var(--accent); }
+.conn-list-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.conn-linked-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Connected tree cards & bridge indicators in TreeView */
+.card.connected-remote { border-style: dashed; background: #fbf8f0; }
+.card-rel.conn-tag { color: #7a5c1f; font-weight: 500; }
+.card-bridge-icon {
+  position: absolute; top: 6px; inset-inline-end: 6px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: #f5ebd1; color: #7a5c1f;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+@media (max-width: 720px) {
+  .conn-compare-grid { grid-template-columns: 1fr; }
+  .conn-actions { flex-direction: column; }
+  .conn-actions .btn { width: 100%; justify-content: center; min-height: 44px; }
+  .conn-linked-row { flex-direction: column; align-items: stretch; }
+}

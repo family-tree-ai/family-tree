@@ -17,12 +17,13 @@ When running in Cloud Mode (`CLOUD === true`), `<AuthGate />` controls access be
 
 ## Main Application Views (`App.tsx`)
 
-The main application switches between three top-level views (`view: 'tree' | 'map' | 'admin'`):
+The main application switches between four top-level views (`view: 'tree' | 'map' | 'connect' | 'admin'`):
 
 | View | Hash Param | Who Can Access | Primary Component(s) |
 |---|---|---|---|
 | **Tree** (default) | *(none)* | All roles (`guest`, `pending`, `viewer`, `member`, `admin`) | `TreeView.tsx`, `PersonPanel.tsx`, `EventsBell.tsx`, `SearchBox.tsx` |
 | **Places Map** | `#view=map` | `guest`, `viewer`, `member`, `admin` (hidden for `pending` names-only accounts) | `MapView.tsx` |
+| **Connect** | `#view=connect` | Signed-in tree members (`viewer`/`member`/`admin`) and local/sample demo | `ConnectionsView.tsx` |
 | **Admin** | `#view=admin` | `admin` only | `AdminPage.tsx` and its tab components |
 
 ### Tree View (`TreeView.tsx`)
@@ -81,7 +82,7 @@ Screen state is mirrored to `location.hash` using `replaceState`/`pushState` and
 
 | Hash Key | Meaning |
 |---|---|
-| `view` | Active top-level view (`map`, `admin`; omitted for `tree`) |
+| `view` | Active top-level view (`map`, `connect`, `admin`; omitted for `tree`) |
 | `tab` | Active admin tab (`suggestions`, `research`, `researchTree`, `users`, `import`) |
 | `p` | Currently selected person ID |
 | `pt` | Active tab inside `PersonSheet` (`details`, `family`, `docs`, `review`) |
