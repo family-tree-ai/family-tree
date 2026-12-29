@@ -126,7 +126,18 @@ Deno.serve(async (req) => {
     }
     const { data, error } = await admin.rpc('purge_expired_upload_staging');
     if (error) return jsonResponse({ error: error.message }, 500);
-    return jsonResponse(data ?? { purged_objects: 0 }, 200);
+    const res = (data ?? { expired_sessions: 0, storage_paths: [] }) as {
+      expired_sessions?: number;
+      storage_paths?: string[];
+    };
+    const paths = Array.isArray(res.storage_paths) ? res.storage_paths.filter(Boolean) : [];
+    let purgedObjects = 0;
+    for (let i = 0; i < paths.length; i += 100) {
+      const batch = paths.slice(i, i + 100);
+      const { data: removed } = await admin.storage.from('upload_staging').remove(batch);
+      purgedObjects += removed?.length ?? 0;
+    }
+    return jsonResponse({ expired_sessions: res.expired_sessions ?? 0, purged_objects: purgedObjects }, 200);
   }
 
   // Authenticate caller via Supabase JWT

@@ -1082,12 +1082,21 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       assert.equal(subErr, null, `submit_file_proposals_as_suggestion failed: ${subErr?.message}`);
       assert.ok(submitted?.suggestion_id, 'should return created suggestion_id');
 
-      // Discard cleans up staged object and marks session discarded
+      // Discard marks session discarded and returns staging paths for Storage API deletion
       const { data: discarded, error: discErr } = await users.viewer1.client.rpc('discard_file_upload_session', {
         p_session_id: session.id,
       });
       assert.equal(discErr, null, `discard_file_upload_session failed: ${discErr?.message}`);
       assert.equal(discarded.session_id, session.id);
+      assert.ok(
+        Array.isArray(discarded.storage_paths) && discarded.storage_paths.includes(stagingPath),
+        'discard_file_upload_session should return staged object paths for Storage API purge',
+      );
+
+      // Delete staged object via Storage API (respecting storage.objects RLS)
+      const removeRes = await users.viewer1.client.storage.from('upload_staging').remove(discarded.storage_paths);
+      assert.equal(removeRes.error, null, `viewer1 upload_staging remove failed: ${removeRes.error?.message}`);
+      assert.equal(removeRes.data?.length, 1, 'viewer1 should remove own staged file via Storage API');
 
       // Clean up viewer1's Vault key
       await users.viewer1.client.rpc('delete_user_api_key', { p_provider: 'anthropic' });

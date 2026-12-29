@@ -1165,10 +1165,15 @@ export class CloudStore {
     ) as { suggestion_id: string; session_id: string };
   }
 
-  async discardFileUploadSession(sessionId: string): Promise<{ session_id: string; purged_objects: number }> {
-    return must(
+  async discardFileUploadSession(sessionId: string): Promise<{ session_id: string; storage_paths: string[] }> {
+    const res = must(
       await sb().rpc('discard_file_upload_session', { p_session_id: sessionId }),
-    ) as { session_id: string; purged_objects: number };
+    ) as { session_id: string; storage_paths?: string[] };
+    const paths = Array.isArray(res.storage_paths) ? res.storage_paths.filter(Boolean) : [];
+    for (const part of chunks(paths, 100)) {
+      await sb().storage.from('upload_staging').remove(part).catch(() => undefined);
+    }
+    return { session_id: res.session_id, storage_paths: paths };
   }
 }
 

@@ -378,16 +378,16 @@ begin
   );
 end $$;
 
--- Discard a session and immediately purge all unaccepted staged files
--- from the private `upload_staging` bucket.
+-- Discard a session, mark unaccepted staged files purged, and return
+-- their `upload_staging` paths so the caller removes them via Storage API.
 create or replace function public.discard_file_upload_session(
   p_session_id uuid
 ) returns jsonb
-language plpgsql security definer set search_path = public, storage as $$
+language plpgsql security definer set search_path = public as $$
 declare
   uid uuid := (select auth.uid());
   sess public.file_upload_sessions;
-  removed_objects int := 0;
+  paths text[];
 begin
   if uid is null then
     raise exception 'Authentication required';
@@ -403,13 +403,12 @@ begin
     raise exception 'Upload session not found or permission denied';
   end if;
 
-  delete from storage.objects o
-   using public.staged_upload_files f
-   where o.bucket_id = 'upload_staging'
-     and o.name = f.storage_path
-     and f.session_id = p_session_id
-     and f.created_by = uid;
-  get diagnostics removed_objects = row_count;
+  select coalesce(array_agg(f.storage_path), '{}'::text[])
+    into paths
+    from public.staged_upload_files f
+   where f.session_id = p_session_id
+     and f.created_by = uid
+     and f.status <> 'committed';
 
   update public.staged_upload_files
      set status = 'purged',
@@ -433,25 +432,24 @@ begin
 
   return jsonb_build_object(
     'session_id', p_session_id,
-    'purged_objects', removed_objects
+    'storage_paths', to_jsonb(paths)
   );
 end $$;
 
--- Background sweeper to auto-purge abandoned/expired staging files.
+-- Background sweeper to mark expired/abandoned staging sessions discarded
+-- and return their `upload_staging` object paths for Storage API deletion.
 create or replace function public.purge_expired_upload_staging() returns jsonb
-language plpgsql security definer set search_path = public, storage as $$
+language plpgsql security definer set search_path = public as $$
 declare
-  purged_objects int := 0;
+  paths text[];
   expired_sessions int := 0;
 begin
-  delete from storage.objects o
-   using public.staged_upload_files f
-   join public.file_upload_sessions s on s.id = f.session_id
-   where o.bucket_id = 'upload_staging'
-     and o.name = f.storage_path
-     and s.expires_at < now()
-     and f.status <> 'committed';
-  get diagnostics purged_objects = row_count;
+  select coalesce(array_agg(f.storage_path), '{}'::text[])
+    into paths
+    from public.staged_upload_files f
+    join public.file_upload_sessions s on s.id = f.session_id
+   where s.expires_at < now()
+     and f.status not in ('committed', 'purged');
 
   update public.staged_upload_files f
      set status = 'purged',
@@ -471,7 +469,7 @@ begin
 
   return jsonb_build_object(
     'expired_sessions', expired_sessions,
-    'purged_objects', purged_objects
+    'storage_paths', to_jsonb(paths)
   );
 end $$;
 
