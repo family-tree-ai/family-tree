@@ -13,7 +13,7 @@ export interface PlatformQuotas {
 
 export const DEFAULT_QUOTAS: PlatformQuotas = {
   max_upload_file_bytes: 20 * 1024 * 1024, // 20 MB
-  allowed_mime_types: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'],
+  allowed_mime_types: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf', 'text/plain'],
   default_tree_storage_quota_mb: 250,
   max_tree_storage_objects: 500,
   max_gedcom_people: 2500,
@@ -55,6 +55,7 @@ export function inferMimeType(fileName: string, declaredType: string): string {
   if (ext === 'webp') return 'image/webp';
   if (ext === 'gif') return 'image/gif';
   if (ext === 'pdf') return 'application/pdf';
+  if (ext === 'txt') return 'text/plain';
   return '';
 }
 

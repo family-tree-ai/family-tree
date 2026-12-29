@@ -2,9 +2,12 @@ import type { DecisionRecord, FamilyData, Finding, Person, Union } from '../type
 import {
   DEFAULT_TREE_ID,
   storageObjectPath,
+  storageStagingPath,
   supabase,
   type AiPromptTemplate,
   type AuditLogEntry,
+  type FileUploadProposalRow,
+  type FileUploadSessionRow,
   type InvitePreview,
   type InviteRole,
   type PendingUser,
@@ -13,12 +16,14 @@ import {
   type ResearchJobEntry,
   type ResearchProposalEntry,
   type Role,
+  type StagedUploadFileRow,
   type SystemAdminOverview,
   type TreeConnectionEntry,
   type TreeInvite,
   type TreeMemberDetail,
   type TreeMembership,
   type TreeRole,
+  type TreeStorageQuotaInfo,
   type TreeVisibility,
   type UserApiKey,
   type WorkerAlertEntry,
@@ -995,6 +1000,180 @@ export class CloudStore {
     const res = await sb().rpc('get_linked_tree_branches', { p_tree_id: treeId });
     if (res.error || !res.data) return { links: [], branches: [] };
     return res.data as LinkedTreeBranchesPayload;
+  }
+
+  // ---------- AI File Upload & Smart Proposals (Issue #86) ----------
+
+  async checkStagingUploadQuota(
+    fileBytes: number,
+    mimeType: string,
+    treeId: string = this.activeTreeId,
+  ): Promise<TreeStorageQuotaInfo> {
+    return must(
+      await sb().rpc('check_staging_upload_quota', {
+        p_tree_id: treeId,
+        p_file_bytes: fileBytes,
+        p_mime_type: mimeType,
+      }),
+    ) as TreeStorageQuotaInfo;
+  }
+
+  async createFileUploadSession(input: {
+    provider: AiProvider;
+    focusPersonId?: string | null;
+    contextNote?: string | null;
+    treeId?: string;
+  }): Promise<FileUploadSessionRow> {
+    return must(
+      await sb().rpc('create_file_upload_session', {
+        p_tree_id: input.treeId ?? this.activeTreeId,
+        p_provider: input.provider,
+        p_focus_person_id: input.focusPersonId ?? null,
+        p_context_note: input.contextNote ?? null,
+      }),
+    ) as FileUploadSessionRow;
+  }
+
+  async stageUploadFile(
+    sessionId: string,
+    file: File,
+    treeId: string = this.activeTreeId,
+  ): Promise<{ row: StagedUploadFileRow; quota: TreeStorageQuotaInfo }> {
+    const uid = await this.userId();
+    if (!uid) throw new Error('Authentication required');
+    const mime = inferMimeType(file.name, file.type || '') || 'application/octet-stream';
+    const quota = await this.checkStagingUploadQuota(file.size, mime, treeId);
+    const path = storageStagingPath(treeId, uid, sessionId, file.name);
+    must(
+      await sb()
+        .storage.from('upload_staging')
+        .upload(path, file, { contentType: mime, upsert: false }),
+    );
+    const row = must(
+      await sb()
+        .from('staged_upload_files')
+        .insert({
+          session_id: sessionId,
+          tree_id: treeId,
+          created_by: uid,
+          storage_path: path,
+          file_name: file.name,
+          mime_type: mime,
+          size_bytes: file.size,
+          status: 'staged',
+          progress_pct: 10,
+        })
+        .select('*')
+        .single(),
+    ) as StagedUploadFileRow;
+    return { row, quota };
+  }
+
+  async analyzeUploadSession(
+    sessionId: string,
+    opts?: { fileIds?: string[]; uiLang?: string },
+  ): Promise<{ session_id: string; analyzed: number; proposals: number }> {
+    const { data, error } = await sb().functions.invoke('analyze-upload', {
+      body: {
+        action: 'analyze',
+        session_id: sessionId,
+        file_ids: opts?.fileIds,
+        ui_lang: opts?.uiLang ?? 'en',
+      },
+    });
+    if (error) throw new Error(error.message);
+    return (data ?? { session_id: sessionId, analyzed: 0, proposals: 0 }) as {
+      session_id: string;
+      analyzed: number;
+      proposals: number;
+    };
+  }
+
+  async loadUploadSession(sessionId: string): Promise<{
+    session: FileUploadSessionRow | null;
+    files: (StagedUploadFileRow & { signedUrl?: string })[];
+    proposals: FileUploadProposalRow[];
+  }> {
+    const [sessRes, filesRes, propsRes] = await Promise.all([
+      sb().from('file_upload_sessions').select('*').eq('id', sessionId).maybeSingle(),
+      sb().from('staged_upload_files').select('*').eq('session_id', sessionId).order('created_at', { ascending: true }),
+      sb().from('file_upload_proposals').select('*').eq('session_id', sessionId).order('created_at', { ascending: true }),
+    ]);
+    const session = must(sessRes) as FileUploadSessionRow | null;
+    const rawFiles = (must(filesRes) as StagedUploadFileRow[]) ?? [];
+    const proposals = (must(propsRes) as FileUploadProposalRow[]) ?? [];
+
+    const files = await Promise.all(
+      rawFiles.map(async (f) => {
+        if (f.status === 'purged') return f;
+        if (f.committed_public_url) return { ...f, signedUrl: f.committed_public_url };
+        const { data } = await sb().storage.from('upload_staging').createSignedUrl(f.storage_path, 3600);
+        return { ...f, signedUrl: data?.signedUrl };
+      }),
+    );
+
+    return { session, files, proposals };
+  }
+
+  async promoteStagedFiles(
+    sessionId: string,
+    promotions: { file_id: string; target_person_id: string; kind: 'photo' | 'doc' }[],
+  ): Promise<Record<string, string>> {
+    if (promotions.length === 0) return {};
+    const { data, error } = await sb().functions.invoke('analyze-upload', {
+      body: {
+        action: 'promote',
+        session_id: sessionId,
+        promotions,
+      },
+    });
+    if (error) throw new Error(error.message);
+    return ((data as { promoted?: Record<string, string> } | null)?.promoted) ?? {};
+  }
+
+  async markFileProposalsApplied(sessionId: string, proposalIds: string[]): Promise<void> {
+    if (proposalIds.length > 0) {
+      must(
+        await sb()
+          .from('file_upload_proposals')
+          .update({ decision: 'applied', updated_at: new Date().toISOString() })
+          .eq('session_id', sessionId)
+          .in('id', proposalIds),
+      );
+    }
+    must(
+      await sb()
+        .from('file_upload_sessions')
+        .update({ status: 'completed', updated_at: new Date().toISOString() })
+        .eq('id', sessionId),
+    );
+  }
+
+  async submitFileProposalsAsSuggestion(
+    sessionId: string,
+    proposalIds: string[],
+    summary: string,
+    change: Change,
+  ): Promise<{ suggestion_id: string; session_id: string }> {
+    return must(
+      await sb().rpc('submit_file_proposals_as_suggestion', {
+        p_session_id: sessionId,
+        p_proposal_ids: proposalIds,
+        p_summary: summary,
+        p_change: change,
+      }),
+    ) as { suggestion_id: string; session_id: string };
+  }
+
+  async discardFileUploadSession(sessionId: string): Promise<{ session_id: string; storage_paths: string[] }> {
+    const res = must(
+      await sb().rpc('discard_file_upload_session', { p_session_id: sessionId }),
+    ) as { session_id: string; storage_paths?: string[] };
+    const paths = Array.isArray(res.storage_paths) ? res.storage_paths.filter(Boolean) : [];
+    for (const part of chunks(paths, 100)) {
+      await sb().storage.from('upload_staging').remove(part).catch(() => undefined);
+    }
+    return { session_id: res.session_id, storage_paths: paths };
   }
 }
 

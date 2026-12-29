@@ -18,6 +18,10 @@ describe('quotas & abuse prevention', () => {
       ok: true,
       mimeType: 'application/pdf',
     });
+    expect(validateUploadFile({ name: 'letter.txt', type: '', size: 1024 })).toEqual({
+      ok: true,
+      mimeType: 'text/plain',
+    });
     expect(validateUploadFile({ name: 'huge.jpg', type: 'image/jpeg', size: DEFAULT_QUOTAS.max_upload_file_bytes + 1 })).toEqual({
       ok: false,
       code: 'QUOTA_FILE_TOO_LARGE',

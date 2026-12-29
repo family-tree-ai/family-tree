@@ -951,4 +951,155 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       assert.equal(delErr, null, `owner should delete self-created tree: ${delErr?.message}`);
     });
   });
+
+  describe('16. AI File Upload Staging & Private Proposals Isolation (Issue #86)', () => {
+    it('enforces strict tree_id + auth.uid() RLS across sessions, staged files, private proposals & upload_staging bucket', async () => {
+      // Block anon on all new tables
+      for (const table of ['file_upload_sessions', 'staged_upload_files', 'file_upload_proposals']) {
+        const res = await anon.from(table).select('*').limit(5);
+        assertDeniedOrEmpty(res, `anon SELECT ${table}`);
+      }
+
+      // check_staging_upload_quota allows text/plain for Tree #1 member and blocks outsider
+      const { data: qOk, error: qErr } = await users.viewer1.client.rpc('check_staging_upload_quota', {
+        p_tree_id: TREE_1,
+        p_file_bytes: 1024,
+        p_mime_type: 'text/plain',
+      });
+      assert.equal(qErr, null, `viewer1 check_staging_upload_quota failed: ${qErr?.message}`);
+      assert.equal(qOk.allowed, true);
+
+      const qOut = await users.outsider.client.rpc('check_staging_upload_quota', {
+        p_tree_id: TREE_1,
+        p_file_bytes: 1024,
+        p_mime_type: 'text/plain',
+      });
+      assert.ok(qOut.error, 'outsider must NOT pass check_staging_upload_quota on Tree #1');
+
+      // Seed a personal Vault key for viewer1 to start a private upload session
+      const syntheticKey = ['sk-ant-', 'rls-upload-test-', runTag, '0000000000'].join('');
+      const { error: keyErr } = await users.viewer1.client.rpc('upsert_user_api_key', {
+        p_provider: 'anthropic',
+        p_api_key: syntheticKey,
+        p_use_by_default: true,
+      });
+      assert.equal(keyErr, null, `viewer1 upsert_user_api_key failed: ${keyErr?.message}`);
+
+      const { data: session, error: sessErr } = await users.viewer1.client.rpc('create_file_upload_session', {
+        p_tree_id: TREE_1,
+        p_provider: 'anthropic',
+        p_focus_person_id: 'p-seed-1',
+        p_context_note: 'Synthetic test record',
+      });
+      assert.equal(sessErr, null, `create_file_upload_session failed: ${sessErr?.message}`);
+      assert.ok(session?.id, 'session should be created');
+
+      // Stage a private file in upload_staging bucket under trees/<tree_id>/<user_id>/<session_id>/...
+      const stagingPath = `trees/${TREE_1}/${users.viewer1.id}/${session.id}/note-${runTag}.txt`;
+      const uploadRes = await users.viewer1.client.storage
+        .from('upload_staging')
+        .upload(stagingPath, new Blob(['Synthetic genealogical note 1924'], { type: 'text/plain' }), {
+          contentType: 'text/plain',
+          upsert: false,
+        });
+      assert.equal(uploadRes.error, null, `viewer1 upload_staging upload failed: ${uploadRes.error?.message}`);
+
+      // Another member (even owner1!) and Tree #2 owner MUST NOT read or upload under viewer1's staging prefix
+      const ownerDownload = await users.owner1.client.storage.from('upload_staging').download(stagingPath);
+      assert.ok(ownerDownload.error, 'owner1 must NOT download viewer1 private staged file');
+
+      const owner2Upload = await users.owner2.client.storage
+        .from('upload_staging')
+        .upload(`trees/${TREE_1}/${users.owner2.id}/${session.id}/bad.txt`, new Blob(['x']), { contentType: 'text/plain' });
+      assert.ok(owner2Upload.error, 'owner2 must NOT stage files into Tree #1');
+
+      // Insert staged file metadata and private proposal as viewer1
+      const { data: stagedFile, error: sfErr } = await users.viewer1.client
+        .from('staged_upload_files')
+        .insert({
+          session_id: session.id,
+          tree_id: TREE_1,
+          created_by: users.viewer1.id,
+          storage_path: stagingPath,
+          file_name: `note-${runTag}.txt`,
+          mime_type: 'text/plain',
+          size_bytes: 32,
+          status: 'ready',
+          progress_pct: 100,
+        })
+        .select('*')
+        .single();
+      assert.equal(sfErr, null, `viewer1 insert staged_upload_files failed: ${sfErr?.message}`);
+
+      const { data: prop, error: propErr } = await users.viewer1.client
+        .from('file_upload_proposals')
+        .insert({
+          session_id: session.id,
+          file_id: stagedFile.id,
+          tree_id: TREE_1,
+          created_by: users.viewer1.id,
+          proposal_kind: 'attach_document',
+          target_person_ids: ['p-seed-1'],
+          confidence_score: 91,
+          title: 'Attach synthetic note',
+          reasoning: 'Matches synthetic ancestor',
+          decision: 'accepted',
+        })
+        .select('*')
+        .single();
+      assert.equal(propErr, null, `viewer1 insert file_upload_proposals failed: ${propErr?.message}`);
+
+      // Neither owner1 (same tree) nor owner2 (other tree) nor outsider can see viewer1's private session/files/proposals
+      for (const [label, client] of [
+        ['owner1', users.owner1.client],
+        ['owner2', users.owner2.client],
+        ['outsider', users.outsider.client],
+      ]) {
+        assertDeniedOrEmpty(
+          await client.from('file_upload_sessions').select('id').eq('id', session.id),
+          `${label} SELECT viewer1 file_upload_sessions`,
+        );
+        assertDeniedOrEmpty(
+          await client.from('staged_upload_files').select('id').eq('id', stagedFile.id),
+          `${label} SELECT viewer1 staged_upload_files`,
+        );
+        assertDeniedOrEmpty(
+          await client.from('file_upload_proposals').select('id').eq('id', prop.id),
+          `${label} SELECT viewer1 file_upload_proposals`,
+        );
+      }
+
+      // Member converts confirmed proposal into a standard tree suggestion
+      const { data: submitted, error: subErr } = await users.viewer1.client.rpc(
+        'submit_file_proposals_as_suggestion',
+        {
+          p_session_id: session.id,
+          p_proposal_ids: [prop.id],
+          p_summary: 'AI Upload: Attach synthetic note',
+          p_change: { people: {}, unions: {} },
+        },
+      );
+      assert.equal(subErr, null, `submit_file_proposals_as_suggestion failed: ${subErr?.message}`);
+      assert.ok(submitted?.suggestion_id, 'should return created suggestion_id');
+
+      // Discard marks session discarded and returns staging paths for Storage API deletion
+      const { data: discarded, error: discErr } = await users.viewer1.client.rpc('discard_file_upload_session', {
+        p_session_id: session.id,
+      });
+      assert.equal(discErr, null, `discard_file_upload_session failed: ${discErr?.message}`);
+      assert.equal(discarded.session_id, session.id);
+      assert.ok(
+        Array.isArray(discarded.storage_paths) && discarded.storage_paths.includes(stagingPath),
+        'discard_file_upload_session should return staged object paths for Storage API purge',
+      );
+
+      // Delete staged object via Storage API (respecting storage.objects RLS)
+      const removeRes = await users.viewer1.client.storage.from('upload_staging').remove(discarded.storage_paths);
+      assert.equal(removeRes.error, null, `viewer1 upload_staging remove failed: ${removeRes.error?.message}`);
+      assert.equal(removeRes.data?.length, 1, 'viewer1 should remove own staged file via Storage API');
+
+      // Clean up viewer1's Vault key
+      await users.viewer1.client.rpc('delete_user_api_key', { p_provider: 'anthropic' });
+    });
+  });
 });

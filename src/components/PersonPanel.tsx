@@ -21,6 +21,8 @@ export interface Props {
   onClose: () => void;
   /** open the photos & documents gallery */
   onDocuments: (index?: number, adding?: boolean) => void;
+  /** open AI File Upload & Smart Proposal Assistant pre-biased toward this person's branch */
+  onAnalyzeDocs?: () => void;
   /** admins: a "suggestions" tab with what waits for approval about this person */
   review?: { count: number; content: ReactNode };
   /** wide view: the chain from the viewer to this person, each with how they are related to the viewer */

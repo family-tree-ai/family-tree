@@ -17,13 +17,14 @@ When running in Cloud Mode (`CLOUD === true`), `<AuthGate />` controls access be
 
 ## Main Application Views (`App.tsx`)
 
-The main application switches between four top-level views (`view: 'tree' | 'map' | 'connect' | 'admin'`):
+The main application switches between five top-level views (`view: 'tree' | 'map' | 'connect' | 'upload' | 'admin'`):
 
 | View | Hash Param | Who Can Access | Primary Component(s) |
 |---|---|---|---|
 | **Tree** (default) | *(none)* | All roles (`guest`, `pending`, `viewer`, `member`, `admin`) | `TreeView.tsx`, `PersonPanel.tsx`, `EventsBell.tsx`, `SearchBox.tsx` |
 | **Places Map** | `#view=map` | `guest`, `viewer`, `member`, `admin` (hidden for `pending` names-only accounts) | `MapView.tsx` |
 | **Connect** | `#view=connect` | Signed-in tree members (`viewer`/`member`/`admin`) and local/sample demo | `ConnectionsView.tsx` |
+| **Upload & AI** | `#view=upload` | Signed-in tree members (`viewer`/`member`/`admin`) and local/sample demo | `AiFileUploadView.tsx` |
 | **Admin** | `#view=admin` | `admin` only | `AdminPage.tsx` and its tab components |
 
 ### Tree View (`TreeView.tsx`)
@@ -47,7 +48,7 @@ Selecting any person in the tree opens their detail view:
 The panel contains up to four tabs (persisted in URL hash via `pt`):
 1. **`details`:** Avatar/photo, full Latin & native names, relationship to the viewer, gold relationship chain path (in wide view), life events (birth, death, burial with Hebrew calendar dates), biography (with in-browser translation bar), and custom facts.
 2. **`family`:** Parents, spouses/partners (with marriage/divorce details and union edit button), siblings, and children — each clickable to navigate directly to that person.
-3. **`docs`:** Thumbnails of attached photos and documents, plus buttons to open the full gallery or add new files.
+3. **`docs`:** Thumbnails of attached photos and documents, plus buttons to open the full gallery, add new files, or launch **Analyze files with AI** pre-biased to that person's branch.
 4. **`review`** *(admins only, when pending findings exist)*: Inline `PersonReview.tsx` showing research findings specific to the selected person.
 
 Action buttons allow editing the person, adding a relative (`parent`, `partner`, `child`, `sibling`), or deleting the person (admins edit directly; members submit suggestions).
@@ -82,7 +83,7 @@ Screen state is mirrored to `location.hash` using `replaceState`/`pushState` and
 
 | Hash Key | Meaning |
 |---|---|
-| `view` | Active top-level view (`map`, `connect`, `admin`; omitted for `tree`) |
+| `view` | Active top-level view (`map`, `connect`, `upload`, `admin`; omitted for `tree`) |
 | `tab` | Active admin tab (`suggestions`, `research`, `researchTree`, `users`, `import`) |
 | `p` | Currently selected person ID |
 | `pt` | Active tab inside `PersonSheet` (`details`, `family`, `docs`, `review`) |
