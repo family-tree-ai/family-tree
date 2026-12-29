@@ -67,7 +67,7 @@ export function addRelativeItems(t: (k: MsgKey) => string, parentsCount: number,
  * - computer (`side`): a panel beside the tree, always expanded.
  */
 export function MobileSheet({
-  graph, person, relations, isAdmin, editMode, onOpen, onEdit, onEditUnion, onAdd, onDelete, onClose, onDocuments, review, connection, variant = 'mobile',
+  graph, person, relations, isAdmin, editMode, onOpen, onEdit, onEditUnion, onAdd, onDelete, onClose, onDocuments, onAnalyzeDocs, review, connection, variant = 'mobile',
 }: Props & { variant?: 'mobile' | 'side' }) {
   const { lang, t } = useLang();
   const side = variant === 'side';
@@ -318,14 +318,23 @@ export function MobileSheet({
         )}
         {shownTab === 'review' && review && <div className="sheet-review">{review.content}</div>}
         {shownTab === 'docs' && (
-          <div className="sheet-docs">
-            {docs.map((d, i) => <Thumb key={d.id} doc={d} onClick={() => onDocuments(i)} />)}
-            {canEdit && (
-              <button className="doc-thumb add" onClick={() => onDocuments(undefined, true)} aria-label={t('addDocument')}>
-                <Icon name="addPhoto" size={28} />
-              </button>
+          <>
+            <div className="sheet-docs">
+              {docs.map((d, i) => <Thumb key={d.id} doc={d} onClick={() => onDocuments(i)} />)}
+              {canEdit && (
+                <button className="doc-thumb add" onClick={() => onDocuments(undefined, true)} aria-label={t('addDocument')}>
+                  <Icon name="addPhoto" size={28} />
+                </button>
+              )}
+            </div>
+            {onAnalyzeDocs && (
+              <div style={{ marginTop: 10 }}>
+                <button type="button" className="btn tonal small" onClick={onAnalyzeDocs}>
+                  <Icon name="sparkle" size={16} /> {t('uploadAnalyzePersonDocs')}
+                </button>
+              </div>
             )}
-          </div>
+          </>
         )}
       </div>
       {sheets}

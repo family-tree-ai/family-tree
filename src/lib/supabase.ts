@@ -222,6 +222,78 @@ export function storageObjectPath(
   return `trees/${treeId}/docs/${safePerson}/${id}.${ext}`;
 }
 
+/** Build a private tree-scoped + user-scoped staging Storage path under `upload_staging`. */
+export function storageStagingPath(
+  treeId: string,
+  userId: string,
+  sessionId: string,
+  fileName: string,
+  id: string = crypto.randomUUID(),
+): string {
+  const ext = (fileName.match(/\.([a-z0-9]{1,5})$/i)?.[1] ?? 'bin').toLowerCase();
+  return `trees/${treeId}/${userId}/${sessionId}/${id}.${ext}`;
+}
+
+export interface TreeStorageQuotaInfo {
+  allowed: boolean;
+  used_objects: number;
+  max_objects: number;
+  used_bytes: number;
+  max_bytes: number;
+}
+
+export interface FileUploadSessionRow {
+  id: string;
+  tree_id: string;
+  created_by: string;
+  provider: 'anthropic' | 'openai' | 'gemini';
+  model: string | null;
+  focus_person_id: string | null;
+  context_note: string | null;
+  status: 'uploading' | 'analyzing' | 'ready' | 'completed' | 'discarded' | 'failed';
+  error_message: string | null;
+  expires_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StagedUploadFileRow {
+  id: string;
+  session_id: string;
+  tree_id: string;
+  created_by: string;
+  storage_path: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  status: 'staged' | 'analyzing' | 'ready' | 'committed' | 'purged' | 'failed';
+  progress_pct: number;
+  extracted_clues: Record<string, unknown>;
+  error_message: string | null;
+  committed_public_url: string | null;
+  purged_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FileUploadProposalRow {
+  id: string;
+  session_id: string;
+  file_id: string;
+  tree_id: string;
+  created_by: string;
+  proposal_kind: 'attach_document' | 'set_portrait' | 'attach_multi' | 'field_update' | 'new_person';
+  target_person_ids: string[];
+  confidence_score: number;
+  title: string;
+  reasoning: string;
+  payload: Record<string, unknown>;
+  decision: 'pending' | 'accepted' | 'skipped' | 'applied' | 'submitted';
+  suggestion_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface PendingUser {
   email: string;
   role: InviteRole;

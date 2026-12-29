@@ -64,6 +64,7 @@ const OnboardingWizard = lazy(() => import('./components/OnboardingWizard').then
 const DocumentsGallery = lazy(() => import('./components/Documents').then((m) => ({ default: m.DocumentsGallery })));
 const ExportDialog = lazy(() => import('./components/ExportDialog').then((m) => ({ default: m.ExportDialog })));
 const ConnectionsView = lazy(() => import('./components/ConnectionsView').then((m) => ({ default: m.ConnectionsView })));
+const AiFileUploadView = lazy(() => import('./components/AiFileUploadView').then((m) => ({ default: m.AiFileUploadView })));
 
 const initialsOf = (name?: string | null) =>
   (name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -188,7 +189,8 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [urlReady, setUrlReady] = useState(false);
   /** where the tree is centred when nobody is picked (the viewer, or for guests the family's home person) */
   const [homeId, setHomeId] = useState('');
-  const [view, setView] = useState<'tree' | 'admin' | 'map' | 'connect'>('tree');
+  const [view, setView] = useState<'tree' | 'admin' | 'map' | 'connect' | 'upload'>('tree');
+  const [uploadFocusPersonId, setUploadFocusPersonId] = useState<string | undefined>(undefined);
   const [treeConnections, setTreeConnections] = useState<TreeConnectionEntry[]>([]);
   const [linkedBranches, setLinkedBranches] = useState<LinkedTreeBranch[]>([]);
   const [localDemoBranch, setLocalDemoBranch] = useState<LinkedTreeBranch | null>(null);
@@ -276,6 +278,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
         const linkedView = params.get('view');
         if (linkedView === 'map' && !namesOnly) setView('map');
         if (linkedView === 'connect' && !namesOnly && !isGuest) setView('connect');
+        if (linkedView === 'upload' && !namesOnly && (!isGuest || cloud?.sampleMode)) setView('upload');
         if (isAdmin && (linkedView === 'admin' || linkedView === 'review' || linkedView === 'research-tree')) {
           const tab = oneOf<AdminTab>('suggestions', 'research', 'researchTree', 'users', 'import')(params.get('tab'));
           setView('admin');
@@ -392,16 +395,18 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
         ? 'map'
         : v === 'connect' && !namesOnly && !isGuest
           ? 'connect'
-          : v === 'admin' && isAdmin
-            ? 'admin'
-            : 'tree',
+          : v === 'upload' && !namesOnly && (!isGuest || cloud?.sampleMode)
+            ? 'upload'
+            : v === 'admin' && isAdmin
+              ? 'admin'
+              : 'tree',
     );
     if (tab) setAdminTab(tab);
     // the tree filter: what is not in the address is the default
     setSide(oneOf<Side>('all', 'father', 'mother')(params.get('side')) ?? 'all');
     setUp(gens(ALL_GENS)(params.get('up')) ?? 3);
     setDown(gens(ALL_GENS)(params.get('down')) ?? 2);
-  }), [data, viewerId, homeId, isAdmin, isGuest, namesOnly]);
+  }), [data, viewerId, homeId, isAdmin, isGuest, namesOnly, cloud?.sampleMode]);
 
   const mergedTree = useMemo(
     () => (data ? mergeLinkedBranches(data, linkedBranches) : null),
@@ -876,6 +881,10 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       key: 'connect', label: t('connectTab'), icon: 'link', active: view === 'connect', badge: pendingConnectionsCount,
       onClick: () => setView('connect'),
     }] : []),
+    ...(!namesOnly && (!isGuest || cloud?.sampleMode) ? [{
+      key: 'upload', label: t('uploadTab'), icon: 'upload', active: view === 'upload',
+      onClick: () => { setUploadFocusPersonId(undefined); setView('upload'); },
+    }] : []),
     ...(isAdmin ? [{
       key: 'admin', label: cloud ? t('manage') : t('review'), icon: 'manage', active: view === 'admin', badge: adminBadge,
       onClick: () => setView('admin'),
@@ -966,6 +975,14 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       onDelete={() => remove(selected)}
       onClose={() => setSelectedId(undefined)}
       onDocuments={(index, adding) => setGallery({ personId: selected.id, index, adding })}
+      onAnalyzeDocs={
+        !namesOnly && (!isGuest || cloud?.sampleMode) && !isConnectedPersonId(selected.id)
+          ? () => {
+              setUploadFocusPersonId(selected.id);
+              setView('upload');
+            }
+          : undefined
+      }
     />
   );
 
@@ -1024,7 +1041,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
           {!namesOnly && !mobile && <NavBar variant="rail" items={navItems} />}
           <div className="workspace">
             <main className="main">
-              {view !== 'admin' && view !== 'connect' && hasPeople && (
+              {view !== 'admin' && view !== 'connect' && view !== 'upload' && hasPeople && (
                 <FilterChips
                   side={side} up={up} down={down} showDepth={view === 'tree'} onSide={setSide} onUp={setUp} onDown={setDown}
                   maxUp={graph.get(focusId) ? graph.depthUp(focusId, side) : 1} maxDown={graph.get(focusId) ? graph.depthDown(focusId) : 0}
@@ -1141,6 +1158,23 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                   ) : (
                     <AdminPage tab={adminTab} onTab={setAdminTab} tabs={{ research: [research, pendingFindings], researchTree: [researchTree, 0] }} />
                   )
+                ) : view === 'upload' && !namesOnly ? (
+                  <AiFileUploadView
+                    data={data}
+                    isCloud={Boolean(cloud && !cloud.sampleMode)}
+                    isEditor={isEditor}
+                    initialFocusPersonId={uploadFocusPersonId}
+                    onOpenAiKeys={cloud && !isGuest ? () => setShowAiKeys(true) : undefined}
+                    onApplyDirectly={(next, summary) => {
+                      commit(next, summary);
+                    }}
+                    onSuggestionSubmitted={async () => {
+                      showToast(t('suggestionSent'));
+                      if (cloud && isEditor) {
+                        setSuggestions(await cloudStore.listSuggestions());
+                      }
+                    }}
+                  />
                 ) : view === 'connect' && !namesOnly ? (
                   <ConnectionsView
                     connections={treeConnections}
