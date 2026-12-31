@@ -11,9 +11,9 @@ const out = path.join(root, 'upload.local');
 const BATCH = 100;
 
 // Keep in step with .gitignore.
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'upload.local', 'notes.local', 'design-backup.local', '__pycache__', '.git']);
+const SKIP_DIRS = new Set(['node_modules', 'dist', '.wrangler', 'upload.local', 'notes.local', 'design-backup.local', '__pycache__', '.git']);
 // .zip: backups and packages of the project may hold the family's files.
-const SKIP_FILE = [/\.ged$/i, /\.local\.(json|md)$/, /\.tsbuildinfo$/, /^\.env(?!\.example$)/, /\.(zip|7z|rar)$/i, /\(private\)/i];
+const SKIP_FILE = [/\.ged$/i, /\.local\.(json|md)$/, /\.tsbuildinfo$/, /^\.env(?!\.example$)/, /^\.dev\.vars/i, /\.(zip|7z|rar)$/i, /\(private\)/i];
 const SKIP_PATH = [/^src\/data\/sources\.local\//];
 
 const files = [];
@@ -48,7 +48,7 @@ if (fs.existsSync(dataDir)) {
     }
   }
 }
-const TEXT = /\.(md|mjs|cjs|js|ts|tsx|json|html|css|sql|yml|yaml|txt|url|example)$|^\.gitignore$/i;
+const TEXT = /\.(md|mjs|cjs|js|ts|tsx|json|jsonc|html|css|sql|yml|yaml|txt|url|example)$|^\.gitignore$/i;
 const leaks = [];
 for (const rel of files) {
   if (!TEXT.test(path.basename(rel))) continue;

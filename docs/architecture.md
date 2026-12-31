@@ -69,9 +69,9 @@ Because the repository is public, multiple defense-in-depth layers protect perso
 family-tree/
 ├── .agents/skills/             # Project-local Antigravity agent skills
 ├── .github/workflows/
-│   ├── ci.yml                  # PR & branch CI (lint, test, build, privacy scan, Supabase lint + RLS)
-│   ├── deploy-develop.yml      # Publishes develop to gh-pages /dev/ (noindex)
-│   ├── deploy-production.yml   # Gated production DB push + gh-pages / deployment
+│   ├── ci.yml                  # PR & branch CI (lint, test, build, privacy scan, Wrangler dry-run, Supabase lint + RLS)
+│   ├── deploy-develop.yml      # Publishes develop to gh-pages /dev/ (noindex) + staged Cloudflare Worker (family-tree-dev)
+│   ├── deploy-production.yml   # Gated production DB push + gh-pages / + staged Cloudflare Worker (family-tree-prod)
 │   ├── release.yml             # Automated SemVer tagging & GitHub Releases
 │   ├── sync-prod-to-dev.yml    # Manual gated prod -> dev data refresh
 │   └── nightly-connection-finder.yml # Nightly cross-tree connection matching job
@@ -90,6 +90,7 @@ family-tree/
 │   └── session-to-markdown.mjs # Converts session transcripts to Markdown
 ├── src/
 │   ├── main.tsx                # Entry point (Cloud AuthGate vs Local mode)
+│   ├── worker.ts               # Cloudflare Worker entry point (Static Assets, /healthz, /robots.txt, /api/* boundary)
 │   ├── App.tsx                 # Top-level app state, URL sync, view routing, modals
 │   ├── types.ts                # Core TypeScript domain models
 │   ├── styles.css              # Base application styles
@@ -104,6 +105,9 @@ family-tree/
 │   └── seed.sql                # Synthetic fictional seed data for local/dev testing only
 ├── index.html                  # Vite HTML shell
 ├── vite.config.ts              # Vite build config + keepPrivateDataOut plugin
+├── wrangler.jsonc              # Cloudflare Workers with Static Assets config (develop & production envs)
+├── worker-configuration.d.ts   # Wrangler-generated Cloudflare Worker binding & runtime types
+├── tsconfig.worker.json        # Isolated TypeScript config for src/worker.ts
 ├── package.json                # Dependencies and npm scripts
 ├── AGENTS.md                   # AI agent instructions (loaded automatically)
 ├── CLAUDE.md                   # Claude Code instructions & iron rules

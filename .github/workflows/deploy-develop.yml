@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: develop
-      url: https://family-tree-ai.github.io/family-tree/dev/
+      url: ${{ vars.WORKER_SITE_URL || 'https://family-tree-ai.github.io/family-tree/dev/' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -35,13 +35,30 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build SPA (develop)
+      - name: Check Cloudflare Workers credentials
+        id: cf
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not configured in develop environment; skipping Cloudflare Workers deployment."
+          fi
+
+      - name: Build SPA for GitHub Pages (develop)
+        if: vars.DISABLE_GITHUB_PAGES != 'true'
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+          VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
         run: npm run build
 
-      - name: Inject noindex metadata for dev environment
+      - name: Inject noindex metadata for GitHub Pages dev environment
+        if: vars.DISABLE_GITHUB_PAGES != 'true'
         run: |
           node -e '
             const fs = require("node:fs");
@@ -55,6 +72,7 @@ jobs:
           printf "User-agent: *\nDisallow: /\n" > dist/robots.txt
 
       - name: Publish dist/ to gh-pages (/dev/)
+        if: vars.DISABLE_GITHUB_PAGES != 'true'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -63,7 +81,8 @@ jobs:
           destination_dir: dev
           commit_message: "deploy(develop): ${{ github.sha }}"
 
-      - name: Post-deploy smoke test (/dev/)
+      - name: Post-deploy smoke test (GitHub Pages /dev/)
+        if: vars.DISABLE_GITHUB_PAGES != 'true'
         run: |
           URL="https://family-tree-ai.github.io/family-tree/dev/"
           for i in 1 2 3 4 5 6 7 8; do
@@ -76,4 +95,66 @@ jobs:
             sleep 10
           done
           echo "::warning::GitHub Pages /dev/ did not return HTTP 200 with noindex within 80s (verify Pages source is set to gh-pages branch)."
+          exit 1
+
+      - name: Build SPA for Cloudflare Workers (develop)
+        if: steps.cf.outputs.enabled == 'true'
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+          VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
+        run: |
+          npm run build:worker
+          node -e '
+            const fs = require("node:fs");
+            const p = "dist/index.html";
+            let html = fs.readFileSync(p, "utf8");
+            if (!html.includes("noindex")) {
+              html = html.replace("</head>", "  <meta name=\"robots\" content=\"noindex, nofollow\" />\n</head>");
+              fs.writeFileSync(p, html, "utf8");
+            }
+          '
+
+      - name: Deploy Cloudflare Worker (develop)
+        id: cf_deploy
+        if: steps.cf.outputs.enabled == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER_SITE_URL: ${{ vars.WORKER_SITE_URL }}
+        run: |
+          ARGS=(--env develop)
+          if [ -n "$WORKER_SITE_URL" ]; then
+            ARGS+=(--var "SITE_URL:${WORKER_SITE_URL}")
+          fi
+          OUTPUT=$(npx wrangler deploy "${ARGS[@]}" 2>&1)
+          echo "$OUTPUT"
+          DEPLOYED_URL="$WORKER_SITE_URL"
+          if [ -z "$DEPLOYED_URL" ]; then
+            DEPLOYED_URL=$(echo "$OUTPUT" | grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' | head -n 1 || true)
+          fi
+          echo "url=${DEPLOYED_URL%/}" >> "$GITHUB_OUTPUT"
+
+      - name: Post-deploy smoke test (Cloudflare Worker develop)
+        if: steps.cf.outputs.enabled == 'true' && steps.cf_deploy.outputs.url != ''
+        env:
+          BASE: ${{ steps.cf_deploy.outputs.url }}
+        run: |
+          for i in 1 2 3 4 5 6; do
+            S_ROOT=$(curl -sS -o /tmp/cf_dev_index.html -w "%{http_code}" "$BASE/" || echo "000")
+            S_HEALTH=$(curl -sS -o /tmp/cf_dev_health.json -w "%{http_code}" "$BASE/healthz" || echo "000")
+            S_ROBOTS=$(curl -sS -o /tmp/cf_dev_robots.txt -w "%{http_code}" "$BASE/robots.txt" || echo "000")
+            S_PRIVACY=$(curl -sS -o /dev/null -w "%{http_code}" "$BASE/privacy.html" || echo "000")
+            if [ "$S_ROOT" = "200" ] && grep -qi "noindex" /tmp/cf_dev_index.html \
+              && [ "$S_HEALTH" = "200" ] && grep -q '"env":"develop"' /tmp/cf_dev_health.json \
+              && [ "$S_ROBOTS" = "200" ] && grep -q 'Disallow: /' /tmp/cf_dev_robots.txt \
+              && [ "$S_PRIVACY" = "200" ]; then
+              echo "Cloudflare Worker develop smoke test passed for $BASE."
+              exit 0
+            fi
+            echo "Attempt $i: / ($S_ROOT), /healthz ($S_HEALTH), /robots.txt ($S_ROBOTS), /privacy.html ($S_PRIVACY) — waiting 5s..."
+            sleep 5
+          done
+          echo "::error::Cloudflare Worker develop smoke test failed for $BASE."
           exit 1
