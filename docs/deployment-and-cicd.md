@@ -4,15 +4,16 @@ This document describes how **My Family Tree** is built, verified for privacy, c
 
 ## Build Pipeline
 
-Running `npm run build` executes three sequential steps defined in [`package.json`](../package.json):
+Running `npm run build` executes four sequential steps defined in [`package.json`](../package.json):
 
 ```bash
-tsc -b && vite build && node scripts/check-dist.mjs
+tsc -b && tsc -p tsconfig.worker.json --noEmit && vite build && node scripts/check-dist.mjs
 ```
 
-1. **Type Check (`tsc -b`):** Validates all TypeScript code across the project using `tsconfig.json`.
-2. **Production Bundle (`vite build`):**
-   - Bundles the React SPA into `dist/` using `base: './'` for relative asset resolution.
+1. **Type Check (`tsc -b` + `tsc -p tsconfig.worker.json --noEmit`):** Validates all React SPA TypeScript code (`tsconfig.json`) and the Cloudflare Worker runtime (`src/worker.ts` against generated `worker-configuration.d.ts`).
+2. **Production Bundle (`vite build` / `npm run build:worker`):**
+   - `npm run build` bundles the React SPA into `dist/` using `base: './'` for relative asset resolution (GitHub Pages `/family-tree/` and `/family-tree/dev/`).
+   - `npm run build:worker` bundles with `--base=/` for root-hosted Cloudflare Workers deployments (`family-tree-dev` and `family-tree-prod`).
    - Applies route/view code splitting (`React.lazy` + `Suspense` for `MapView`/Leaflet, `AdminPage`/`ReviewPage`/`ResearchTree`/`FamilyInvites`, `ExportDialog`/`backup.ts`, `SettingsModal`, and `DocumentsGallery`) and `manualChunks` (`vendor-react`, `vendor-supabase`, `vendor-d3`, `vendor-leaflet`, `vendor-qr`) so all chunks stay below Vite's 500 KB threshold.
    - Runs the `keepPrivateDataOut()` Vite plugin (`vite.config.ts`), replacing any `*.local.json` imports with `export default null;` so local family files can never be bundled.
 3. **Privacy Leak Gate (`node scripts/check-dist.mjs`):**
@@ -58,6 +59,10 @@ Each GitHub Environment (`develop` and `production`) stores its own isolated con
 |---|---|---|---|
 | `develop` / `production` | `VITE_SUPABASE_URL` | Variable | Public Supabase project URL for that environment |
 | `develop` / `production` | `VITE_SUPABASE_PUBLISHABLE_KEY` | Variable | Public publishable API key for that environment (protected by RLS) |
+| `develop` / `production` | `CLOUDFLARE_API_TOKEN` | Secret | Cloudflare API token scoped to **Workers Scripts: Edit** + **Account Settings: Read**; enables Cloudflare Workers deploys when set |
+| `develop` / `production` | `CLOUDFLARE_ACCOUNT_ID` | Secret | Target Cloudflare Account ID; enables Cloudflare Workers deploys when set alongside `CLOUDFLARE_API_TOKEN` |
+| `develop` / `production` | `WORKER_SITE_URL` | Variable *(optional)* | Canonical Worker URL (e.g., `https://dev.<domain>` or `https://family-tree-dev.<subdomain>.workers.dev`) passed as `SITE_URL` and used for post-deploy smoke checks |
+| `develop` / `production` | `DISABLE_GITHUB_PAGES` | Variable *(optional)* | Set to `true` only after Cloudflare Workers `production` (including OAuth sign-in) is verified live to retire `gh-pages` publishing |
 | `production` | `SUPABASE_REGION` | Variable | Supabase AWS region (`ap-southeast-2` for prod) used to construct the Session Pooler URI |
 | `production` | `SUPABASE_PROJECT_REF` | Secret | Project ref for constructing the project-isolated Session Pooler URI |
 | `production` | `SUPABASE_DB_PASSWORD` | Secret | Project Postgres password for `supabase db push --remote` (zero account-wide token needed) |
@@ -75,14 +80,14 @@ Five GitHub Actions workflows automate quality gates, database migrations, indep
 1. **PR & Branch CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)):**
    - Runs on every Pull Request to `develop` or `production` (and pushes to feature branches).
    - Validates PR titles against Conventional Commits (`feat:`, `fix:`, `chore:`, `ci:`, `docs:`, `release:`, etc.).
-   - Executes `npm ci`, `npm run lint` (ESLint flat config for TypeScript + React Hooks), `npm test` (Vitest unit tests), `npm run build` (`tsc -b` + `vite build` + `check-dist`), `npm run check-privacy` (prohibited-term, private-file, and secret scan), and spins up local Supabase (`supabase start` + `supabase db lint` + `npm run test:rls`) to validate all `supabase/migrations/`, synthetic `supabase/seed.sql`, and multi-tenant RLS/Storage security isolation.
+   - Executes `npm ci`, `npm run lint` (ESLint flat config for TypeScript + React Hooks), `npm test` (Vitest unit tests, including `src/worker.test.ts`), `npm run build` (`tsc -b` + `tsconfig.worker.json` + `vite build` + `check-dist`), `npm run check-privacy` (prohibited-term, private-file, and secret scan), Cloudflare Worker dry-run packaging (`wrangler deploy --env develop --dry-run` and `--env production --dry-run`), and spins up local Supabase (`supabase start` + `supabase db lint` + `npm run test:rls`) to validate all `supabase/migrations/`, synthetic `supabase/seed.sql`, and multi-tenant RLS/Storage security isolation.
 2. **Develop Deployment ([`.github/workflows/deploy-develop.yml`](../.github/workflows/deploy-develop.yml)) + Supabase GitHub Integration:**
    - Triggers automatically on every push/merge to `develop` (or `workflow_dispatch`), using the `develop` GitHub Environment.
    - **Database migrations (`family-tree-dev`):** Owned by the native **Supabase GitHub Integration** connected to `develop` (synthetic `supabase/seed.sql` remains for local dev via `npm run db:reset:local` and CI validation).
-   - **Frontend deployment (`/dev/`):** `deploy-develop.yml` builds the SPA with `develop` variables, injects `<meta name="robots" content="noindex, nofollow">` + `robots.txt`, publishes `dist/` to `gh-pages` under `/dev/` (preserving root `/`), and runs a post-deploy smoke test on `https://family-tree-ai.github.io/family-tree/dev/`.
+   - **Frontend deployment (GitHub Pages `/dev/` + staged Cloudflare Worker `family-tree-dev`):** Publishes `dist/` to `gh-pages` under `/dev/` (unless `DISABLE_GITHUB_PAGES=true`). Whenever `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set in the `develop` environment, also builds with `npm run build:worker` (`--base=/` + `noindex`), deploys `family-tree-dev` via `wrangler deploy --env develop`, and smoke-tests `/`, `/healthz`, `/robots.txt` (`Disallow: /`), and `/privacy.html`.
 3. **Production Deployment ([`.github/workflows/deploy-production.yml`](../.github/workflows/deploy-production.yml)):**
    - Triggers on push to `production` (or `workflow_dispatch`, with an optional `ref` input to re-deploy a known-good `vX.Y.Z` tag for rollback), gated by the `production` GitHub Environment's **Required Reviewers** approval.
-   - Runs `supabase db push` against `family-tree-prod` (**never** runs `seed.sql`), builds the SPA with `production` variables, publishes `dist/` to `gh-pages` root `/` with `exclude_assets: 'dev'` (preserving `/dev/`), and runs a post-deploy smoke test on `/` and `/privacy.html`.
+   - Runs `supabase db push` against `family-tree-prod` (**never** runs `seed.sql`), publishes `dist/` to `gh-pages` root `/` with `exclude_assets: 'dev'` (unless `DISABLE_GITHUB_PAGES=true`), and—when `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are configured—builds with `npm run build:worker`, deploys `family-tree-prod` via `wrangler deploy --env production`, and smoke-tests `/`, `/healthz`, `/robots.txt`, and `/privacy.html`.
 4. **Automated Tagging & GitHub Releases ([`.github/workflows/release.yml`](../.github/workflows/release.yml)):**
    - Triggers automatically via `workflow_run` after `Deploy Production` succeeds on `production` (or via `workflow_dispatch`).
    - Reads `version` from `package.json`, creates and pushes the annotated Git tag `v<version>` (skipping if the tag already exists, e.g. during a rollback re-deploy), and publishes a GitHub Release combining the matching `CHANGELOG.md` section with auto-generated notes (`.github/release.yml`). See [`docs/RELEASE.md`](RELEASE.md) for the full release, hotfix, and rollback runbook.
@@ -112,6 +117,30 @@ We maintain two completely isolated environments (see [`SETUP.md`](../SETUP.md))
 - **Google Cloud Console Authorized Redirect URI (per client):** `https://<env-project-ref>.supabase.co/auth/v1/callback`.
 - **Troubleshooting Post-Login 404 Redirects:** `AuthGate.tsx` passes `location.origin + location.pathname` dynamically as `redirectTo`. If that URL is missing from Supabase's **Redirect URLs** allowlist, Supabase Auth silently falls back to the configured **Site URL** (which causes a `404` if `Site URL` still points to a previous repository or domain). Update both **Site URL** and **Redirect URLs** in **Supabase Dashboard -> Authentication -> URL Configuration**.
 
+## Cloudflare Workers with Static Assets (`wrangler.jsonc` & `src/worker.ts`)
+
+Issue `#5` introduces a **Cloudflare Workers with Static Assets** runtime alongside GitHub Pages so the platform can transition cleanly to edge hosting without downtime:
+
+- **Configuration ([`wrangler.jsonc`](../wrangler.jsonc)):**
+  - `main`: `src/worker.ts` with `nodejs_compat`, Workers Logs (`head_sampling_rate: 1`), and Traces enabled.
+  - `assets`: `{ "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/healthz", "/robots.txt", "/sitemap.xml"] }`.
+  - Isolated environments: `env.develop` (`family-tree-dev`) and `env.production` (`family-tree-prod`), each with its own non-secret `APP_ENV`, `SITE_URL`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY` vars.
+  - Binding types are generated into `worker-configuration.d.ts` via `npm run types:worker` (never hand-edited).
+- **Worker Entry Point ([`src/worker.ts`](../src/worker.ts)):**
+  - Serves `GET /healthz` (JSON environment readiness), environment-aware `GET /robots.txt` (`Disallow: /` + `X-Robots-Tag: noindex, nofollow` outside production), explicit `404` JSON on `/api/*` and `/sitemap.xml` (reserved for `#6`), and streams all other requests through `env.ASSETS.fetch(request)` with baseline security headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`).
+- **Local Preview & Manual Deploy Commands:**
+  ```bash
+  npm run build:worker     # Builds dist/ with --base=/ for Worker root hosting
+  npm run dev:worker       # Starts local Wrangler preview (http://localhost:8787)
+  npm run deploy:dev       # Deploys family-tree-dev (--env develop)
+  npm run deploy:prod      # Deploys family-tree-prod (--env production)
+  ```
+- **Zero-Downtime Cutover Checklist (External Dashboard Steps):**
+  1. In **GitHub → Settings → Environments**, add `CLOUDFLARE_API_TOKEN` (scoped to *Workers Scripts: Edit* + *Account Settings: Read*) and `CLOUDFLARE_ACCOUNT_ID` secrets to both `develop` and `production`.
+  2. Optionally bind custom domains (`dev.<domain>`, `<domain>`) in `wrangler.jsonc` (`routes`) and set `WORKER_SITE_URL` in each GitHub Environment (or use the assigned `*.workers.dev` URLs).
+  3. Add the Dev and Prod Worker URLs (`https://<worker-host>/**`) to **Supabase Dashboard → Authentication → URL Configuration** (**Redirect URLs** and **Site URL**) and add `https://<worker-host>` to **Google Cloud Console → OAuth 2.0 Client → Authorized JavaScript origins**.
+  4. Verify Google OAuth sign-in, PKCE callback, hash deep links (`#p=...&view=...`), and `/privacy.html` on both Dev and Prod Workers, then set `DISABLE_GITHUB_PAGES=true` in the GitHub Environments (or remove the `gh-pages` steps) to retire GitHub Pages.
+
 ## Planned Deployment & CI/CD Architecture (Issue `#9` Epic)
 
 The repository has an active roadmap under the **Cloud Deployment & CI/CD** milestone (`#9`) to upgrade from single-branch GitHub Pages to a full multi-environment pipeline:
@@ -119,7 +148,7 @@ The repository has an active roadmap under the **Cloud Deployment & CI/CD** mile
 | Phase | Tracking Issues | Planned Architecture |
 |---|---|---|
 | **Phase 1 — Branches & Isolated Envs** | `#3` (done), `#4` (done) | Protected `develop` and `production` branches with GitHub Environments (`#3`), plus isolated `develop` (`family-tree-dev`) and `production` (`family-tree`) Supabase projects and Google OAuth clients (`#4`) |
-| **Phase 2 — Automated DB Migrations** | `#1` (in review) | Supabase CLI migrations (`supabase/migrations/`), `supabase/config.toml`, synthetic `supabase/seed.sql`, and `db:*` npm scripts |
-| **Phase 3 — Cloudflare Workers *(Deferred)*** | `#5`, `#6` | Deferred while public on free GitHub Pages; future upgrade to **Cloudflare Workers with Static Assets** and edge bot/AI-bot content rendering |
-| **Phase 4 — Full GitHub Actions CI/CD** | `#7` (done / in review) | `ci.yml` PR checks (build, privacy scan, Supabase migration validation), automated `deploy-develop.yml` (`/dev/`), and gated `deploy-production.yml` (`/`) via `gh-pages` (legacy `deploy.yml` retired) |
+| **Phase 2 — Automated DB Migrations** | `#1` (done) | Supabase CLI migrations (`supabase/migrations/`), `supabase/config.toml`, synthetic `supabase/seed.sql`, and `db:*` npm scripts |
+| **Phase 3 — Cloudflare Workers** | `#5` (in review), `#6` (deferred) | **Cloudflare Workers with Static Assets** (`wrangler.jsonc`, `src/worker.ts`, staged CI/CD cutover in `#5`) and future edge bot/AI-bot content rendering (`#6`) |
+| **Phase 4 — Full GitHub Actions CI/CD** | `#7` (done) | `ci.yml` PR checks (build, privacy scan, Wrangler dry-run, Supabase migration validation), automated `deploy-develop.yml`, and gated `deploy-production.yml` (legacy `deploy.yml` retired) |
 | **Phase 5 — Releases & Quality Gates** | `#8` (done) | ESLint (`npm run lint`), Vitest (`npm test`), Conventional Commits PR title check, `npm run release:prepare`, automated `release.yml` tagging & GitHub Releases, and `docs/RELEASE.md` runbook |

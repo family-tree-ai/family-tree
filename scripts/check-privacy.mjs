@@ -9,6 +9,7 @@ const root = path.resolve(import.meta.dirname, '..');
 
 const SKIP_DIRS = new Set([
   '.git',
+  '.wrangler',
   'node_modules',
   'dist',
   'upload.local',
@@ -21,9 +22,10 @@ const FORBIDDEN_FILES = [
   /\.ged$/i,
   /\.local\.(json|md)$/i,
   /^\.env(?!\.example$)/i,
+  /^\.dev\.vars/i,
 ];
 
-const TEXT_EXT = /\.(md|mjs|cjs|js|ts|tsx|json|html|css|sql|yml|yaml|toml|txt|url|example)$/i;
+const TEXT_EXT = /\.(md|mjs|cjs|js|ts|tsx|json|jsonc|html|css|sql|yml|yaml|toml|txt|url|example)$/i;
 
 // Base64-encoded prohibited commercial genealogy site terms so the words never appear in source.
 const FORBIDDEN_TERMS = [

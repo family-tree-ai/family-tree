@@ -41,6 +41,11 @@ npm run build
 | `npm run db:migration:new <name>` | Creates a new timestamped Supabase CLI migration under `supabase/migrations/` |
 | `npm run db:lint` | Lints local Supabase SQL schema/migrations via `supabase db lint` |
 | `npm run db:reset:local` | Rebuilds the local Supabase database from `supabase/migrations/` and loads synthetic `supabase/seed.sql` |
+| `npm run build:worker` | Type-checks, builds `dist/` with `--base=/` for Cloudflare Workers root hosting, and runs `check-dist` |
+| `npm run dev:worker` | Runs local Cloudflare Workers preview (`wrangler dev`) serving built `dist/` via `src/worker.ts` |
+| `npm run deploy:dev` | Deploys the `family-tree-dev` Cloudflare Worker (`wrangler deploy --env develop`) |
+| `npm run deploy:prod` | Deploys the `family-tree-prod` Cloudflare Worker (`wrangler deploy --env production`) |
+| `npm run types:worker` | Regenerates `worker-configuration.d.ts` from `wrangler.jsonc` (`wrangler types --strict-vars=false`) |
 | `scripts/mockup-to-pdf.mjs` | Renders an HTML mockup into a PDF |
 | `scripts/session-to-markdown.mjs` | Converts session transcripts to Markdown |
 

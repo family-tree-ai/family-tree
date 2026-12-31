@@ -55,6 +55,12 @@ jobs:
       - name: Repository privacy & secret scan
         run: npm run check-privacy
 
+      - name: Validate Cloudflare Worker types and bundle (dry-run)
+        run: |
+          npx wrangler types --strict-vars=false --check
+          npx wrangler deploy --env develop --dry-run --outdir .wrangler/dry-run-dev
+          npx wrangler deploy --env production --dry-run --outdir .wrangler/dry-run-prod
+
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
         with:

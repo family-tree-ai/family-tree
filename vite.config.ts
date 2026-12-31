@@ -47,5 +47,5 @@ export default defineConfig({
     },
   },
   // the upload copy and notes are rewritten by scripts; watching them can crash the dev server on Windows
-  server: { watch: { ignored: ['**/upload.local/**', '**/sources.local/**', '**/notes.local/**', '**/design-backup.local/**', '**/dist/**'] } },
+  server: { watch: { ignored: ['**/upload.local/**', '**/sources.local/**', '**/notes.local/**', '**/design-backup.local/**', '**/dist/**', '**/.wrangler/**'] } },
 });

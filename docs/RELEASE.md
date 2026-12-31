@@ -118,9 +118,9 @@ Database migrations in `supabase/migrations/` are **forward-only** (`supabase db
 - **Contract later:** Only drop legacy columns, tables, or old RPC signatures in a subsequent release (`N+1` or `N+2`) after the previous frontend version is no longer a rollback target.
 - If a migration introduces a bug, ship a **new forward migration** (`npm run db:migration:new fix_...`) rather than editing or deleting an already-applied migration file.
 
-### C. Future Hosting: Cloudflare Workers *(Once `#5` Is Adopted)*
+### C. Cloudflare Workers Rollback (`#5`)
 
-Once Cloudflare Workers with Static Assets replaces GitHub Pages (`#5`), frontend rollbacks become near-instant:
+When deploying to Cloudflare Workers with Static Assets (`family-tree-prod`), frontend rollbacks are near-instant:
 
 ```bash
 npx wrangler rollback --env production
