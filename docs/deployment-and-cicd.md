@@ -43,15 +43,13 @@ The repository remains **public** (providing unlimited GitHub Actions minutes, f
 - `main` has been retired and renamed to `production`.
 
 ### GitHub Branch Protection Rulesets
-- **`Protect production`:** Requires a Pull Request before merging, at least **1 approving review** (stale reviews dismissed on new pushes), and blocks force pushes and branch deletion.
-- **`Protect develop`:** Requires a Pull Request before merging and blocks force pushes and branch deletion.
-- *(Once `#7` adds the `CI` workflow, the `CI` required status check will be attached to both rulesets.)*
+- **`Protect production`:** Requires a Pull Request before merging, at least **1 approving review** (stale reviews dismissed on new pushes), the **`CI`** required status check, and blocks force pushes and branch deletion.
+- **`Protect develop`:** Requires a Pull Request before merging, the **`CI`** required status check, and blocks force pushes and branch deletion.
 
 ### GitHub Environments
 - **`develop`:** Restricted to deployments from the `develop` branch only (auto-deploy allowed). Targets the isolated **`family-tree-dev`** Supabase project (`https://family-tree-ai.github.io/family-tree/dev/`).
 - **`production`:** Restricted to deployments from the `production` branch only, with **Required Reviewers** enabled for manual deployment approval. Targets the live **`family-tree`** Supabase project (`https://family-tree-ai.github.io/family-tree/`).
 - **`sync-prod-to-dev`:** Protected with **Required Reviewers** for manual `workflow_dispatch` runs of [`sync-prod-to-dev.yml`](../.github/workflows/sync-prod-to-dev.yml). Holds both production read credentials and develop write credentials inside a single isolated job so production data never leaves the ephemeral runner or gets uploaded as a workflow artifact.
-- **`github-pages`:** Restricted to `production` for the current GitHub Pages workflow (until `#7` transitions to multi-environment GitHub Pages `/dev/` + `/`).
 
 ### Environment-Scoped Variables & Secrets (`develop` & `production`)
 Each GitHub Environment (`develop` and `production`) stores its own isolated configuration — never committed to git and never shared in chat:
@@ -68,7 +66,7 @@ Each GitHub Environment (`develop` and `production`) stores its own isolated con
 | `sync-prod-to-dev` | `PROD_SUPABASE_DB_PASSWORD`, `DEV_SUPABASE_DB_PASSWORD` | Secret | Postgres passwords for read-only production export and transactional develop restore |
 | `sync-prod-to-dev` | `PROD_SUPABASE_SERVICE_ROLE_KEY`, `DEV_SUPABASE_SERVICE_ROLE_KEY` | Secret | Project `service_role` keys used solely to clear and copy the `photos` Storage bucket blobs |
 
-> **Session Isolation:** Supabase stores browser auth tokens in `localStorage` keyed by project ref (`sb-<project-ref>-auth-token`), so separate Dev and Prod Supabase projects keep auth sessions completely isolated even under the same `github.io` origin. Legacy repository-level `VITE_SUPABASE_*` variables remain only until `#7` switches workflows to read from the `develop` and `production` environments.
+> **Session Isolation:** Supabase stores browser auth tokens in `localStorage` keyed by project ref (`sb-<project-ref>-auth-token`), so separate Dev and Prod Supabase projects keep auth sessions completely isolated even under the same `github.io` origin. Legacy repository-level `VITE_SUPABASE_*` variables have been retired; all deployment workflows read strictly from their environment-scoped variables.
 
 ## CI/CD Pipelines (GitHub Actions + GitHub Pages `gh-pages`)
 
@@ -100,7 +98,7 @@ flowchart LR
     ProdPush["Release PR -> production"] --> Gate["Required Reviewers approval"] --> ProdDB["supabase db push (family-tree-prod)"] --> ProdDeploy["gh-pages / (preserve /dev/) + smoke test"] --> Rel["release.yml: vX.Y.Z tag + GitHub Release"]
 ```
 
-*(Legacy `.github/workflows/deploy.yml` and repository-level `VITE_SUPABASE_*` variables are retired once `gh-pages` multi-environment deployments are verified live.)*
+*(Legacy `.github/workflows/deploy.yml` and repository-level `VITE_SUPABASE_*` variables have been retired now that `gh-pages` multi-environment deployments are live.)*
 
 ### Google OAuth & Supabase Redirect Configuration
 
@@ -123,5 +121,5 @@ The repository has an active roadmap under the **Cloud Deployment & CI/CD** mile
 | **Phase 1 — Branches & Isolated Envs** | `#3` (done), `#4` (done) | Protected `develop` and `production` branches with GitHub Environments (`#3`), plus isolated `develop` (`family-tree-dev`) and `production` (`family-tree`) Supabase projects and Google OAuth clients (`#4`) |
 | **Phase 2 — Automated DB Migrations** | `#1` (in review) | Supabase CLI migrations (`supabase/migrations/`), `supabase/config.toml`, synthetic `supabase/seed.sql`, and `db:*` npm scripts |
 | **Phase 3 — Cloudflare Workers *(Deferred)*** | `#5`, `#6` | Deferred while public on free GitHub Pages; future upgrade to **Cloudflare Workers with Static Assets** and edge bot/AI-bot content rendering |
-| **Phase 4 — Full GitHub Actions CI/CD** | `#7` (in review) | `ci.yml` PR checks (build, privacy scan, Supabase migration validation), automated `deploy-develop.yml` (`/dev/`), and gated `deploy-production.yml` (`/`) via `gh-pages` |
-| **Phase 5 — Releases & Quality Gates** | `#8` (in review) | ESLint (`npm run lint`), Vitest (`npm test`), Conventional Commits PR title check, `npm run release:prepare`, automated `release.yml` tagging & GitHub Releases, and `docs/RELEASE.md` runbook |
+| **Phase 4 — Full GitHub Actions CI/CD** | `#7` (done / in review) | `ci.yml` PR checks (build, privacy scan, Supabase migration validation), automated `deploy-develop.yml` (`/dev/`), and gated `deploy-production.yml` (`/`) via `gh-pages` (legacy `deploy.yml` retired) |
+| **Phase 5 — Releases & Quality Gates** | `#8` (done) | ESLint (`npm run lint`), Vitest (`npm test`), Conventional Commits PR title check, `npm run release:prepare`, automated `release.yml` tagging & GitHub Releases, and `docs/RELEASE.md` runbook |
