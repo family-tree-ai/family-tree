@@ -13,6 +13,7 @@ import { TrText, TranslateBar } from '../lib/translate';
 import { nativeLangDir, nativeLangLabel } from '../lib/nativeLangs';
 import type { Props } from './PersonPanel';
 import { hashParams, onHistoryMove, oneOf, setHash } from '../lib/urlState';
+import { buildMemorialUrl } from '../lib/memorial';
 
 type Tab = 'details' | 'family' | 'docs' | 'review';
 
@@ -67,7 +68,7 @@ export function addRelativeItems(t: (k: MsgKey) => string, parentsCount: number,
  * - computer (`side`): a panel beside the tree, always expanded.
  */
 export function MobileSheet({
-  graph, person, relations, isAdmin, editMode, onOpen, onEdit, onEditUnion, onAdd, onDelete, onClose, onDocuments, onAnalyzeDocs, review, connection, variant = 'mobile',
+  graph, person, relations, isAdmin, editMode, onOpen, onEdit, onEditUnion, onAdd, onDelete, onClose, onDocuments, onAnalyzeDocs, review, connection, memorial, variant = 'mobile',
 }: Props & { variant?: 'mobile' | 'side' }) {
   const { lang, t } = useLang();
   const side = variant === 'side';
@@ -80,7 +81,11 @@ export function MobileSheet({
   const shownTab: Tab = tab === 'review' && !review ? 'details' : tab;
   const [addOpen, setAddOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  useEffect(() => { setAddOpen(false); setMoreOpen(false); }, [person.id]);
+  const [tributeDraft, setTributeDraft] = useState(memorial?.record?.tribute ?? '');
+  const [memBusy, setMemBusy] = useState(false);
+  const [memCopied, setMemCopied] = useState(false);
+  useEffect(() => { setAddOpen(false); setMoreOpen(false); setMemCopied(false); }, [person.id]);
+  useEffect(() => { setTributeDraft(memorial?.record?.tribute ?? ''); }, [person.id, memorial?.record?.tribute]);
 
   const rel = relations?.get(person.id);
   const shown = fullName(person, lang);
@@ -298,6 +303,87 @@ export function MobileSheet({
               )}
             </section>
             {person.bio && <section className="info-card"><h3>{t('bio')}</h3><p className="bio"><TrText text={person.bio} mark="line" /></p></section>}
+            {person.deceased && memorial && (memorial.record || memorial.canManage) && (
+              <section className="info-card memorial-manage-card">
+                <div className="memorial-manage-head">
+                  <h3><Icon name="local_florist" size={18} /> {t('memorialSectionTitle')}</h3>
+                  {memorial.record && <span className="role-chip">{t('memorialPageTitle')}</span>}
+                </div>
+                <p className="muted small" style={{ margin: 0 }}>{t('memorialSectionHint')}</p>
+                {memorial.canManage && (
+                  <label className="field" style={{ margin: 0 }}>
+                    <span className="small muted">{t('memorialTributeLabel')}</span>
+                    <textarea
+                      rows={2}
+                      maxLength={1000}
+                      placeholder={t('memorialTributePlaceholder')}
+                      value={tributeDraft}
+                      disabled={memBusy}
+                      onChange={(e) => setTributeDraft(e.target.value)}
+                    />
+                  </label>
+                )}
+                <div className="memorial-manage-actions">
+                  {memorial.record && (
+                    <>
+                      <button type="button" className="btn tonal small" onClick={memorial.onOpen}>
+                        <Icon name="external" size={16} /> {t('memorialOpen')}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn ghost small"
+                        onClick={async () => {
+                          const url = buildMemorialUrl(memorial.treeId, person.id);
+                          try {
+                            await navigator.clipboard.writeText(url);
+                            setMemCopied(true);
+                            setTimeout(() => setMemCopied(false), 2500);
+                          } catch {
+                            window.prompt(t('memorialCopyLink'), url);
+                          }
+                        }}
+                      >
+                        <Icon name="share" size={16} /> {memCopied ? t('memorialLinkCopied') : t('memorialCopyLink')}
+                      </button>
+                    </>
+                  )}
+                  {memorial.canManage && (
+                    <button
+                      type="button"
+                      className="btn primary small"
+                      disabled={memBusy}
+                      onClick={async () => {
+                        setMemBusy(true);
+                        try {
+                          await memorial.onPublish(tributeDraft);
+                        } finally {
+                          setMemBusy(false);
+                        }
+                      }}
+                    >
+                      {memorial.record ? t('memorialUpdateTribute') : t('memorialPublish')}
+                    </button>
+                  )}
+                  {memorial.canManage && memorial.record && (
+                    <button
+                      type="button"
+                      className="btn ghost small"
+                      disabled={memBusy}
+                      onClick={async () => {
+                        setMemBusy(true);
+                        try {
+                          await memorial.onUnpublish();
+                        } finally {
+                          setMemBusy(false);
+                        }
+                      }}
+                    >
+                      {t('memorialUnpublish')}
+                    </button>
+                  )}
+                </div>
+              </section>
+            )}
           </>
         )}
         {shownTab === 'family' && (

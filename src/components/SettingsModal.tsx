@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AI_PROVIDERS, formatUsd, validateApiKeyFormat, type AiProvider } from '../lib/aiKeys';
+import { supportMailto } from '../lib/config';
+import { usePwaInstall } from '../lib/pwa';
 import { LANGS, type Lang, type MsgKey } from '../lib/i18n';
 import { normalizeNotificationPrefs, type NotificationPrefs } from '../lib/settings';
 import { formatPrivacyAction, isDeleteConfirmed } from '../lib/privacy';
@@ -46,6 +48,7 @@ export function SettingsModal({
   onClose,
 }: Props) {
   const { lang, t } = useLang();
+  const pwa = usePwaInstall();
   const [tab, setTab] = useState<SettingsTab>(initialTab);
 
   // Profile tab state
@@ -538,7 +541,26 @@ export function SettingsModal({
               <a className="btn tonal small" href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noreferrer">
                 {t('privacyReadTerms')} ↗
               </a>
+              <a className="btn tonal small" href={supportMailto('My Family Tree — Support')}>
+                {t('supportEmailLabel')}
+              </a>
             </div>
+
+            <section className="pwa-install-card">
+              <div>
+                <b>{t('pwaInstallTitle')}</b>
+                <div className="muted small">
+                  {pwa.isIos ? t('pwaIosHint') : t('pwaInstallHint')}
+                </div>
+              </div>
+              {pwa.isInstalled ? (
+                <span className="role-chip">{t('pwaInstalledBadge')}</span>
+              ) : pwa.canInstall ? (
+                <button type="button" className="btn primary small" onClick={() => void pwa.promptInstall()}>
+                  {t('pwaInstallBtn')}
+                </button>
+              ) : null}
+            </section>
 
             {isActiveTreeOwner && activeTreeId && (
               <section className="privacy-log-box">

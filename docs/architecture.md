@@ -74,7 +74,7 @@ family-tree/
 │   ├── README.md               # Documentation index
 │   ├── ISSUE-TRACKING.md       # GitHub Issue tracking guidelines
 │   └── mockups/                # Static HTML design mockups
-├── public/                     # Static public assets (logos, privacy.html)
+├── public/                     # Static public assets (logos, icons/, manifest.webmanifest, sw.js, privacy.html, terms.html)
 ├── scripts/                    # CLI & build utility scripts
 │   ├── check-dist.mjs          # Post-build privacy leak scanner
 │   ├── gedcom.mjs              # GEDCOM parser/formatter helpers

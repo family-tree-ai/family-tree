@@ -10,6 +10,11 @@
 // - Operator alerting (`worker_alerts` + optional `WORKER_ALERT_WEBHOOK_URL`)
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  buildResearchCompletedEmail,
+  readEmailConfig,
+  sendTransactionalEmail,
+} from '../_shared/email.ts';
 
 interface RunRow {
   id: string;
@@ -136,6 +141,7 @@ Deno.serve(async (req) => {
           heartbeat_at: new Date().toISOString(),
         })
         .eq('id', run.id);
+      await notifyResearchCompleted(admin, run.id, 0);
       return new Response(JSON.stringify({ status: 'completed', proposals: 0 }), { status: 200 });
     }
 
@@ -277,6 +283,8 @@ Deno.serve(async (req) => {
       })
       .eq('id', run.id)
       .eq('status', 'running');
+
+    await notifyResearchCompleted(admin, run.id, createdProposals);
 
     return new Response(JSON.stringify({ status: 'completed', proposals: createdProposals }), { status: 200 });
   } catch (e) {
@@ -449,6 +457,52 @@ async function callGemini(apiKey: string, prompt: string, timeoutMs: number): Pr
     inputTokens: body.usageMetadata?.promptTokenCount ?? 0,
     outputTokens: body.usageMetadata?.candidatesTokenCount ?? 0,
   };
+}
+
+async function notifyResearchCompleted(
+  admin: ReturnType<typeof createClient>,
+  runId: string,
+  proposalsCount: number,
+): Promise<void> {
+  try {
+    const { data, error } = await admin.rpc('get_research_notification_target', { p_run_id: runId });
+    if (error || !data) return;
+    const target = data as {
+      found?: boolean;
+      should_notify?: boolean;
+      recipient_user_id?: string;
+      recipient_email?: string;
+      display_name?: string | null;
+      tree_id?: string;
+      tree_name?: string;
+      provider?: string;
+    };
+    if (!target.found || !target.should_notify || !target.recipient_email) return;
+
+    const emailConfig = readEmailConfig();
+    const content = buildResearchCompletedEmail({
+      recipientName: target.display_name,
+      treeName: target.tree_name ?? 'My Family Tree',
+      provider: target.provider ?? 'AI',
+      proposalsCount,
+      appUrl: emailConfig.appUrl,
+      supportEmail: emailConfig.supportEmail,
+    });
+    const res = await sendTransactionalEmail(emailConfig, {
+      to: target.recipient_email,
+      ...content,
+    });
+    await admin.rpc('record_email_delivery', {
+      p_kind: 'research_completed',
+      p_recipient_user_id: target.recipient_user_id ?? null,
+      p_tree_id: target.tree_id ?? null,
+      p_ref_id: runId,
+      p_status: res.status,
+      p_error: res.status === 'failed' ? res.error : res.status === 'skipped' ? res.reason : null,
+    });
+  } catch {
+    // Best-effort transactional notification; never fail a completed research run
+  }
 }
 
 async function notifyWebhook(event: Record<string, unknown>): Promise<void> {

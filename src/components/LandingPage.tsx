@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { useLang } from '../lib/LangContext';
+import { supportMailto } from '../lib/config';
+import { usePwaInstall } from '../lib/pwa';
 
 interface Props {
   langSelect: ReactNode;
@@ -10,6 +12,7 @@ interface Props {
 
 export function LandingPage({ langSelect, onSignIn, onStartTree, onSampleTree }: Props) {
   const { t } = useLang();
+  const { canInstall, promptInstall } = usePwaInstall();
 
   return (
     <div className="landing-page">
@@ -26,6 +29,11 @@ export function LandingPage({ langSelect, onSignIn, onStartTree, onSampleTree }:
         </nav>
         <div className="landing-header-actions">
           {langSelect}
+          {canInstall && (
+            <button type="button" className="btn tonal small" onClick={() => void promptInstall()}>
+              {t('pwaInstallBtn')}
+            </button>
+          )}
           <button type="button" className="btn ghost small" onClick={onSignIn}>
             {t('signIn')}
           </button>
@@ -155,7 +163,7 @@ export function LandingPage({ langSelect, onSignIn, onStartTree, onSampleTree }:
         <span>·</span>
         <a href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noreferrer">{t('privacyReadTerms')}</a>
         <span>·</span>
-        <a href="mailto:support@myfamilytree.example">{t('landingSupportEmail')}</a>
+        <a href={supportMailto('My Family Tree — Support')}>{t('landingSupportEmail')}</a>
       </footer>
     </div>
   );

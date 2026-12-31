@@ -7,7 +7,7 @@ import {
   type RelativeKind, type UnionDetails,
 } from './lib/ops';
 import { applyChange, diffData, isEmptyChange } from './lib/diff';
-import { displayName, isRtl, relationLabel, translate, type Lang, type MsgKey } from './lib/i18n';
+import { LANGS, displayName, isRtl, relationLabel, translate, type Lang, type MsgKey } from './lib/i18n';
 import { LangContext } from './lib/LangContext';
 import { TranslateProvider, translationSupported } from './lib/translate';
 import { initialLang, prefs } from './lib/prefs';
@@ -24,6 +24,14 @@ import {
 } from './lib/supabase';
 import { buildLocalDemoConnection, isConnectedPersonId, mergeLinkedBranches } from './lib/connectedTrees';
 import { parseJoinCodeFromHash } from './lib/invites';
+import {
+  buildMemorialHash,
+  loadLocalMemorials,
+  parseMemorialHash,
+  removeLocalMemorial,
+  saveLocalMemorial,
+  type TreeMemorialRecord,
+} from './lib/memorial';
 import { LocalStore } from './data/store';
 import { cloudStore, type Suggestion } from './data/cloudStore';
 import { DECISIONS_KEY, LOCAL_FINDINGS, SEED_DATA, localSavedData, localSavedDecisions } from './data/localSeed';
@@ -65,6 +73,7 @@ const DocumentsGallery = lazy(() => import('./components/Documents').then((m) =>
 const ExportDialog = lazy(() => import('./components/ExportDialog').then((m) => ({ default: m.ExportDialog })));
 const ConnectionsView = lazy(() => import('./components/ConnectionsView').then((m) => ({ default: m.ConnectionsView })));
 const AiFileUploadView = lazy(() => import('./components/AiFileUploadView').then((m) => ({ default: m.AiFileUploadView })));
+const MemorialPage = lazy(() => import('./components/MemorialPage').then((m) => ({ default: m.MemorialPage })));
 
 const initialsOf = (name?: string | null) =>
   (name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -217,6 +226,45 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [isSysAdmin, setIsSysAdmin] = useState(false);
   const [showSysAdmin, setShowSysAdmin] = useState(false);
+  const [memorialRoute, setMemorialRoute] = useState(() => parseMemorialHash(location.hash));
+  const [memorials, setMemorials] = useState<Record<string, TreeMemorialRecord>>(() =>
+    cloud ? {} : loadLocalMemorials(),
+  );
+
+  useEffect(() => {
+    const syncMemorial = () => setMemorialRoute(parseMemorialHash(location.hash));
+    window.addEventListener('hashchange', syncMemorial);
+    window.addEventListener('popstate', syncMemorial);
+    return () => {
+      window.removeEventListener('hashchange', syncMemorial);
+      window.removeEventListener('popstate', syncMemorial);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!cloud || cloud.sampleMode) {
+      setMemorials(loadLocalMemorials());
+      return;
+    }
+    if (isGuest || namesOnly) {
+      setMemorials({});
+      return;
+    }
+    let cancelled = false;
+    cloudStore
+      .listTreeMemorials(activeTreeId)
+      .then((list) => {
+        if (!cancelled) {
+          setMemorials(Object.fromEntries(list.map((m) => [m.person_id, m])));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setMemorials({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cloud, activeTreeId, isGuest, namesOnly]);
 
   useEffect(() => {
     if (!cloud || cloud.profile.role === 'guest') return;
@@ -983,8 +1031,75 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
             }
           : undefined
       }
+      memorial={
+        selected.deceased && !isConnectedPersonId(selected.id) && !namesOnly
+          ? {
+              treeId: cloud && !cloud.sampleMode ? activeTreeId : 'local',
+              record: memorials[selected.id],
+              canManage: isEditor && !cloud?.sampleMode,
+              onPublish: async (tribute: string) => {
+                if (cloud && !cloud.sampleMode) {
+                  const saved = await cloudStore.publishMemorialPage(selected.id, tribute, activeTreeId);
+                  setMemorials((cur) => ({ ...cur, [selected.id]: saved }));
+                } else {
+                  const saved = saveLocalMemorial(selected.id, tribute);
+                  setMemorials((cur) => ({ ...cur, [selected.id]: saved }));
+                }
+                showToast(t('memorialPublishedToast'));
+              },
+              onUnpublish: async () => {
+                if (cloud && !cloud.sampleMode) {
+                  await cloudStore.unpublishMemorialPage(selected.id, activeTreeId);
+                } else {
+                  removeLocalMemorial(selected.id);
+                }
+                setMemorials((cur) => {
+                  const next = { ...cur };
+                  delete next[selected.id];
+                  return next;
+                });
+                showToast(t('memorialUnpublishedToast'));
+              },
+              onOpen: () => {
+                const targetTree = cloud && !cloud.sampleMode ? activeTreeId : 'local';
+                location.hash = buildMemorialHash(targetTree, selected.id);
+                setMemorialRoute({ treeId: targetTree, personId: selected.id });
+              },
+            }
+          : undefined
+      }
     />
   );
+
+  if (memorialRoute) {
+    const memorialLangSelect = (
+      <select className="lang" value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Language">
+        {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+      </select>
+    );
+    return (
+      <LangContext.Provider value={{ lang, t }}>
+        <Suspense fallback={<div className="loading">…</div>}>
+          <MemorialPage
+            treeId={memorialRoute.treeId}
+            personId={memorialRoute.personId}
+            langSelect={memorialLangSelect}
+            localData={memorialRoute.treeId === 'local' ? data : undefined}
+            localTribute={memorialRoute.treeId === 'local' ? memorials[memorialRoute.personId]?.tribute : undefined}
+            localPublishedIds={memorialRoute.treeId === 'local' ? new Set(Object.keys(memorials)) : undefined}
+            onBack={() => {
+              history.pushState(null, '', location.pathname + location.search);
+              setMemorialRoute(null);
+            }}
+            onOpenMemorial={(tId, pId) => {
+              location.hash = buildMemorialHash(tId, pId);
+              setMemorialRoute({ treeId: tId, personId: pId });
+            }}
+          />
+        </Suspense>
+      </LangContext.Provider>
+    );
+  }
 
   return (
     <LangContext.Provider value={{ lang, t }}>

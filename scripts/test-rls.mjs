@@ -1102,4 +1102,152 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       await users.viewer1.client.rpc('delete_user_api_key', { p_provider: 'anthropic' });
     });
   });
+
+  describe('19. Optional Public Memorial Pages & Email Delivery Logs (Issue #30)', () => {
+    it('enforces deceased-only public memorial pages, strips living relatives, and restricts email_delivery_logs to system_admins', async () => {
+      const deadId = `mem-dead-${runTag}`;
+      const deadSpouseId = `mem-spouse-${runTag}`;
+      const livingChildId = `mem-living-child-${runTag}`;
+      const unionId = `mem-union-${runTag}`;
+
+      // Seed deceased ancestor + deceased spouse + living child in Tree #1
+      await admin.from('people').insert([
+        {
+          id: deadId,
+          tree_id: TREE_1,
+          data: {
+            id: deadId,
+            firstName: 'Arthur',
+            lastName: 'Rivermont',
+            sex: 'M',
+            deceased: true,
+            birth: { date: '1902', place: 'Bristol' },
+            death: { date: '1979', place: 'Oxford' },
+            bio: 'Synthetic deceased ancestor biography.',
+            documents: [
+              { id: 'doc-public', kind: 'image', name: 'pub.jpg', title: 'Public portrait', url: 'https://example.test/pub.jpg' },
+              { id: 'doc-source', kind: 'file', name: 'src.jpg', title: 'Private source mentioning living child', url: 'https://example.test/src.jpg', fromSource: true },
+            ],
+          },
+        },
+        {
+          id: deadSpouseId,
+          tree_id: TREE_1,
+          data: {
+            id: deadSpouseId,
+            firstName: 'Clara',
+            lastName: 'Rivermont',
+            sex: 'F',
+            deceased: true,
+            birth: { date: '1906' },
+            death: { date: '1985' },
+          },
+        },
+        {
+          id: livingChildId,
+          tree_id: TREE_1,
+          data: {
+            id: livingChildId,
+            firstName: 'Hannah',
+            lastName: 'Rivermont',
+            sex: 'F',
+            deceased: false,
+            birth: { date: '1952-07-01', place: 'Oxford' },
+          },
+        },
+      ]);
+      await admin.from('unions').insert({
+        id: unionId,
+        tree_id: TREE_1,
+        data: {
+          id: unionId,
+          partners: [deadId, deadSpouseId],
+          children: [livingChildId],
+        },
+      });
+
+      // Living individual MUST NEVER be publishable as a public memorial page (even by owner1)
+      const livingPub = await users.owner1.client.rpc('publish_memorial_page', {
+        p_tree_id: TREE_1,
+        p_person_id: livingChildId,
+        p_tribute: 'Should fail',
+      });
+      assert.ok(livingPub.error, 'publish_memorial_page MUST reject living individuals');
+
+      // Viewer and outsider MUST NOT publish memorial pages
+      const viewerPub = await users.viewer1.client.rpc('publish_memorial_page', {
+        p_tree_id: TREE_1,
+        p_person_id: deadId,
+        p_tribute: 'Viewer cannot publish',
+      });
+      assert.ok(viewerPub.error, 'viewer MUST NOT publish memorial pages');
+
+      const outsiderPub = await users.outsider.client.rpc('publish_memorial_page', {
+        p_tree_id: TREE_1,
+        p_person_id: deadId,
+        p_tribute: 'Outsider cannot publish',
+      });
+      assert.ok(outsiderPub.error, 'outsider MUST NOT publish memorial pages');
+
+      // Editor/Owner CAN publish a memorial page for a deceased person
+      const { data: published, error: pubErr } = await users.editor1.client.rpc('publish_memorial_page', {
+        p_tree_id: TREE_1,
+        p_person_id: deadId,
+        p_tribute: 'Remembered warmly by generations.',
+      });
+      assert.equal(pubErr, null, `editor1 publish_memorial_page failed: ${pubErr?.message}`);
+      assert.equal(published.person_id, deadId);
+
+      // Anonymous visitor can read the published memorial page via get_public_memorial
+      const { data: anonMem, error: anonErr } = await anon.rpc('get_public_memorial', {
+        p_tree_id: TREE_1,
+        p_person_id: deadId,
+      });
+      assert.equal(anonErr, null, `anon get_public_memorial failed: ${anonErr?.message}`);
+      assert.equal(anonMem.found, true);
+      assert.equal(anonMem.tribute, 'Remembered warmly by generations.');
+      assert.equal(anonMem.person.firstName, 'Arthur');
+      // fromSource document MUST be stripped
+      assert.deepEqual(
+        anonMem.person.documents.map((d) => d.id),
+        ['doc-public'],
+        'get_public_memorial MUST strip fromSource documents',
+      );
+      // Deceased spouse IS returned; living child MUST NOT appear anywhere
+      assert.equal(anonMem.deceasedSpouses.length, 1);
+      assert.equal(anonMem.deceasedSpouses[0].id, deadSpouseId);
+      assert.deepEqual(anonMem.deceasedChildren, [], 'living children MUST NEVER appear on public memorial pages');
+      assert.equal(
+        JSON.stringify(anonMem).includes(livingChildId) || JSON.stringify(anonMem).includes('Hannah'),
+        false,
+        'living relative data MUST NOT leak anywhere in get_public_memorial output',
+      );
+
+      // Unpublishing immediately removes public access
+      const { data: unpub, error: unpubErr } = await users.editor1.client.rpc('unpublish_memorial_page', {
+        p_tree_id: TREE_1,
+        p_person_id: deadId,
+      });
+      assert.equal(unpubErr, null, `unpublish_memorial_page failed: ${unpubErr?.message}`);
+      assert.equal(unpub, true);
+
+      const { data: afterUnpub } = await anon.rpc('get_public_memorial', {
+        p_tree_id: TREE_1,
+        p_person_id: deadId,
+      });
+      assert.equal(afterUnpub.found, false, 'unpublished memorial page MUST NOT be accessible');
+
+      // email_delivery_logs & service-only email RPCs MUST remain hidden from non-system-admins
+      assertDeniedOrEmpty(await anon.from('email_delivery_logs').select('id').limit(5), 'anon SELECT email_delivery_logs');
+      assertDeniedOrEmpty(await users.owner1.client.from('email_delivery_logs').select('id').limit(5), 'owner1 SELECT email_delivery_logs');
+      const deniedTarget = await users.owner1.client.rpc('get_research_notification_target', {
+        p_run_id: '00000000-0000-0000-0000-000000000000',
+      });
+      assert.ok(deniedTarget.error, 'non-service-role MUST NOT call get_research_notification_target');
+
+      // Cleanup seeded synthetic records
+      await admin.from('unions').delete().eq('id', unionId).eq('tree_id', TREE_1);
+      await admin.from('people').delete().in('id', [deadId, deadSpouseId, livingChildId]).eq('tree_id', TREE_1);
+    });
+  });
 });

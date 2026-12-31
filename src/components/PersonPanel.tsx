@@ -3,6 +3,7 @@ import type { Person } from '../types';
 import type { FamilyGraph } from '../lib/graph';
 import type { RelationFinder } from '../lib/relation';
 import type { RelativeKind } from '../lib/ops';
+import type { TreeMemorialRecord } from '../lib/memorial';
 import { MobileSheet } from './PersonSheet';
 import { useIsMobile } from '../lib/useMobile';
 
@@ -27,6 +28,15 @@ export interface Props {
   review?: { count: number; content: ReactNode };
   /** wide view: the chain from the viewer to this person, each with how they are related to the viewer */
   connection?: { id: string; name: string; label: string; partner?: { id: string; name: string; label: string } }[];
+  /** optional public memorial page management (strictly for deceased individuals only) */
+  memorial?: {
+    treeId: string;
+    record?: TreeMemorialRecord;
+    canManage: boolean;
+    onPublish: (tribute: string) => Promise<void>;
+    onUnpublish: () => Promise<void>;
+    onOpen: () => void;
+  };
 }
 
 /** The selected person: a sheet over the tree on a phone, a panel beside the tree on a computer. */

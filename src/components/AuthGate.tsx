@@ -5,6 +5,7 @@ import { cloudStore, type RegisterForm } from '../data/cloudStore';
 import { LANGS, isRtl, translate, type Lang, type MsgKey } from '../lib/i18n';
 import { LangContext, useLang } from '../lib/LangContext';
 import { parseJoinCodeFromHash } from '../lib/invites';
+import { buildMemorialHash, parseMemorialHash } from '../lib/memorial';
 import { initialLang, prefs } from '../lib/prefs';
 import { formatAbuseError } from '../lib/quotas';
 import { isTurnstileEnabled, verifyTurnstileToken } from '../lib/turnstile';
@@ -12,6 +13,7 @@ import { TurnstileWidget } from './TurnstileWidget';
 
 const OnboardingWizard = lazy(() => import('./OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })));
 const LandingPage = lazy(() => import('./LandingPage').then((m) => ({ default: m.LandingPage })));
+const MemorialPage = lazy(() => import('./MemorialPage').then((m) => ({ default: m.MemorialPage })));
 
 export interface CloudSession {
   profile: Profile;
@@ -35,7 +37,18 @@ export function AuthGate({ children }: { children: (cloud: CloudSession) => Reac
   const [guest, setGuest] = useState(() => prefs.get('guest') === '1');
   const [sampleMode, setSampleMode] = useState(false);
   const [showSignIn, setShowSignIn] = useState(() => Boolean(parseJoinCodeFromHash(location.hash)));
+  const [memorialRoute, setMemorialRoute] = useState(() => parseMemorialHash(location.hash));
   const t = useMemo(() => (key: Parameters<typeof translate>[1], vars?: Record<string, string>) => translate(lang, key, vars), [lang]);
+
+  useEffect(() => {
+    const sync = () => setMemorialRoute(parseMemorialHash(location.hash));
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => {
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -88,7 +101,25 @@ export function AuthGate({ children }: { children: (cloud: CloudSession) => Reac
   );
 
   let content: ReactNode;
-  if (session === undefined || (session && profile === undefined)) {
+  if (memorialRoute) {
+    content = (
+      <Suspense fallback={<div className="loading">…</div>}>
+        <MemorialPage
+          treeId={memorialRoute.treeId}
+          personId={memorialRoute.personId}
+          langSelect={langSelect}
+          onBack={() => {
+            history.pushState(null, '', location.pathname + location.search);
+            setMemorialRoute(null);
+          }}
+          onOpenMemorial={(tId, pId) => {
+            location.hash = buildMemorialHash(tId, pId);
+            setMemorialRoute({ treeId: tId, personId: pId });
+          }}
+        />
+      </Suspense>
+    );
+  } else if (session === undefined || (session && profile === undefined)) {
     content = <div className="loading">…</div>;
   } else if (!session && sampleMode) {
     content = children({
