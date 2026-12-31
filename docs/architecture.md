@@ -69,7 +69,12 @@ Because the repository is public, multiple defense-in-depth layers protect perso
 family-tree/
 ├── .agents/skills/             # Project-local Antigravity agent skills
 ├── .github/workflows/
-│   └── deploy.yml              # GitHub Actions workflow deploying main to GitHub Pages
+│   ├── ci.yml                  # PR & branch CI (lint, test, build, privacy scan, Supabase lint + RLS)
+│   ├── deploy-develop.yml      # Publishes develop to gh-pages /dev/ (noindex)
+│   ├── deploy-production.yml   # Gated production DB push + gh-pages / deployment
+│   ├── release.yml             # Automated SemVer tagging & GitHub Releases
+│   ├── sync-prod-to-dev.yml    # Manual gated prod -> dev data refresh
+│   └── nightly-connection-finder.yml # Nightly cross-tree connection matching job
 ├── docs/                       # Application documentation & HTML design mockups
 │   ├── README.md               # Documentation index
 │   ├── ISSUE-TRACKING.md       # GitHub Issue tracking guidelines

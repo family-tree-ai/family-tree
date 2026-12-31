@@ -79,7 +79,7 @@ npm run prepare-upload                    # creates upload.local/ with safe file
 ```
 
 - **Private family files are not in the repo.** Without cloud config, the local prototype starts with an empty tree. For testing, create `src/data/family.local.json` with a **synthetic** family matching `FamilyData` in `types.ts` (gitignored).
-- **Current deployment:** The owner drags the contents of `upload.local/` to GitHub (`Add file -> Upload files`), and GitHub Actions (`.github/workflows/deploy.yml`) builds and publishes to GitHub Pages in ~2 minutes.
+- **Current deployment:** Merging PRs into `develop` runs `.github/workflows/deploy-develop.yml` (publishes to `/dev/` on `gh-pages`); merging a release PR into `production` runs `.github/workflows/deploy-production.yml` (publishes to `/` on `gh-pages` after approval).
 - **Database changes:** Author a versioned Supabase CLI migration via `npm run db:migration:new <name>` under `supabase/migrations/` (never edit production manually in the SQL Editor).
 
 ## 6. Domain Concepts
