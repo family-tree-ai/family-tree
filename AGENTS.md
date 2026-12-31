@@ -31,7 +31,7 @@ This file is automatically loaded by Antigravity (and other `AGENTS.md`-compatib
   - `docs/architecture.md` — tech stack, build plugins, backend modes, directory layout, or privacy/security boundaries
   - `docs/features.md` — user or admin features, domain concepts, scoring/event logic, i18n, export, or product roadmap
   - `docs/pages-and-ui.md` — screens, tabs, modals, URL hash parameters, design system, or responsive rules
-  - `docs/database-and-api.md` — `supabase/schema.sql`, migrations, tables, RLS policies, RPCs, triggers, Storage, or `cloudStore.ts`/`store.ts`
+  - `docs/database-and-api.md` — `supabase/migrations/`, tables, RLS policies, RPCs, triggers, Storage, or `cloudStore.ts`/`store.ts`
   - `docs/deployment-and-cicd.md` — `.github/workflows/`, Cloudflare Workers, env vars, build scripts, or release pipelines
   - `docs/processes-and-workflows.md` — dev setup, npm scripts, branching/PR workflow, mockup process, upload workflow, or documentation rules
   - `docs/README.md` — update the index whenever doc files are added or removed

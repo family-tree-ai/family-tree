@@ -39,7 +39,7 @@
 - **Mockup before visual changes:** Every design change or new screen starts as a mockup Artifact in claude.ai, waiting for explicit approval ("approved" / "DO THIS") before implementation.
 - **Design:** Google Material 3 structure with warm classic colors: cream background, white cards with blue (male) / pink (female) accent strip, gold for "me", counts, and relationship chain, green for selection. **Do not use:** greenish Material background, pure white page background, floating action buttons, or unnecessary buttons.
 - **"Working" means verified:** `npm run build` passes, and verified in a real browser (Edge/Chrome headless via CDP) on desktop and mobile (720px breakpoint).
-- **Finishing a task:** Update the handoff doc, run `npm run prepare-upload`, and tell the owner how many files to upload and whether `supabase/schema.sql` needs to be re-run.
+- **Finishing a task:** Update the handoff doc, run `npm run prepare-upload`, and tell the owner how many files to upload and whether any new `supabase/migrations/` files were added.
 
 ## 4. Tech Stack & Architecture
 
@@ -64,7 +64,7 @@ Vite + React 18 + TypeScript, Supabase (Google Auth, Postgres with RLS, Storage)
 | `src/components/AdminPage.tsx`, `UsersAdmin.tsx`, `SuggestionsList.tsx` | Admin: users, change suggestions, tools & backup |
 | `src/data/cloudStore.ts` / `store.ts` | Supabase data access / local prototype (`localStorage`) |
 | `src/material.css`, `src/styles.css` | Styling. At the bottom of `material.css` is the "Classic colours" block |
-| `supabase/schema.sql` | **Database source of truth**: tables, RLS, functions (`guest_tree`, `tree_names`, `register_profile`) |
+| `supabase/migrations/` | **Database source of truth**: versioned Supabase CLI migrations (tables, RLS, functions, Storage) |
 | `scripts/` | GEDCOM import, dist check, upload preparation, geocoding |
 
 ## 5. Running & Deploying
@@ -80,7 +80,7 @@ npm run prepare-upload                    # creates upload.local/ with safe file
 
 - **Private family files are not in the repo.** Without cloud config, the local prototype starts with an empty tree. For testing, create `src/data/family.local.json` with a **synthetic** family matching `FamilyData` in `types.ts` (gitignored).
 - **Current deployment:** The owner drags the contents of `upload.local/` to GitHub (`Add file -> Upload files`), and GitHub Actions (`.github/workflows/deploy.yml`) builds and publishes to GitHub Pages in ~2 minutes.
-- **Database changes:** Edit `supabase/schema.sql` (always idempotent: `create or replace`, `add column if not exists`), and run it in the Supabase SQL Editor.
+- **Database changes:** Author a versioned Supabase CLI migration via `npm run db:migration:new <name>` under `supabase/migrations/` (never edit production manually in the SQL Editor).
 
 ## 6. Domain Concepts
 

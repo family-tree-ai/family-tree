@@ -96,7 +96,7 @@ function pendingCopy(f: Finding): string | undefined {
   return url && (url.startsWith('local:') || url.startsWith('data:')) ? url : undefined;
 }
 
-/** Read a table with extra columns that older databases may not have yet (schema.sql adds them); fall back without them. */
+/** Read a table with extra columns that older databases may not have yet (added by Supabase migrations); fall back without them. */
 async function selectWithOptional<T>(table: string, columns: string, optional: string, treeId?: string): Promise<T[]> {
   try {
     return await selectAll<T>(table, `${columns}, ${optional}`, treeId);
@@ -450,7 +450,7 @@ export class CloudStore {
           .order('created_at', { ascending: false }),
       ) as PendingUser[];
     } catch {
-      // Older databases may not have run the updated schema.sql yet.
+      // Older databases may not have applied the latest migrations yet.
       return [];
     }
   }

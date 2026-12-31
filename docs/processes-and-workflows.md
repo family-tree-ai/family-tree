@@ -105,7 +105,7 @@ The files in `docs/` are **living documentation** and must stay synchronized wit
 | Tech stack, build plugins, backend modes, directory layout, or security boundaries | `docs/architecture.md` |
 | New or modified user/admin features, scoring rules, events, i18n, export, or product roadmap | `docs/features.md` |
 | New or modified screens, tabs, modals, URL hash params, design tokens, or responsive rules | `docs/pages-and-ui.md` |
-| `supabase/schema.sql`, migrations, tables, RLS policies, RPCs, triggers, Storage, or `cloudStore.ts`/`store.ts` | `docs/database-and-api.md` |
+| `supabase/migrations/`, tables, RLS policies, RPCs, triggers, Storage, or `cloudStore.ts`/`store.ts` | `docs/database-and-api.md` |
 | `.github/workflows/`, Cloudflare Workers, env vars, build scripts, or release pipelines | `docs/deployment-and-cicd.md` |
 | Dev setup, npm scripts, branching/PR rules, issue tracking, upload process, or agent workflows | `docs/processes-and-workflows.md` (and `docs/ISSUE-TRACKING.md` if tracking rules change) |
 | Adding or removing a doc file in `docs/` | `docs/README.md` |

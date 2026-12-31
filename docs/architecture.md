@@ -59,7 +59,7 @@ Because the repository is public, multiple defense-in-depth layers protect perso
 2. **Build-Time Stripping (`vite.config.ts`):** The custom `keepPrivateDataOut()` Vite plugin intercepts any import matching `/\.local\.json$/` during `vite build` and replaces it with `export default null;`.
 3. **Post-Build Verification (`scripts/check-dist.mjs`):** Runs automatically as part of `npm run build`. Extracts distinctive strings from any local `*.local.json` files present on the machine and fails the build if any private string or `.pdf` file appears in `dist/`.
 4. **Upload Guard (`scripts/prepare-upload.mjs`):** Copies only non-private project files into `upload.local/` and scans text files for family names and prohibited commercial genealogy site names before allowing upload.
-5. **Guest & Pending Data Filtering (`supabase/schema.sql`):**
+5. **Guest & Pending Data Filtering (`supabase/migrations/`):**
    - `guest_tree()` returns full details only for deceased individuals (excluding `fromSource` research documents that may mention living relatives) and strips living individuals down to names, sex, and relationship links.
    - `tree_names()` returns names and relationship links only for pending accounts.
 
@@ -93,7 +93,10 @@ family-tree/
 │   ├── data/                   # Data stores (cloudStore.ts, store.ts, localSeed.ts, placeCache.ts)
 │   └── lib/                    # Pure domain logic (graph, relation, layouts, i18n, events, score, ops, diff, exporter)
 ├── supabase/
-│   └── schema.sql              # Idempotent Postgres schema, RLS policies, RPCs, Storage bucket
+│   ├── config.toml             # Supabase CLI project configuration
+│   ├── migrations/             # Versioned Postgres migrations (tables, RLS, RPCs, Storage)
+│   ├── functions/              # Supabase Edge Functions (research-worker, turnstile-verify, connection-finder, analyze-upload)
+│   └── seed.sql                # Synthetic fictional seed data for local/dev testing only
 ├── index.html                  # Vite HTML shell
 ├── vite.config.ts              # Vite build config + keepPrivateDataOut plugin
 ├── package.json                # Dependencies and npm scripts
