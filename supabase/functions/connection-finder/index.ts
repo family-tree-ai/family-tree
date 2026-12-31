@@ -12,6 +12,12 @@
 //    when `RESEND_API_KEY` is configured (respecting `profiles.notification_prefs.connection_match`).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  buildConnectionNotificationEmail,
+  readEmailConfig,
+  sendTransactionalEmail,
+  type EmailSendConfig,
+} from '../_shared/email.ts';
 
 interface MatchablePerson {
   tree_id: string;
@@ -327,12 +333,10 @@ async function submitHaikuBatch(
   return { batchId: body.id, submitted: requests.length };
 }
 
-/** Dispatches queued email notifications via Resend API when RESEND_API_KEY is configured. */
+/** Dispatches queued email notifications via shared Resend helper when RESEND_API_KEY is configured. */
 async function dispatchNotifications(
   admin: ReturnType<typeof createClient>,
-  resendApiKey: string | undefined,
-  fromEmail: string,
-  appUrl: string,
+  emailConfig: EmailSendConfig,
 ): Promise<{ sent: number; skipped: number; failed: number }> {
   const { data, error } = await admin.rpc('claim_pending_connection_notifications', { p_limit: 50 });
   if (error) throw new Error(`claim_pending_connection_notifications failed: ${error.message}`);
@@ -349,56 +353,47 @@ async function dispatchNotifications(
   let failed = 0;
 
   for (const row of rows) {
-    if (!resendApiKey) {
+    const content = buildConnectionNotificationEmail({
+      treeName: row.tree_name,
+      kind: row.kind,
+      matchScore: row.match_score,
+      appUrl: emailConfig.appUrl,
+      supportEmail: emailConfig.supportEmail,
+    });
+    const result = await sendTransactionalEmail(emailConfig, {
+      to: row.recipient_email,
+      ...content,
+    });
+
+    if (result.status === 'sent') {
+      await admin.rpc('mark_connection_notification', { p_id: row.id, p_status: 'sent' });
+      sent++;
+    } else if (result.status === 'skipped') {
       await admin.rpc('mark_connection_notification', {
         p_id: row.id,
         p_status: 'skipped',
-        p_error: 'RESEND_API_KEY not configured',
+        p_error: result.reason,
       });
       skipped++;
-      continue;
-    }
-
-    const subject =
-      row.kind === 'consent_requested'
-        ? `My Family Tree: A family wants to connect with "${row.tree_name}"`
-        : row.kind === 'linked'
-          ? `My Family Tree: Your tree "${row.tree_name}" is now connected!`
-          : row.kind === 'disconnected'
-            ? `My Family Tree: A cross-tree connection was disconnected`
-            : `My Family Tree: Possible shared ancestor found for "${row.tree_name}"`;
-
-    const html = `<p>Hello,</p>
-      <p>There is a cross-tree connection update for <strong>${row.tree_name}</strong>${row.match_score ? ` (${Math.round(row.match_score)}% match confidence)` : ''}.</p>
-      <p>Only deceased ancestors are ever compared or shared across trees, and nothing is linked until both tree owners explicitly agree.</p>
-      <p><a href="${appUrl}">Open My Family Tree to review</a></p>`;
-
-    try {
-      const resp = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          authorization: `Bearer ${resendApiKey}`,
-        },
-        body: JSON.stringify({ from: fromEmail, to: [row.recipient_email], subject, html }),
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (!resp.ok) {
-        const msg = await resp.text().catch(() => `HTTP ${resp.status}`);
-        await admin.rpc('mark_connection_notification', { p_id: row.id, p_status: 'failed', p_error: msg.slice(0, 200) });
-        failed++;
-      } else {
-        await admin.rpc('mark_connection_notification', { p_id: row.id, p_status: 'sent' });
-        sent++;
-      }
-    } catch (e) {
+    } else {
       await admin.rpc('mark_connection_notification', {
         p_id: row.id,
         p_status: 'failed',
-        p_error: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+        p_error: result.error,
       });
       failed++;
     }
+
+    await admin
+      .rpc('record_email_delivery', {
+        p_kind: 'connection_match',
+        p_recipient_user_id: null,
+        p_tree_id: null,
+        p_ref_id: row.id,
+        p_status: result.status,
+        p_error: result.status === 'failed' ? result.error : result.status === 'skipped' ? result.reason : null,
+      })
+      .catch(() => {});
   }
 
   return { sent, skipped, failed };
@@ -421,13 +416,11 @@ Deno.serve(async (req) => {
     limit?: number;
     min_score?: number;
   };
-  const resendKey = Deno.env.get('RESEND_API_KEY');
-  const fromEmail = Deno.env.get('NOTIFICATION_FROM_EMAIL') ?? 'My Family Tree <notifications@myfamilytree.app>';
-  const appUrl = Deno.env.get('APP_PUBLIC_URL') ?? 'https://family-tree-ai.github.io/family-tree/';
+  const emailConfig = readEmailConfig();
 
   try {
     if (payload.action === 'notify') {
-      const notifyStats = await dispatchNotifications(admin, resendKey, fromEmail, appUrl);
+      const notifyStats = await dispatchNotifications(admin, emailConfig);
       return new Response(JSON.stringify({ ok: true, notifications: notifyStats }), { status: 200 });
     }
 
@@ -513,7 +506,7 @@ Deno.serve(async (req) => {
     }
 
     // 5. Deliver queued owner email notifications
-    const notifyStats = await dispatchNotifications(admin, resendKey, fromEmail, appUrl);
+    const notifyStats = await dispatchNotifications(admin, emailConfig);
 
     return new Response(
       JSON.stringify({

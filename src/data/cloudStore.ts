@@ -1,4 +1,5 @@
 import type { DecisionRecord, FamilyData, Finding, Person, Union } from '../types';
+import type { PublicMemorialData, TreeMemorialRecord } from '../lib/memorial';
 import {
   DEFAULT_TREE_ID,
   storageObjectPath,
@@ -1174,6 +1175,44 @@ export class CloudStore {
       await sb().storage.from('upload_staging').remove(part).catch(() => undefined);
     }
     return { session_id: res.session_id, storage_paths: paths };
+  }
+
+  // ---------- Optional Public Memorial Pages (Issue #30) ----------
+
+  async listTreeMemorials(treeId: string = this.activeTreeId): Promise<TreeMemorialRecord[]> {
+    const data = must(await sb().rpc('list_tree_memorials', { p_tree_id: treeId }));
+    return Array.isArray(data) ? (data as TreeMemorialRecord[]) : [];
+  }
+
+  async publishMemorialPage(personId: string, tribute?: string | null, treeId: string = this.activeTreeId): Promise<TreeMemorialRecord> {
+    return must(
+      await sb().rpc('publish_memorial_page', {
+        p_tree_id: treeId,
+        p_person_id: personId,
+        p_tribute: tribute ?? null,
+      }),
+    ) as TreeMemorialRecord;
+  }
+
+  async unpublishMemorialPage(personId: string, treeId: string = this.activeTreeId): Promise<boolean> {
+    return Boolean(
+      must(
+        await sb().rpc('unpublish_memorial_page', {
+          p_tree_id: treeId,
+          p_person_id: personId,
+        }),
+      ),
+    );
+  }
+
+  async getPublicMemorial(treeId: string, personId: string): Promise<PublicMemorialData> {
+    const data = must(
+      await sb().rpc('get_public_memorial', {
+        p_tree_id: treeId,
+        p_person_id: personId,
+      }),
+    );
+    return (data as PublicMemorialData) ?? { found: false };
   }
 }
 

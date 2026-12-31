@@ -93,6 +93,7 @@ Screen state is mirrored to `location.hash` using `replaceState`/`pushState` and
 | `keep` / `dim` | Wide view (`1`) and dim non-chain cards (`1`) |
 | `mk` / `mr` | Map event kind filters and journey arcs toggle (`MAP_KEYS`) |
 | `REVIEW_KEYS` / `RTREE_KEYS` | Filter state for the Research list and Research Tree tabs |
+| `#memorial/<treeId>/<personId>` | Standalone public biographical memorial page (`MemorialPage.tsx`) for a published deceased ancestor (accessible without sign-in; living relatives never shown) |
 
 ## Design System & Responsive Rules
 
@@ -117,3 +118,7 @@ Defined in `src/styles.css` and `src/material.css` (see the "Classic colours" bl
   - Lazy-loaded `OnboardingWizard` provides a 3-step guided flow ("You → Your parents → Grandparents") with live SVG mini-tree preview, a **GEDCOM import** tab with encoding detection (UTF-8, Windows-1255, ANSEL) and preview-before-import summary, and direct launch into AI research; also accessible from the Account menu ("Create new tree / Import GEDCOM").
 - **Public Landing Page & 10-Language RTL Support (`LandingPage.tsx`, Issue `#29`):**
   - Unauthenticated visitors (without a `#join/<code>` link) land on `LandingPage.tsx`, can switch live across all 10 languages (`en`, `he`, `fr`, `es`, `pt`, `de`, `ru`, `ar`, `ja`, `zh` — with RTL mirroring for `he` and `ar`), and can click **See a sample tree** to explore an interactive fictional 3-generation tree without signing in.
+- **PWA Install & Public Memorial Pages (`MemorialPage.tsx`, `PersonSheet.tsx`, `SettingsModal.tsx`, Issue `#30`):**
+  - Unauthenticated and authenticated visitors opening `#memorial/<treeId>/<personId>` view a warm-classic, print-friendly biographical memorial page (`MemorialPage.tsx`) featuring portrait, Latin & native names, birth/death/burial dates (with Hebrew calendar dates), optional family tribute, non-`fromSource` documents, and strictly deceased relatives (with clickable links when those relatives also have published memorials).
+  - For deceased individuals in `PersonSheet.tsx` (`details` tab), editors/owners see a **Public memorial page** card to write an optional tribute, publish/unpublish, preview, or copy the shareable link (never shown for living individuals).
+  - `LandingPage.tsx` and `SettingsModal.tsx` expose unobtrusive PWA install controls (`usePwaInstall`, including iOS Safari guidance) and `Support by email` (`VITE_SUPPORT_EMAIL`).
