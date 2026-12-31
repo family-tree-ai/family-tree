@@ -53,7 +53,7 @@
       },
       "vars": {
         "APP_ENV": "develop",
-        "SITE_URL": "https://family-tree-dev.workers.dev",
+        "SITE_URL": "https://family-tree-dev.family-tree-b20.workers.dev",
         "SUPABASE_URL": "https://uuadaoctliyzbosnfyya.supabase.co",
         "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_I8QTqLyiDFJ_jGMh2PAqiQ_NqxY20Pe"
       }
@@ -83,7 +83,7 @@
       },
       "vars": {
         "APP_ENV": "production",
-        "SITE_URL": "https://family-tree-prod.workers.dev",
+        "SITE_URL": "https://family-tree-prod.family-tree-b20.workers.dev",
         "SUPABASE_URL": "https://kemlqehosrtrqytdthzh.supabase.co",
         "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_Y0u3nObZi8p75SwSipn0QQ_YN5Qx1Ig"
       }

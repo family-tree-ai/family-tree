@@ -144,7 +144,7 @@ jobs:
           echo "$OUTPUT"
           DEPLOYED_URL="$WORKER_SITE_URL"
           if [ -z "$DEPLOYED_URL" ]; then
-            DEPLOYED_URL=$(echo "$OUTPUT" | grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' | head -n 1 || true)
+            DEPLOYED_URL=$(echo "$OUTPUT" | grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' | tail -n 1 || true)
           fi
           echo "url=${DEPLOYED_URL%/}" >> "$GITHUB_OUTPUT"
 

@@ -109,10 +109,10 @@ flowchart LR
 
 We maintain two completely isolated environments (see [`SETUP.md`](../SETUP.md)):
 
-| Environment | GitHub Pages URL | Supabase Site URL | Supabase Redirect URLs | Google OAuth Client |
+| Environment | Hosting URLs (GitHub Pages / Cloudflare Worker) | Supabase Site URL | Supabase Redirect URLs | Google OAuth Client |
 |---|---|---|---|---|
-| **Develop (`family-tree-dev`)** | `https://family-tree-ai.github.io/family-tree/dev/` | `https://family-tree-ai.github.io/family-tree/dev/` | `http://localhost:5173/**`, `https://family-tree-ai.github.io/family-tree/dev/**` | Separate Dev OAuth client (Testing mode; JS origins: `http://localhost:5173`, `https://family-tree-ai.github.io`) |
-| **Production (`family-tree`)** | `https://family-tree-ai.github.io/family-tree/` | `https://family-tree-ai.github.io/family-tree/` | `https://family-tree-ai.github.io/family-tree/**` | Published Prod OAuth client (JS origin: `https://family-tree-ai.github.io`) |
+| **Develop (`family-tree-dev`)** | `https://family-tree-ai.github.io/family-tree/dev/` / `https://family-tree-dev.family-tree-b20.workers.dev/` | `https://family-tree-dev.family-tree-b20.workers.dev/` *(or GH Pages `/dev/` during transition)* | `http://localhost:5173/**`, `https://family-tree-ai.github.io/family-tree/dev/**`, `https://family-tree-dev.family-tree-b20.workers.dev/**` | Separate Dev OAuth client (Testing mode; JS origins: `http://localhost:5173`, `https://family-tree-ai.github.io`, `https://family-tree-dev.family-tree-b20.workers.dev`) |
+| **Production (`family-tree`)** | `https://family-tree-ai.github.io/family-tree/` / `https://family-tree-prod.family-tree-b20.workers.dev/` | `https://family-tree-prod.family-tree-b20.workers.dev/` *(or GH Pages `/` during transition)* | `https://family-tree-ai.github.io/family-tree/**`, `https://family-tree-prod.family-tree-b20.workers.dev/**` | Published Prod OAuth client (JS origins: `https://family-tree-ai.github.io`, `https://family-tree-prod.family-tree-b20.workers.dev`) |
 
 - **Google Cloud Console Authorized Redirect URI (per client):** `https://<env-project-ref>.supabase.co/auth/v1/callback`.
 - **Troubleshooting Post-Login 404 Redirects:** `AuthGate.tsx` passes `location.origin + location.pathname` dynamically as `redirectTo`. If that URL is missing from Supabase's **Redirect URLs** allowlist, Supabase Auth silently falls back to the configured **Site URL** (which causes a `404` if `Site URL` still points to a previous repository or domain). Update both **Site URL** and **Redirect URLs** in **Supabase Dashboard -> Authentication -> URL Configuration**.
