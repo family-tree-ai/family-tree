@@ -1,13 +1,23 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { supabase, type Profile } from '../lib/supabase';
+import { supabase, type InvitePreview, type Profile } from '../lib/supabase';
 import { cloudStore, type RegisterForm } from '../data/cloudStore';
-import { LANGS, isRtl, translate, type Lang } from '../lib/i18n';
+import { LANGS, isRtl, translate, type Lang, type MsgKey } from '../lib/i18n';
 import { LangContext, useLang } from '../lib/LangContext';
+import { parseJoinCodeFromHash } from '../lib/invites';
+import { buildMemorialHash, parseMemorialHash } from '../lib/memorial';
 import { initialLang, prefs } from '../lib/prefs';
+import { formatAbuseError } from '../lib/quotas';
+import { isTurnstileEnabled, verifyTurnstileToken } from '../lib/turnstile';
+import { TurnstileWidget } from './TurnstileWidget';
+
+const OnboardingWizard = lazy(() => import('./OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })));
+const LandingPage = lazy(() => import('./LandingPage').then((m) => ({ default: m.LandingPage })));
+const MemorialPage = lazy(() => import('./MemorialPage').then((m) => ({ default: m.MemorialPage })));
 
 export interface CloudSession {
   profile: Profile;
+  sampleMode?: boolean;
   signOut: () => void;
   refreshProfile: () => Promise<void>;
   openRegister: () => void;
@@ -21,10 +31,24 @@ export function AuthGate({ children }: { children: (cloud: CloudSession) => Reac
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [registering, setRegistering] = useState(false);
+  const [legacyClaim, setLegacyClaim] = useState(false);
   const [error, setError] = useState('');
   // "continue as guest": view only, no account; remembered until the visitor chooses to sign in
   const [guest, setGuest] = useState(() => prefs.get('guest') === '1');
+  const [sampleMode, setSampleMode] = useState(false);
+  const [showSignIn, setShowSignIn] = useState(() => Boolean(parseJoinCodeFromHash(location.hash)));
+  const [memorialRoute, setMemorialRoute] = useState(() => parseMemorialHash(location.hash));
   const t = useMemo(() => (key: Parameters<typeof translate>[1], vars?: Record<string, string>) => translate(lang, key, vars), [lang]);
+
+  useEffect(() => {
+    const sync = () => setMemorialRoute(parseMemorialHash(location.hash));
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => {
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -77,17 +101,59 @@ export function AuthGate({ children }: { children: (cloud: CloudSession) => Reac
   );
 
   let content: ReactNode;
-  if (session === undefined || (session && profile === undefined)) {
+  if (memorialRoute) {
+    content = (
+      <Suspense fallback={<div className="loading">…</div>}>
+        <MemorialPage
+          treeId={memorialRoute.treeId}
+          personId={memorialRoute.personId}
+          langSelect={langSelect}
+          onBack={() => {
+            history.pushState(null, '', location.pathname + location.search);
+            setMemorialRoute(null);
+          }}
+          onOpenMemorial={(tId, pId) => {
+            location.hash = buildMemorialHash(tId, pId);
+            setMemorialRoute({ treeId: tId, personId: pId });
+          }}
+        />
+      </Suspense>
+    );
+  } else if (session === undefined || (session && profile === undefined)) {
     content = <div className="loading">…</div>;
-  } else if (!session && guest) {
+  } else if (!session && sampleMode) {
     content = children({
       profile: GUEST_PROFILE,
-      signOut: () => { prefs.set('guest', null); setGuest(false); },
+      sampleMode: true,
+      signOut: () => { setSampleMode(false); setShowSignIn(true); },
       refreshProfile: async () => undefined,
       openRegister: () => undefined,
     });
+  } else if (!session && guest) {
+    content = children({
+      profile: GUEST_PROFILE,
+      signOut: () => { prefs.set('guest', null); setGuest(false); setShowSignIn(true); },
+      refreshProfile: async () => undefined,
+      openRegister: () => undefined,
+    });
+  } else if (!session && !showSignIn) {
+    content = (
+      <Suspense fallback={<div className="loading">…</div>}>
+        <LandingPage
+          langSelect={langSelect}
+          onSignIn={() => setShowSignIn(true)}
+          onStartTree={() => setShowSignIn(true)}
+          onSampleTree={() => setSampleMode(true)}
+        />
+      </Suspense>
+    );
   } else if (!session) {
-    content = <SignIn langSelect={langSelect} onGuest={() => { prefs.set('guest', '1'); setGuest(true); }} />;
+    content = (
+      <SignIn
+        langSelect={langSelect}
+        onGuest={() => { prefs.set('guest', '1'); setGuest(true); }}
+      />
+    );
   } else if (!profile) {
     content = (
       <Screen langSelect={langSelect}>
@@ -95,18 +161,38 @@ export function AuthGate({ children }: { children: (cloud: CloudSession) => Reac
         <button className="btn" onClick={signOut}>{t('signOut')}</button>
       </Screen>
     );
-  } else if (registering || (profile.role !== 'admin' && !profile.registered_at)) {
-    content = (
-      <Register
-        langSelect={langSelect}
-        profile={profile}
-        onDone={async () => {
-          await refreshProfile();
-          setRegistering(false);
-        }}
-        onSignOut={signOut}
-      />
-    );
+  } else if (registering || (profile.role !== 'admin' && !profile.registered_at && !parseJoinCodeFromHash(location.hash))) {
+    if (legacyClaim || registering) {
+      content = (
+        <Register
+          langSelect={langSelect}
+          profile={profile}
+          onDone={async () => {
+            await refreshProfile();
+            setRegistering(false);
+            setLegacyClaim(false);
+          }}
+          onSignOut={signOut}
+        />
+      );
+    } else {
+      const parts = (profile.display_name ?? '').trim().split(/\s+/).filter(Boolean);
+      content = (
+        <Suspense fallback={<div className="loading">…</div>}>
+          <OnboardingWizard
+            defaultFirstName={parts[0] ?? ''}
+            defaultLastName={parts.slice(1).join(' ')}
+            onCreated={async ({ treeId, startResearch }) => {
+              cloudStore.setActiveTreeId(treeId);
+              if (startResearch) sessionStorage.setItem('ft_open_research', '1');
+              await refreshProfile();
+            }}
+            onLegacyClaim={() => setLegacyClaim(true)}
+            onSignOut={signOut}
+          />
+        </Suspense>
+      );
+    }
   } else {
     content = children({ profile, signOut, refreshProfile, openRegister: () => setRegistering(true) });
   }
@@ -136,22 +222,81 @@ function Screen({ langSelect, children }: { langSelect: ReactNode; children: Rea
 function SignIn({ langSelect, onGuest }: { langSelect: ReactNode; onGuest: () => void }) {
   const { t } = useLang();
   const [busy, setBusy] = useState(false);
-  const signIn = async () => {
+  const [authError, setAuthError] = useState('');
+  const [invitePreview, setInvitePreview] = useState<InvitePreview | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const hasInviteCode = Boolean(parseJoinCodeFromHash(location.hash));
+  const requireTurnstile = hasInviteCode && isTurnstileEnabled();
+
+  useEffect(() => {
+    const code = parseJoinCodeFromHash(location.hash);
+    if (!code) return;
+    let cancelled = false;
+    cloudStore
+      .getInvitePreview(code)
+      .then((res) => {
+        if (!cancelled && res.valid) setInvitePreview(res);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const redirectTo = location.origin + location.pathname + (parseJoinCodeFromHash(location.hash) ? location.hash : '');
+
+  const signInGoogle = async () => {
     setBusy(true);
-    const { error } = await supabase!.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: location.origin + location.pathname },
-    });
-    if (error) {
-      alert(error.message);
+    setAuthError('');
+    try {
+      if (requireTurnstile) {
+        await verifyTurnstileToken(turnstileToken, 'invite_join');
+      }
+      const { error } = await supabase!.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo },
+      });
+      if (error) {
+        setAuthError(formatAbuseError(error, t));
+        setBusy(false);
+      }
+    } catch (err) {
+      setAuthError(formatAbuseError(err, t));
       setBusy(false);
+      if (requireTurnstile) setTurnstileReset((n) => n + 1);
     }
   };
+  const inviterName = invitePreview?.inviter_name || 'A family member';
+  const inviterInitials = inviterName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+
   return (
     <Screen langSelect={langSelect}>
+      {invitePreview?.valid && invitePreview.tree_name && (
+        <div className="invite-banner" role="status">
+          <div className="invite-avatar" aria-hidden="true">{inviterInitials || 'FT'}</div>
+          <div>
+            <b>{t('inviteBannerTitle', { inviter: inviterName, tree: invitePreview.tree_name })}</b>
+            <div className="muted small">
+              {t('inviteBannerMeta', {
+                n: String(invitePreview.person_count ?? 0),
+                role: t(`treeRole_${invitePreview.role ?? 'viewer'}` as MsgKey),
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       <h2>{t('signInTitle')}</h2>
       <p className="muted">{t('signInText')}</p>
-      <button className="btn google-btn" onClick={signIn} disabled={busy}>
+
+      <button className="btn google-btn" onClick={signInGoogle} disabled={busy || (requireTurnstile && !turnstileToken)}>
         <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
           <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
           <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
@@ -160,9 +305,33 @@ function SignIn({ langSelect, onGuest }: { langSelect: ReactNode; onGuest: () =>
         </svg>
         {t('signInGoogle')}
       </button>
+
+      {requireTurnstile && (
+        <TurnstileWidget action="invite_join" resetSignal={turnstileReset} onToken={setTurnstileToken} />
+      )}
+      {authError && <p className="error">{authError}</p>}
+
       <div className="auth-or">{t('or')}</div>
-      <button className="btn tonal guest-btn" onClick={onGuest}>{t('guestContinue')}</button>
+      <button className="btn ghost guest-btn" onClick={onGuest}>{t('guestContinue')}</button>
       <p className="muted small-print">{t('guestHint')}</p>
+
+      <div className="privacy-explainer-grid">
+        <div className="privacy-explainer-card">
+          <b>{t('privacyCardDeceasedTitle')}</b>
+          <p className="muted small">{t('privacyCardDeceasedBody')}</p>
+        </div>
+        <div className="privacy-explainer-card">
+          <b>{t('privacyCardLivingTitle')}</b>
+          <p className="muted small">{t('privacyCardLivingBody')}</p>
+        </div>
+      </div>
+
+      <p className="muted small-print auth-legal">
+        {t('authLegalNotice')}{' '}
+        <a href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noreferrer">{t('privacyReadTerms')}</a>
+        {' · '}
+        <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">{t('privacyReadPolicy')}</a>
+      </p>
     </Screen>
   );
 }

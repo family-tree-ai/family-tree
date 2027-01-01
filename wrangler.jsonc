@@ -1,0 +1,94 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "family-tree-dev",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-31",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/healthz", "/robots.txt", "/sitemap.xml"]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    }
+  },
+  "vars": {
+    "APP_ENV": "local",
+    "SITE_URL": "http://localhost:8787",
+    "SUPABASE_URL": "https://uuadaoctliyzbosnfyya.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_I8QTqLyiDFJ_jGMh2PAqiQ_NqxY20Pe"
+  },
+  "env": {
+    "develop": {
+      "name": "family-tree-dev",
+      "workers_dev": true,
+      "assets": {
+        "directory": "./dist",
+        "binding": "ASSETS",
+        "html_handling": "none",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": ["/api/*", "/healthz", "/robots.txt", "/sitemap.xml"]
+      },
+      "observability": {
+        "enabled": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1
+        },
+        "traces": {
+          "enabled": true,
+          "head_sampling_rate": 0.1
+        }
+      },
+      "vars": {
+        "APP_ENV": "develop",
+        "SITE_URL": "https://family-tree-dev.family-tree-b20.workers.dev",
+        "SUPABASE_URL": "https://uuadaoctliyzbosnfyya.supabase.co",
+        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_I8QTqLyiDFJ_jGMh2PAqiQ_NqxY20Pe"
+      }
+      // Uncomment once a custom domain zone is managed in Cloudflare:
+      // "routes": [{ "pattern": "dev.myfamilytree.app", "custom_domain": true }]
+    },
+    "production": {
+      "name": "family-tree-prod",
+      "workers_dev": true,
+      "assets": {
+        "directory": "./dist",
+        "binding": "ASSETS",
+        "html_handling": "none",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": ["/api/*", "/healthz", "/robots.txt", "/sitemap.xml"]
+      },
+      "observability": {
+        "enabled": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1
+        },
+        "traces": {
+          "enabled": true,
+          "head_sampling_rate": 0.01
+        }
+      },
+      "vars": {
+        "APP_ENV": "production",
+        "SITE_URL": "https://family-tree-prod.family-tree-b20.workers.dev",
+        "SUPABASE_URL": "https://kemlqehosrtrqytdthzh.supabase.co",
+        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_Y0u3nObZi8p75SwSipn0QQ_YN5Qx1Ig"
+      }
+      // Uncomment once a custom domain zone is managed in Cloudflare:
+      // "routes": [{ "pattern": "myfamilytree.app", "custom_domain": true }]
+    }
+  }
+}

@@ -39,6 +39,10 @@ const NAMES: Record<string, string> = {
   bell: 'notifications',
   settings: 'settings',
   heart: 'favorite',
+  link: 'link',
+  linkOff: 'link_off',
+  upload: 'upload_file',
+  sparkle: 'auto_awesome',
 };
 
 export function Icon({ name, size = 24, className, filled }: { name: string; size?: number; className?: string; filled?: boolean }) {

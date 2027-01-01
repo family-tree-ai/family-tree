@@ -74,6 +74,7 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '
 
 /** A name that is safe as a file or folder name on Windows, Mac and Linux. */
 function safeName(s: string, fallback: string): string {
+  // eslint-disable-next-line no-control-regex
   const clean = s.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 80);
   return clean || fallback;
 }

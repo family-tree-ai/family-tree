@@ -4,6 +4,12 @@ on:
   push:
     branches: [production]
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Git branch, tag, or commit SHA to deploy (defaults to production; use a vX.Y.Z tag for rollback)'
+        required: false
+        default: 'production'
+        type: string
 
 permissions:
   contents: write
@@ -18,10 +24,12 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: https://family-tree-ai.github.io/family-tree/
+      url: ${{ vars.WORKER_SITE_URL || 'https://family-tree-ai.github.io/family-tree/' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
 
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
@@ -62,13 +70,30 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build SPA (production)
+      - name: Check Cloudflare Workers credentials
+        id: cf
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not configured in production environment; skipping Cloudflare Workers deployment."
+          fi
+
+      - name: Build SPA for GitHub Pages (production)
+        if: vars.DISABLE_GITHUB_PAGES != 'true'
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+          VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
         run: npm run build
 
       - name: Publish dist/ to gh-pages (root /, preserving /dev/)
+        if: vars.DISABLE_GITHUB_PAGES != 'true'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -77,7 +102,8 @@ jobs:
           exclude_assets: 'dev'
           commit_message: "deploy(production): ${{ github.sha }}"
 
-      - name: Post-deploy smoke test (production)
+      - name: Post-deploy smoke test (GitHub Pages production)
+        if: vars.DISABLE_GITHUB_PAGES != 'true'
         run: |
           BASE="https://family-tree-ai.github.io/family-tree"
           for i in 1 2 3 4 5 6 7 8; do
@@ -91,4 +117,56 @@ jobs:
             sleep 10
           done
           echo "::error::Production smoke test failed after 80s."
+          exit 1
+
+      - name: Build SPA for Cloudflare Workers (production)
+        if: steps.cf.outputs.enabled == 'true'
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+          VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
+        run: npm run build:worker
+
+      - name: Deploy Cloudflare Worker (production)
+        id: cf_deploy
+        if: steps.cf.outputs.enabled == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER_SITE_URL: ${{ vars.WORKER_SITE_URL }}
+        run: |
+          ARGS=(--env production)
+          if [ -n "$WORKER_SITE_URL" ]; then
+            ARGS+=(--var "SITE_URL:${WORKER_SITE_URL}")
+          fi
+          OUTPUT=$(npx wrangler deploy "${ARGS[@]}" 2>&1)
+          echo "$OUTPUT"
+          DEPLOYED_URL="$WORKER_SITE_URL"
+          if [ -z "$DEPLOYED_URL" ]; then
+            DEPLOYED_URL=$(echo "$OUTPUT" | grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' | tail -n 1 || true)
+          fi
+          echo "url=${DEPLOYED_URL%/}" >> "$GITHUB_OUTPUT"
+
+      - name: Post-deploy smoke test (Cloudflare Worker production)
+        if: steps.cf.outputs.enabled == 'true' && steps.cf_deploy.outputs.url != ''
+        env:
+          BASE: ${{ steps.cf_deploy.outputs.url }}
+        run: |
+          for i in 1 2 3 4 5 6; do
+            S_ROOT=$(curl -sS -o /dev/null -w "%{http_code}" "$BASE/" || echo "000")
+            S_HEALTH=$(curl -sS -o /tmp/cf_prod_health.json -w "%{http_code}" "$BASE/healthz" || echo "000")
+            S_ROBOTS=$(curl -sS -o /tmp/cf_prod_robots.txt -w "%{http_code}" "$BASE/robots.txt" || echo "000")
+            S_PRIVACY=$(curl -sS -o /dev/null -w "%{http_code}" "$BASE/privacy.html" || echo "000")
+            if [ "$S_ROOT" = "200" ] \
+              && [ "$S_HEALTH" = "200" ] && grep -q '"env":"production"' /tmp/cf_prod_health.json \
+              && [ "$S_ROBOTS" = "200" ] && grep -q 'Allow: /' /tmp/cf_prod_robots.txt \
+              && [ "$S_PRIVACY" = "200" ]; then
+              echo "Cloudflare Worker production smoke test passed for $BASE."
+              exit 0
+            fi
+            echo "Attempt $i: / ($S_ROOT), /healthz ($S_HEALTH), /robots.txt ($S_ROBOTS), /privacy.html ($S_PRIVACY) — waiting 5s..."
+            sleep 5
+          done
+          echo "::error::Cloudflare Worker production smoke test failed for $BASE."
           exit 1

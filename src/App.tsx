@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import type { Decision, DecisionRecord, FamilyData, Finding, Person, Side } from './types';
 import { FamilyGraph } from './lib/graph';
 import { RelationFinder } from './lib/relation';
@@ -7,36 +7,73 @@ import {
   type RelativeKind, type UnionDetails,
 } from './lib/ops';
 import { applyChange, diffData, isEmptyChange } from './lib/diff';
-import { displayName, isRtl, relationLabel, translate, type Lang, type MsgKey } from './lib/i18n';
+import { LANGS, displayName, isRtl, relationLabel, translate, type Lang, type MsgKey } from './lib/i18n';
 import { LangContext } from './lib/LangContext';
 import { TranslateProvider, translationSupported } from './lib/translate';
 import { initialLang, prefs } from './lib/prefs';
-import type { PendingUser, Profile, Role } from './lib/supabase';
+import {
+  treeRoleToAppRole,
+  type PendingUser,
+  type Profile,
+  type Role,
+  type TreeConnectionEntry,
+  type TreeInvite,
+  type TreeMemberDetail,
+  type TreeMembership,
+  type LinkedTreeBranch,
+} from './lib/supabase';
+import { buildLocalDemoConnection, isConnectedPersonId, mergeLinkedBranches } from './lib/connectedTrees';
+import { parseJoinCodeFromHash } from './lib/invites';
+import {
+  buildMemorialHash,
+  loadLocalMemorials,
+  parseMemorialHash,
+  removeLocalMemorial,
+  saveLocalMemorial,
+  type TreeMemorialRecord,
+} from './lib/memorial';
 import { LocalStore } from './data/store';
 import { cloudStore, type Suggestion } from './data/cloudStore';
 import { DECISIONS_KEY, LOCAL_FINDINGS, SEED_DATA, localSavedData, localSavedDecisions } from './data/localSeed';
+import { SAMPLE_FINDINGS, SAMPLE_HOME_ID, SAMPLE_TREE_DATA } from './data/sampleTree';
 import type { CloudSession } from './components/AuthGate';
 import { UnionForm } from './components/UnionForm';
-import { MapView } from './components/MapView';
 import { TreeView } from './components/TreeView';
 import { PersonPanel } from './components/PersonPanel';
 import { PersonForm } from './components/PersonForm';
 import { SearchBox } from './components/SearchBox';
-import { REVIEW_KEYS, ReviewPage } from './components/ReviewPage';
-import { AdminPage, AdminTools, ImportPanel, type AdminTab } from './components/AdminPage';
-import { SuggestionsList } from './components/SuggestionsList';
-import { UsersAdmin } from './components/UsersAdmin';
-import { DocumentsGallery } from './components/Documents';
-import { ExportDialog } from './components/ExportDialog';
-import { RTREE_KEYS, ResearchTree } from './components/ResearchTree';
+import type { AdminTab } from './components/AdminPage';
+import { NextStepBanner } from './components/NextStepBanner';
 import { ALL_GENS, AccountMenu, FilterChips, NavBar, type NavItem } from './components/MobileChrome';
 import { EventsBell, TodayStrip, useFamilyEvents } from './components/EventsBell';
-import { flag, gens, hashParams, onHistoryMove, oneOf, pick, pushHash, recall, remember, setHash, showGens } from './lib/urlState';
+import {
+  MAP_KEYS, REVIEW_KEYS, RTREE_KEYS,
+  flag, gens, hashParams, onHistoryMove, oneOf, pick, pushHash, recall, remember, setHash, showGens,
+} from './lib/urlState';
 import { PersonReview, personSuggestions } from './components/PersonReview';
-import { MAP_KEYS } from './components/MapView';
 import { useIsMobile } from './lib/useMobile';
 import { Icon } from './components/Icons';
 import { ReviewInfoContext, type ReviewInfo } from './lib/reviewInfo';
+
+// Lazy-loaded heavy views and modals (Issue #41: route/view code splitting)
+const MapView = lazy(() => import('./components/MapView').then((m) => ({ default: m.MapView })));
+const ReviewPage = lazy(() => import('./components/ReviewPage').then((m) => ({ default: m.ReviewPage })));
+const ResearchTree = lazy(() => import('./components/ResearchTree').then((m) => ({ default: m.ResearchTree })));
+const AdminPage = lazy(() => import('./components/AdminPage').then((m) => ({ default: m.AdminPage })));
+const AdminTools = lazy(() => import('./components/AdminPage').then((m) => ({ default: m.AdminTools })));
+const ImportPanel = lazy(() => import('./components/AdminPage').then((m) => ({ default: m.ImportPanel })));
+const SuggestionsList = lazy(() => import('./components/SuggestionsList').then((m) => ({ default: m.SuggestionsList })));
+const UsersAdmin = lazy(() => import('./components/UsersAdmin').then((m) => ({ default: m.UsersAdmin })));
+const FamilyInvites = lazy(() => import('./components/FamilyInvites').then((m) => ({ default: m.FamilyInvites })));
+const SettingsModal = lazy(() => import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal })));
+const SystemAdminModal = lazy(() => import('./components/SystemAdminModal').then((m) => ({ default: m.SystemAdminModal })));
+const ResearchRunnerModal = lazy(() => import('./components/ResearchRunnerModal').then((m) => ({ default: m.ResearchRunnerModal })));
+const OnboardingWizard = lazy(() => import('./components/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })));
+const DocumentsGallery = lazy(() => import('./components/Documents').then((m) => ({ default: m.DocumentsGallery })));
+const ExportDialog = lazy(() => import('./components/ExportDialog').then((m) => ({ default: m.ExportDialog })));
+const ConnectionsView = lazy(() => import('./components/ConnectionsView').then((m) => ({ default: m.ConnectionsView })));
+const AiFileUploadView = lazy(() => import('./components/AiFileUploadView').then((m) => ({ default: m.AiFileUploadView })));
+const MemorialPage = lazy(() => import('./components/MemorialPage').then((m) => ({ default: m.MemorialPage })));
 
 const initialsOf = (name?: string | null) =>
   (name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -64,22 +101,75 @@ type FormState =
 const NO_DATA: FamilyData = { people: {}, unions: {} };
 
 export default function App({ cloud }: { cloud?: CloudSession }) {
-  const role: Role | undefined = cloud?.profile.role;
+  const [myTrees, setMyTrees] = useState<TreeMembership[]>([]);
+  const [activeTreeId, setActiveTreeId] = useState<string>(() => cloudStore.getActiveTreeId());
+  const activeMembership = useMemo(
+    () => myTrees.find((tr) => tr.tree_id === activeTreeId),
+    [myTrees, activeTreeId],
+  );
+  const role: Role | undefined = cloud
+    ? (activeMembership ? treeRoleToAppRole(activeMembership.role) : cloud.profile.role)
+    : undefined;
+  const linkedPersonId = activeMembership ? activeMembership.person_id : (cloud?.profile.person_id ?? null);
   const [devAdmin, setDevAdmin] = useState(prefs.get('admin') !== 'false');
-  const isAdmin = cloud ? role === 'admin' : devAdmin;
+  const isOwner = cloud ? role === 'admin' : devAdmin;
+  const isEditor = cloud ? (role === 'admin' || role === 'member') : devAdmin;
+  const isAdmin = isEditor;
   const isGuest = role === 'guest';
   const isViewer = role === 'viewer';
   const namesOnly = role === 'pending';
-  const editMode = namesOnly || isGuest || isViewer ? 'none' : cloud && !isAdmin ? 'suggest' : 'edit';
-  const unlinkedCloud = Boolean(cloud && (isGuest || isViewer || !cloud.profile.person_id));
+  const editMode: 'none' | 'suggest' | 'edit' = namesOnly || isGuest || isViewer ? 'none' : 'edit';
+  const unlinkedCloud = Boolean(cloud && (isGuest || isViewer || !linkedPersonId));
+  const [treeMembers, setTreeMembers] = useState<TreeMemberDetail[]>([]);
+  const [treeInvites, setTreeInvites] = useState<TreeInvite[]>([]);
+  const [nextStepDismissed, setNextStepDismissed] = useState(false);
+
+  // Load the signed-in user's tree memberships and redeem #join/<code> invite links if present
+  useEffect(() => {
+    if (!cloud || cloud.profile.role === 'guest') return;
+    let cancelled = false;
+    (async () => {
+      const joinCode = parseJoinCodeFromHash(location.hash);
+      if (joinCode) {
+        try {
+          const accepted = await cloudStore.acceptTreeInvite(joinCode);
+          if (!cancelled) {
+            history.replaceState(history.state, '', location.pathname + location.search);
+            cloudStore.setActiveTreeId(accepted.tree_id);
+            setActiveTreeId(accepted.tree_id);
+            showToast(translate(lang, 'inviteAccepted', { tree: accepted.tree_name }));
+          }
+        } catch (e) {
+          if (!cancelled) showToast(e instanceof Error ? e.message : String(e));
+        }
+      }
+      const list = await cloudStore.listMyTrees();
+      if (cancelled || !list.length) return;
+      setMyTrees(list);
+      if (!list.some((tr) => tr.tree_id === cloudStore.getActiveTreeId())) {
+        cloudStore.setActiveTreeId(list[0].tree_id);
+        setActiveTreeId(list[0].tree_id);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [cloud?.profile.user_id, cloud?.profile.role]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const switchTree = (treeId: string) => {
+    if (treeId === activeTreeId) return;
+    cloudStore.setActiveTreeId(treeId);
+    setSelectedId(undefined);
+    setView('tree');
+    setData(null);
+    setActiveTreeId(treeId);
+  };
 
   const [data, setData] = useState<FamilyData | null>(null);
   const [loadError, setLoadError] = useState('');
-  const [lang, setLang] = useState<Lang>(initialLang);
+  const [lang, setLang] = useState<Lang>(() => cloud?.profile.preferred_lang ?? initialLang());
   // translate free text into the viewer's language in the browser (on by default; this browser's choice)
   const [autoTranslate, setAutoTranslate] = useState(() => recall<{ on: boolean }>('translate').on ?? true);
   useEffect(() => remember('translate', { on: autoTranslate }), [autoTranslate]);
-  const [viewerId, setViewerId] = useState<string>(cloud ? (cloud.profile.person_id ?? '') : prefs.get('viewer') ?? '');
+  const [viewerId, setViewerId] = useState<string>(cloud ? (linkedPersonId ?? '') : prefs.get('viewer') ?? '');
   const [focusId, setFocusId] = useState('');
   const [selectedId, setSelectedId] = useState<string>();
   // the tree filter: a link (#side=…&up=…) wins, then this browser's last choice, then the default
@@ -108,7 +198,11 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [urlReady, setUrlReady] = useState(false);
   /** where the tree is centred when nobody is picked (the viewer, or for guests the family's home person) */
   const [homeId, setHomeId] = useState('');
-  const [view, setView] = useState<'tree' | 'admin' | 'map'>('tree');
+  const [view, setView] = useState<'tree' | 'admin' | 'map' | 'connect' | 'upload'>('tree');
+  const [uploadFocusPersonId, setUploadFocusPersonId] = useState<string | undefined>(undefined);
+  const [treeConnections, setTreeConnections] = useState<TreeConnectionEntry[]>([]);
+  const [linkedBranches, setLinkedBranches] = useState<LinkedTreeBranch[]>([]);
+  const [localDemoBranch, setLocalDemoBranch] = useState<LinkedTreeBranch | null>(null);
   const mobile = useIsMobile();
   const [adminTab, setAdminTab] = useState<AdminTab>('suggestions');
   const [form, setForm] = useState<FormState | null>(null);
@@ -121,6 +215,65 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [invitedUsers, setInvitedUsers] = useState<PendingUser[]>([]);
   const [toast, setToast] = useState('');
   const [exporting, setExporting] = useState(false);
+  const [showAiKeys, setShowAiKeys] = useState(false);
+  const [showResearchRunner, setShowResearchRunner] = useState(() => {
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('ft_open_research') === '1') {
+      sessionStorage.removeItem('ft_open_research');
+      return true;
+    }
+    return false;
+  });
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [isSysAdmin, setIsSysAdmin] = useState(false);
+  const [showSysAdmin, setShowSysAdmin] = useState(false);
+  const [memorialRoute, setMemorialRoute] = useState(() => parseMemorialHash(location.hash));
+  const [memorials, setMemorials] = useState<Record<string, TreeMemorialRecord>>(() =>
+    cloud ? {} : loadLocalMemorials(),
+  );
+
+  useEffect(() => {
+    const syncMemorial = () => setMemorialRoute(parseMemorialHash(location.hash));
+    window.addEventListener('hashchange', syncMemorial);
+    window.addEventListener('popstate', syncMemorial);
+    return () => {
+      window.removeEventListener('hashchange', syncMemorial);
+      window.removeEventListener('popstate', syncMemorial);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!cloud || cloud.sampleMode) {
+      setMemorials(loadLocalMemorials());
+      return;
+    }
+    if (isGuest || namesOnly) {
+      setMemorials({});
+      return;
+    }
+    let cancelled = false;
+    cloudStore
+      .listTreeMemorials(activeTreeId)
+      .then((list) => {
+        if (!cancelled) {
+          setMemorials(Object.fromEntries(list.map((m) => [m.person_id, m])));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setMemorials({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cloud, activeTreeId, isGuest, namesOnly]);
+
+  useEffect(() => {
+    if (!cloud || cloud.profile.role === 'guest') return;
+    let cancelled = false;
+    cloudStore.isSystemAdmin().then((ok) => {
+      if (!cancelled) setIsSysAdmin(ok);
+    });
+    return () => { cancelled = true; };
+  }, [cloud?.profile.user_id, cloud?.profile.role]); // eslint-disable-line react-hooks/exhaustive-deps
   // every signed-in family member may export (not guests, viewers, or accounts waiting for approval)
   const canExport = !isGuest && !namesOnly && !isViewer;
   const toastTimer = useRef<number>();
@@ -141,7 +294,11 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
         let d: FamilyData;
         let home: string | undefined;
         if (!cloud) d = await localStore.load();
-        else if (isGuest || namesOnly) {
+        else if (cloud.sampleMode) {
+          d = SAMPLE_TREE_DATA;
+          home = SAMPLE_HOME_ID;
+          setFindings(SAMPLE_FINDINGS);
+        } else if (isGuest || namesOnly) {
           // waiting accounts see what guests see (older databases without guest_tree: names only)
           const g = await cloudStore.loadGuest().catch((e) => (isGuest ? Promise.reject(e) : null));
           d = g ? g.data : await cloudStore.load(true);
@@ -149,14 +306,15 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
         } else d = await cloudStore.load(false);
         if (cancelled) return;
         setData(d);
-        const own = cloud?.profile.person_id;
+        const own = linkedPersonId;
         const firstId = Object.keys(d.people)[0] ?? '';
         // guests and unlinked cloud accounts have no card of their own
         const viewer = cloud
           ? (own && d.people[own] ? own : '')
           : ([viewerId].find((id) => id && d.people[id]) ?? firstId);
         setViewerId(viewer);
-        const center = viewer || (home && d.people[home] ? home : firstId);
+        const treeHome = activeMembership?.home_person_id ?? home;
+        const center = viewer || (treeHome && d.people[treeHome] ? treeHome : firstId);
         setHomeId(center);
         // deep links: #p=<person shown> &f=<person in the middle> &view=map|admin &tab=<admin tab>
         const params = hashParams();
@@ -167,39 +325,70 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
         setFocusId(has(linkedFocus) ? linkedFocus : has(linked) ? linked : center);
         const linkedView = params.get('view');
         if (linkedView === 'map' && !namesOnly) setView('map');
+        if (linkedView === 'connect' && !namesOnly && !isGuest) setView('connect');
+        if (linkedView === 'upload' && !namesOnly && (!isGuest || cloud?.sampleMode)) setView('upload');
         if (isAdmin && (linkedView === 'admin' || linkedView === 'review' || linkedView === 'research-tree')) {
           const tab = oneOf<AdminTab>('suggestions', 'research', 'researchTree', 'users', 'import')(params.get('tab'));
           setView('admin');
           setAdminTab(linkedView === 'review' ? 'research' : linkedView === 'research-tree' ? 'researchTree' : tab ?? 'suggestions');
         }
         setUrlReady(true);
-        if (cloud && isAdmin) {
-          const [f, dec, sug, prof, inv] = await Promise.all([
-            cloudStore.loadFindings(), cloudStore.loadDecisions(), cloudStore.listSuggestions(),
-            cloudStore.listProfiles(), cloudStore.listPendingUsers(),
+        if (!cloud || cloud.sampleMode) {
+          const demo = buildLocalDemoConnection(d);
+          setTreeConnections(demo ? [demo.connection] : []);
+          setLocalDemoBranch(demo ? demo.branch : null);
+          setLinkedBranches([]);
+        } else if (!isGuest && !namesOnly) {
+          const [conns, branchPayload] = await Promise.all([
+            cloudStore.listTreeConnections(),
+            cloudStore.getLinkedTreeBranches(),
+          ]);
+          if (cancelled) return;
+          setTreeConnections(conns);
+          setLinkedBranches(branchPayload.branches);
+        } else {
+          setTreeConnections([]);
+          setLinkedBranches([]);
+        }
+        if (cloud && isEditor) {
+          const [f, dec, sug, mems] = await Promise.all([
+            cloudStore.loadFindings(),
+            cloudStore.loadDecisions(),
+            cloudStore.listSuggestions(),
+            cloudStore.listTreeMembers(),
           ]);
           if (cancelled) return;
           setFindings(f);
           setDecisions(dec);
           setSuggestions(sug);
-          setProfiles(prof);
-          setInvitedUsers(inv);
+          setTreeMembers(mems);
+          if (isOwner) {
+            const [prof, inv, tInv] = await Promise.all([
+              cloudStore.listProfiles(),
+              cloudStore.listPendingUsers(),
+              cloudStore.listTreeInvites(),
+            ]);
+            if (cancelled) return;
+            setProfiles(prof);
+            setInvitedUsers(inv);
+            setTreeInvites(tInv);
+          }
         }
       } catch (e) {
         if (!cancelled) setLoadError(e instanceof Error ? e.message : String(e));
       }
     })();
     return () => { cancelled = true; };
-  }, [role]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [role, activeTreeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // when an admin links this very account to a person, center on them
   useEffect(() => {
-    const own = cloud?.profile.person_id;
+    const own = linkedPersonId;
     if (own && data?.people[own]) {
       setViewerId(own);
       setFocusId(own);
     }
-  }, [cloud?.profile.person_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [linkedPersonId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -235,7 +424,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       ...(view === 'map' ? {} : clear(MAP_KEYS)),
     });
   }, [urlReady, view, adminTab, selectedId, focusId, overview, side, up, down, viewerId, keepView, dimOthers]);
-  useEffect(() => { if (!isGuest) remember('tree', { side, up, down, keep: keepView, dim: dimOthers }); }, [side, up, down, keepView, dimOthers]);
+  useEffect(() => { if (!isGuest) remember('tree', { side, up, down, keep: keepView, dim: dimOthers }); }, [isGuest, side, up, down, keepView, dimOthers]);
 
   // Back / Forward in the browser: show what the address says
   useEffect(() => onHistoryMove(() => {
@@ -249,18 +438,83 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
     if (has(p) || has(f)) setOverview(false);
     const v = params.get('view');
     const tab = oneOf<AdminTab>('suggestions', 'research', 'researchTree', 'users', 'import')(params.get('tab'));
-    setView(v === 'map' && !namesOnly ? 'map' : v === 'admin' && isAdmin ? 'admin' : 'tree');
+    setView(
+      v === 'map' && !namesOnly
+        ? 'map'
+        : v === 'connect' && !namesOnly && !isGuest
+          ? 'connect'
+          : v === 'upload' && !namesOnly && (!isGuest || cloud?.sampleMode)
+            ? 'upload'
+            : v === 'admin' && isAdmin
+              ? 'admin'
+              : 'tree',
+    );
     if (tab) setAdminTab(tab);
     // the tree filter: what is not in the address is the default
     setSide(oneOf<Side>('all', 'father', 'mother')(params.get('side')) ?? 'all');
     setUp(gens(ALL_GENS)(params.get('up')) ?? 3);
     setDown(gens(ALL_GENS)(params.get('down')) ?? 2);
-  }), [data, viewerId, homeId, isAdmin, namesOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [data, viewerId, homeId, isAdmin, isGuest, namesOnly, cloud?.sampleMode]);
 
-  const graph = useMemo(() => (data ? new FamilyGraph(data) : null), [data]);
+  const mergedTree = useMemo(
+    () => (data ? mergeLinkedBranches(data, linkedBranches) : null),
+    [data, linkedBranches],
+  );
+  const graph = useMemo(() => (mergedTree ? new FamilyGraph(mergedTree.data) : null), [mergedTree]);
+  const connectedMeta = mergedTree?.connectedMeta ?? {};
+  const bridgePersonIds = mergedTree?.bridgePersonIds ?? new Set<string>();
   const relations = useMemo(() => (graph && viewerId ? new RelationFinder(graph, viewerId) : undefined), [graph, viewerId]);
   // upcoming birthdays, memorial days and anniversaries (the bell and the "today" strip share these)
   const familyEvents = useFamilyEvents(data ?? NO_DATA, relations);
+
+  const pendingConnectionsCount = useMemo(
+    () =>
+      isOwner
+        ? treeConnections.filter(
+            (c) => c.status === 'suggested' || (!c.my_approved && (c.status === 'source_approved' || c.status === 'target_approved')),
+          ).length
+        : 0,
+    [treeConnections, isOwner],
+  );
+
+  const decideConnection = async (connectionId: string, decision: 'approve' | 'reject' | 'disconnect') => {
+    if (!cloud || cloud.sampleMode) {
+      setTreeConnections((prev) =>
+        prev.map((c) => {
+          if (c.id !== connectionId) return c;
+          if (decision === 'approve') {
+            return { ...c, status: 'linked', my_approved: true, other_approved: true, linked_at: new Date().toISOString() };
+          }
+          if (decision === 'reject') {
+            return { ...c, status: 'rejected', my_approved: false };
+          }
+          return { ...c, status: 'disconnected', my_approved: false, disconnected_at: new Date().toISOString() };
+        }),
+      );
+      if (decision === 'approve' && localDemoBranch && localDemoBranch.connection_id === connectionId) {
+        setLinkedBranches([localDemoBranch]);
+        showToast(t('connectLinkedToast'));
+      } else if (decision === 'disconnect') {
+        setLinkedBranches((prev) => prev.filter((b) => b.connection_id !== connectionId));
+        showToast(t('connectDisconnectedToast'));
+      } else if (decision === 'reject') {
+        showToast(t('connectRejectedToast'));
+      }
+      return;
+    }
+
+    const res = await cloudStore.decideTreeConnection(connectionId, decision);
+    const [conns, branchPayload] = await Promise.all([
+      cloudStore.listTreeConnections(),
+      cloudStore.getLinkedTreeBranches(),
+    ]);
+    setTreeConnections(conns);
+    setLinkedBranches(branchPayload.branches);
+    if (res.status === 'linked') showToast(t('connectLinkedToast'));
+    else if (decision === 'approve') showToast(t('connectAskedToast'));
+    else if (decision === 'disconnect') showToast(t('connectDisconnectedToast'));
+    else showToast(t('connectRejectedToast'));
+  };
 
   /**
    * Every change goes through here. Admins (and the local prototype) change the tree directly;
@@ -671,6 +925,14 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const navItems: NavItem[] = [
     { key: 'tree', label: t('tree'), icon: 'tree', active: view === 'tree', onClick: () => setView('tree') },
     { key: 'map', label: t('map'), icon: 'map', active: view === 'map', onClick: () => setView('map') },
+    ...(!namesOnly && (!isGuest || cloud?.sampleMode) ? [{
+      key: 'connect', label: t('connectTab'), icon: 'link', active: view === 'connect', badge: pendingConnectionsCount,
+      onClick: () => setView('connect'),
+    }] : []),
+    ...(!namesOnly && (!isGuest || cloud?.sampleMode) ? [{
+      key: 'upload', label: t('uploadTab'), icon: 'upload', active: view === 'upload',
+      onClick: () => { setUploadFocusPersonId(undefined); setView('upload'); },
+    }] : []),
     ...(isAdmin ? [{
       key: 'admin', label: cloud ? t('manage') : t('review'), icon: 'manage', active: view === 'admin', badge: adminBadge,
       onClick: () => setView('admin'),
@@ -688,7 +950,20 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       roleLabel={cloud ? t(`role_${role}` as MsgKey) : undefined}
       badge={0}
       onMyCard={viewerId && graph.get(viewerId) ? () => openPerson(viewerId) : undefined}
+      treeSwitcher={
+        cloud && myTrees.length > 1
+          ? {
+              trees: myTrees.map((tr) => ({ id: tr.tree_id, name: tr.name })),
+              activeId: activeTreeId,
+              onSelect: switchTree,
+            }
+          : undefined
+      }
       onExport={canExport ? () => setExporting(true) : undefined}
+      onCreateTree={cloud && !isGuest ? () => setShowOnboarding(true) : undefined}
+      onAiKeys={cloud && !isGuest ? () => setShowAiKeys(true) : undefined}
+      onResearchRunner={cloud && !isGuest && !namesOnly ? () => setShowResearchRunner(true) : undefined}
+      onSystemAdmin={isSysAdmin ? () => setShowSysAdmin(true) : undefined}
       onLang={setLang}
       autoTranslate={translationSupported() ? { on: autoTranslate, set: setAutoTranslate } : undefined}
       onSignOut={isGuest ? undefined : cloud?.signOut}
@@ -735,12 +1010,12 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const personPanel = selected && (
     <PersonPanel
       connection={connection}
-      review={personReview}
+      review={isConnectedPersonId(selected.id) ? undefined : personReview}
       graph={graph}
       person={selected}
       relations={relations}
-      isAdmin={isAdmin}
-      editMode={editMode}
+      isAdmin={isConnectedPersonId(selected.id) ? false : isAdmin}
+      editMode={isConnectedPersonId(selected.id) ? 'none' : editMode}
       onOpen={keepView ? pickInTree : openPerson}
       onEdit={() => setForm({ mode: 'edit', person: selected })}
       onEditUnion={(unionId) => setEditingUnion({ unionId, fromId: selected.id })}
@@ -748,8 +1023,83 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       onDelete={() => remove(selected)}
       onClose={() => setSelectedId(undefined)}
       onDocuments={(index, adding) => setGallery({ personId: selected.id, index, adding })}
+      onAnalyzeDocs={
+        !namesOnly && (!isGuest || cloud?.sampleMode) && !isConnectedPersonId(selected.id)
+          ? () => {
+              setUploadFocusPersonId(selected.id);
+              setView('upload');
+            }
+          : undefined
+      }
+      memorial={
+        selected.deceased && !isConnectedPersonId(selected.id) && !namesOnly
+          ? {
+              treeId: cloud && !cloud.sampleMode ? activeTreeId : 'local',
+              record: memorials[selected.id],
+              canManage: isEditor && !cloud?.sampleMode,
+              onPublish: async (tribute: string) => {
+                if (cloud && !cloud.sampleMode) {
+                  const saved = await cloudStore.publishMemorialPage(selected.id, tribute, activeTreeId);
+                  setMemorials((cur) => ({ ...cur, [selected.id]: saved }));
+                } else {
+                  const saved = saveLocalMemorial(selected.id, tribute);
+                  setMemorials((cur) => ({ ...cur, [selected.id]: saved }));
+                }
+                showToast(t('memorialPublishedToast'));
+              },
+              onUnpublish: async () => {
+                if (cloud && !cloud.sampleMode) {
+                  await cloudStore.unpublishMemorialPage(selected.id, activeTreeId);
+                } else {
+                  removeLocalMemorial(selected.id);
+                }
+                setMemorials((cur) => {
+                  const next = { ...cur };
+                  delete next[selected.id];
+                  return next;
+                });
+                showToast(t('memorialUnpublishedToast'));
+              },
+              onOpen: () => {
+                const targetTree = cloud && !cloud.sampleMode ? activeTreeId : 'local';
+                location.hash = buildMemorialHash(targetTree, selected.id);
+                setMemorialRoute({ treeId: targetTree, personId: selected.id });
+              },
+            }
+          : undefined
+      }
     />
   );
+
+  if (memorialRoute) {
+    const memorialLangSelect = (
+      <select className="lang" value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Language">
+        {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+      </select>
+    );
+    return (
+      <LangContext.Provider value={{ lang, t }}>
+        <Suspense fallback={<div className="loading">…</div>}>
+          <MemorialPage
+            treeId={memorialRoute.treeId}
+            personId={memorialRoute.personId}
+            langSelect={memorialLangSelect}
+            localData={memorialRoute.treeId === 'local' ? data : undefined}
+            localTribute={memorialRoute.treeId === 'local' ? memorials[memorialRoute.personId]?.tribute : undefined}
+            localPublishedIds={memorialRoute.treeId === 'local' ? new Set(Object.keys(memorials)) : undefined}
+            onBack={() => {
+              history.pushState(null, '', location.pathname + location.search);
+              setMemorialRoute(null);
+            }}
+            onOpenMemorial={(tId, pId) => {
+              location.hash = buildMemorialHash(tId, pId);
+              setMemorialRoute({ treeId: tId, personId: pId });
+            }}
+          />
+        </Suspense>
+      </LangContext.Provider>
+    );
+  }
 
   return (
     <LangContext.Provider value={{ lang, t }}>
@@ -771,8 +1121,10 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
 
         {isGuest && (
           <div className="banner">
-            <span>{t('guestBanner')}</span>
-            <button className="btn primary small" onClick={cloud!.signOut}>{t('signIn')}</button>
+            <span>{cloud?.sampleMode ? t('sampleBanner') : t('guestBanner')}</span>
+            <button className="btn primary small" onClick={cloud!.signOut}>
+              {cloud?.sampleMode ? t('landingStartTree') : t('signIn')}
+            </button>
           </div>
         )}
 
@@ -787,11 +1139,24 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
 
         {!namesOnly && view === 'tree' && <TodayStrip data={data} relations={relations} ev={familyEvents} onOpen={openPerson} />}
 
+        {!namesOnly && view === 'tree' && isEditor && !nextStepDismissed && (
+          <NextStepBanner
+            pendingSuggestions={pendingSuggestions}
+            pendingFindings={pendingFindings}
+            canInvite={Boolean(cloud && isOwner)}
+            memberCount={treeMembers.length}
+            onOpenSuggestions={() => { setView('admin'); setAdminTab('suggestions'); }}
+            onOpenResearch={() => { setView('admin'); setAdminTab('research'); }}
+            onOpenInvite={() => { setView('admin'); setAdminTab('users'); }}
+            onDismiss={() => setNextStepDismissed(true)}
+          />
+        )}
+
         <div className="app-body">
           {!namesOnly && !mobile && <NavBar variant="rail" items={navItems} />}
           <div className="workspace">
             <main className="main">
-              {view !== 'admin' && hasPeople && (
+              {view !== 'admin' && view !== 'connect' && view !== 'upload' && hasPeople && (
                 <FilterChips
                   side={side} up={up} down={down} showDepth={view === 'tree'} onSide={setSide} onUp={setUp} onDown={setDown}
                   maxUp={graph.get(focusId) ? graph.depthUp(focusId, side) : 1} maxDown={graph.get(focusId) ? graph.depthDown(focusId) : 0}
@@ -811,6 +1176,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                 />
               )}
               <div className="canvas">
+                <Suspense fallback={<div className="loading">…</div>}>
                 {view === 'admin' && isAdmin ? (
                   cloud ? (
                     <AdminPage
@@ -823,60 +1189,118 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                         ],
                         research: [research, pendingFindings],
                         researchTree: [researchTree, 0],
-                        users: [
-                          <UsersAdmin
-                            graph={graph}
-                            profiles={profiles}
-                            pendingUsers={invitedUsers}
-                            meId={cloud.profile.user_id}
-                            onRole={async (p, r) => { await cloudStore.setRole(p.user_id, r); await afterUserChange(p); }}
-                            onLink={async (p, pid) => {
-                              await cloudStore.link(p.user_id, pid);
-                              setData(await cloudStore.load(false)); // the Google photo may have been added
-                              await afterUserChange(p);
-                            }}
-                            onInvite={async (email, role, personId) => {
-                              const created = await cloudStore.inviteUser(email, role, personId);
-                              setInvitedUsers((cur) => [created, ...cur.filter((u) => u.email !== created.email)]);
-                            }}
-                            onDeletePending={async (email) => {
-                              await cloudStore.deletePendingUser(email);
-                              setInvitedUsers((cur) => cur.filter((u) => u.email !== email));
-                            }}
-                            onShowPerson={openPerson}
-                          />,
-                          pendingUsers,
-                        ],
-                        import: [
-                          <AdminTools
-                            newFindings={newLocalFindings.length}
-                            onUploadFindings={uploadNewFindings}
-                            leftoverFiles={leftoverFiles.length}
-                            onCleanup={cleanupLeftovers}
-                            onBackup={downloadBackup}
-                            updateFindings={improvedFindings.length}
-                            onUpdateFindings={updateImprovedFindings}
-                            attachCopies={copyTargets.length}
-                            onAttachCopies={attachSourceCopies}
-                            importPanel={canImport && localData ? (
-                              <ImportPanel
-                                counts={{
-                                  people: Object.keys(localData.people).length,
-                                  unions: Object.keys(localData.unions).length,
-                                  findings: LOCAL_FINDINGS.length,
-                                  decisions: Object.keys(localDecisions).length,
+                        ...(isOwner ? {
+                          users: [
+                            <>
+                              <FamilyInvites
+                                treeName={activeMembership?.name || t('appTitle')}
+                                graph={graph}
+                                relations={relations}
+                                meId={cloud.profile.user_id}
+                                members={treeMembers}
+                                invites={treeInvites}
+                                onCreateInvite={async (r) => {
+                                  const created = await cloudStore.createTreeInvite(r);
+                                  setTreeInvites((cur) => [created, ...cur]);
+                                  return created;
                                 }}
-                                onImport={(progress) => cloudStore.importAll(localData, LOCAL_FINDINGS, localDecisions, progress)}
+                                onRevokeInvite={async (inviteId) => {
+                                  await cloudStore.revokeTreeInvite(inviteId);
+                                  setTreeInvites((cur) => cur.filter((x) => x.id !== inviteId));
+                                }}
+                                onChangeMemberRole={async (uid, r) => {
+                                  await cloudStore.updateTreeMemberRole(uid, r);
+                                  setTreeMembers(await cloudStore.listTreeMembers());
+                                }}
+                                onRemoveMember={async (uid) => {
+                                  await cloudStore.removeTreeMember(uid);
+                                  setTreeMembers(await cloudStore.listTreeMembers());
+                                }}
+                                onShowPerson={openPerson}
                               />
-                            ) : undefined}
-                          />,
-                          newLocalFindings.length,
-                        ],
+                              <UsersAdmin
+                                graph={graph}
+                                profiles={profiles}
+                                pendingUsers={invitedUsers}
+                                meId={cloud.profile.user_id}
+                                onRole={async (p, r) => { await cloudStore.setRole(p.user_id, r); await afterUserChange(p); }}
+                                onLink={async (p, pid) => {
+                                  await cloudStore.link(p.user_id, pid);
+                                  setData(await cloudStore.load(false)); // the Google photo may have been added
+                                  await afterUserChange(p);
+                                }}
+                                onInvite={async (email, role, personId) => {
+                                  const created = await cloudStore.inviteUser(email, role, personId);
+                                  setInvitedUsers((cur) => [created, ...cur.filter((u) => u.email !== created.email)]);
+                                }}
+                                onDeletePending={async (email) => {
+                                  await cloudStore.deletePendingUser(email);
+                                  setInvitedUsers((cur) => cur.filter((u) => u.email !== email));
+                                }}
+                                onShowPerson={openPerson}
+                              />
+                            </>,
+                            pendingUsers,
+                          ],
+                          import: [
+                            <AdminTools
+                              newFindings={newLocalFindings.length}
+                              onUploadFindings={uploadNewFindings}
+                              leftoverFiles={leftoverFiles.length}
+                              onCleanup={cleanupLeftovers}
+                              onBackup={downloadBackup}
+                              updateFindings={improvedFindings.length}
+                              onUpdateFindings={updateImprovedFindings}
+                              attachCopies={copyTargets.length}
+                              onAttachCopies={attachSourceCopies}
+                              importPanel={canImport && localData ? (
+                                <ImportPanel
+                                  counts={{
+                                    people: Object.keys(localData.people).length,
+                                    unions: Object.keys(localData.unions).length,
+                                    findings: LOCAL_FINDINGS.length,
+                                    decisions: Object.keys(localDecisions).length,
+                                  }}
+                                  onImport={(progress) => cloudStore.importAll(localData, LOCAL_FINDINGS, localDecisions, progress)}
+                                />
+                              ) : undefined}
+                            />,
+                            newLocalFindings.length,
+                          ],
+                        } : {}),
                       }}
                     />
                   ) : (
                     <AdminPage tab={adminTab} onTab={setAdminTab} tabs={{ research: [research, pendingFindings], researchTree: [researchTree, 0] }} />
                   )
+                ) : view === 'upload' && !namesOnly ? (
+                  <AiFileUploadView
+                    data={data}
+                    isCloud={Boolean(cloud && !cloud.sampleMode)}
+                    isEditor={isEditor}
+                    initialFocusPersonId={uploadFocusPersonId}
+                    onOpenAiKeys={cloud && !isGuest ? () => setShowAiKeys(true) : undefined}
+                    onApplyDirectly={(next, summary) => {
+                      commit(next, summary);
+                    }}
+                    onSuggestionSubmitted={async () => {
+                      showToast(t('suggestionSent'));
+                      if (cloud && isEditor) {
+                        setSuggestions(await cloudStore.listSuggestions());
+                      }
+                    }}
+                  />
+                ) : view === 'connect' && !namesOnly ? (
+                  <ConnectionsView
+                    connections={treeConnections}
+                    isOwner={isOwner || Boolean(cloud?.sampleMode)}
+                    onDecide={decideConnection}
+                    onOpenInTree={(pid) => {
+                      setKeepView(true);
+                      setView('tree');
+                      openPerson(pid);
+                    }}
+                  />
                 ) : view === 'map' && !namesOnly ? (
                   <MapView graph={graph} relations={relations} side={side} isAdmin={isAdmin} onOpenPerson={openPerson} />
                 ) : hasPeople && graph.get(focusId) ? (
@@ -896,6 +1320,8 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                       keepView={keepView}
                       chain={chain}
                       dimOthers={dimOthers}
+                      connectedMeta={connectedMeta}
+                      bridgePersonIds={bridgePersonIds}
                     />
                     {mobile && personPanel}
                   </>
@@ -912,6 +1338,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                     )}
                   </div>
                 )}
+                </Suspense>
               </div>
             </main>
             {!mobile && view === 'tree' && personPanel}
@@ -988,6 +1415,63 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
           );
         })()}
 
+        <Suspense fallback={null}>
+        {showAiKeys && cloud && (
+          <SettingsModal
+            profile={cloud.profile}
+            trees={myTrees}
+            activeTreeId={activeTreeId}
+            onProfileUpdated={cloud.refreshProfile}
+            onLang={setLang}
+            autoTranslate={translationSupported() ? { on: autoTranslate, set: setAutoTranslate } : undefined}
+            onOpenBackup={canExport ? () => setExporting(true) : undefined}
+            onTreeDeleted={async () => {
+              const list = await cloudStore.listMyTrees();
+              setMyTrees(list);
+              if (list[0]) {
+                await switchTree(list[0].tree_id);
+              }
+            }}
+            onAccountDeleted={cloud.signOut}
+            onClose={() => setShowAiKeys(false)}
+          />
+        )}
+
+        {showSysAdmin && isSysAdmin && (
+          <SystemAdminModal onClose={() => setShowSysAdmin(false)} />
+        )}
+
+        {showOnboarding && cloud && (
+          <div className="modal-backdrop" onClick={() => setShowOnboarding(false)}>
+            <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 640 }}>
+              <OnboardingWizard
+                defaultFirstName={(cloud.profile.display_name ?? '').split(/\s+/)[0] ?? ''}
+                defaultLastName={(cloud.profile.display_name ?? '').split(/\s+/).slice(1).join(' ')}
+                onCreated={async ({ treeId, startResearch }) => {
+                  const list = await cloudStore.listMyTrees();
+                  setMyTrees(list);
+                  await switchTree(treeId);
+                  setShowOnboarding(false);
+                  if (startResearch) setShowResearchRunner(true);
+                }}
+                onClose={() => setShowOnboarding(false)}
+              />
+            </div>
+          </div>
+        )}
+
+        {showResearchRunner && cloud && (
+          <ResearchRunnerModal
+            data={data}
+            currentPersonId={selectedId ?? focusId}
+            onOpenAiKeys={() => setShowAiKeys(true)}
+            onSuggestionSubmitted={async () => {
+              if (isEditor) setSuggestions(await cloudStore.listSuggestions());
+            }}
+            onClose={() => setShowResearchRunner(false)}
+          />
+        )}
+
         {exporting && (
           <ExportDialog
             graph={graph}
@@ -995,6 +1479,16 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
             currentId={selectedId ?? focusId}
             findings={isAdmin ? findings : []}
             decisions={decisions}
+            treeName={activeMembership?.name || t('appTitle')}
+            onRestore={isEditor ? async (preview, onProgress) => {
+              const { restoreBackupPreview } = await import('./lib/backup');
+              const restored = await restoreBackupPreview(preview, {
+                uploadPhoto: (id, blob) => (cloud ? cloudStore.uploadPhoto(id, blob) : localStore.uploadPhoto(id, blob)),
+                uploadFile: (id, blob, name) => (cloud ? cloudStore.uploadFile(id, blob, name) : localStore.uploadFile(id, blob, name)),
+                onProgress,
+              });
+              commit(restored, 'Restore from full backup ZIP');
+            } : undefined}
             onClose={() => setExporting(false)}
           />
         )}
@@ -1010,11 +1504,11 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
             onSave={(documents, summary) => {
               // keep an empty list rather than dropping the field, so a suggested removal merges as a removal
               commit(upsertPerson(data, { ...data.people[gallery.personId], documents }), summary);
-              if (editMode === 'suggest') setGallery(null); // members' changes wait for an admin
             }}
             onClose={() => setGallery(null)}
           />
         )}
+        </Suspense>
 
         {form && (
           <PersonForm

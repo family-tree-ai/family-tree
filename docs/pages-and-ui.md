@@ -17,12 +17,14 @@ When running in Cloud Mode (`CLOUD === true`), `<AuthGate />` controls access be
 
 ## Main Application Views (`App.tsx`)
 
-The main application switches between three top-level views (`view: 'tree' | 'map' | 'admin'`):
+The main application switches between five top-level views (`view: 'tree' | 'map' | 'connect' | 'upload' | 'admin'`):
 
 | View | Hash Param | Who Can Access | Primary Component(s) |
 |---|---|---|---|
 | **Tree** (default) | *(none)* | All roles (`guest`, `pending`, `viewer`, `member`, `admin`) | `TreeView.tsx`, `PersonPanel.tsx`, `EventsBell.tsx`, `SearchBox.tsx` |
 | **Places Map** | `#view=map` | `guest`, `viewer`, `member`, `admin` (hidden for `pending` names-only accounts) | `MapView.tsx` |
+| **Connect** | `#view=connect` | Signed-in tree members (`viewer`/`member`/`admin`) and local/sample demo | `ConnectionsView.tsx` |
+| **Upload & AI** | `#view=upload` | Signed-in tree members (`viewer`/`member`/`admin`) and local/sample demo | `AiFileUploadView.tsx` |
 | **Admin** | `#view=admin` | `admin` only | `AdminPage.tsx` and its tab components |
 
 ### Tree View (`TreeView.tsx`)
@@ -46,7 +48,7 @@ Selecting any person in the tree opens their detail view:
 The panel contains up to four tabs (persisted in URL hash via `pt`):
 1. **`details`:** Avatar/photo, full Latin & native names, relationship to the viewer, gold relationship chain path (in wide view), life events (birth, death, burial with Hebrew calendar dates), biography (with in-browser translation bar), and custom facts.
 2. **`family`:** Parents, spouses/partners (with marriage/divorce details and union edit button), siblings, and children — each clickable to navigate directly to that person.
-3. **`docs`:** Thumbnails of attached photos and documents, plus buttons to open the full gallery or add new files.
+3. **`docs`:** Thumbnails of attached photos and documents, plus buttons to open the full gallery, add new files, or launch **Analyze files with AI** pre-biased to that person's branch.
 4. **`review`** *(admins only, when pending findings exist)*: Inline `PersonReview.tsx` showing research findings specific to the selected person.
 
 Action buttons allow editing the person, adding a relative (`parent`, `partner`, `child`, `sibling`), or deleting the person (admins edit directly; members submit suggestions).
@@ -81,7 +83,7 @@ Screen state is mirrored to `location.hash` using `replaceState`/`pushState` and
 
 | Hash Key | Meaning |
 |---|---|
-| `view` | Active top-level view (`map`, `admin`; omitted for `tree`) |
+| `view` | Active top-level view (`map`, `connect`, `upload`, `admin`; omitted for `tree`) |
 | `tab` | Active admin tab (`suggestions`, `research`, `researchTree`, `users`, `import`) |
 | `p` | Currently selected person ID |
 | `pt` | Active tab inside `PersonSheet` (`details`, `family`, `docs`, `review`) |
@@ -91,6 +93,7 @@ Screen state is mirrored to `location.hash` using `replaceState`/`pushState` and
 | `keep` / `dim` | Wide view (`1`) and dim non-chain cards (`1`) |
 | `mk` / `mr` | Map event kind filters and journey arcs toggle (`MAP_KEYS`) |
 | `REVIEW_KEYS` / `RTREE_KEYS` | Filter state for the Research list and Research Tree tabs |
+| `#memorial/<treeId>/<personId>` | Standalone public biographical memorial page (`MemorialPage.tsx`) for a published deceased ancestor (accessible without sign-in; living relatives never shown) |
 
 ## Design System & Responsive Rules
 
@@ -107,3 +110,15 @@ Defined in `src/styles.css` and `src/material.css` (see the "Classic colours" bl
   - Do **not** add duplicate buttons for the same action.
   - Every new screen or visual change starts as an HTML mockup in `docs/mockups/` and must be verified on both **desktop** and **mobile (`720px` breakpoint)**.
   - Full **RTL** (Hebrew) and **LTR** (English, French) layout mirroring via `document.documentElement.dir`.
+- **Legal & GDPR Self-Service Surfaces (Issue `#31`):**
+  - Static bilingual pages [`public/privacy.html`](../public/privacy.html) (GDPR Privacy Policy) and [`public/terms.html`](../public/terms.html) (Terms of Service) linked from the Sign-In screen (`AuthGate.tsx`, with 16+ minimum age notice) and **Settings → Privacy & data** (`SettingsModal.tsx`).
+  - **Settings → Privacy & data** provides self-service full tree export (GEDCOM / ZIP), an owner-only Privacy & living-data access log viewer, owner-only permanent tree deletion, and permanent account deletion (each guarded by typed `DELETE` confirmation).
+- **Sign-In & 3-Step Onboarding (`AuthGate.tsx`, `OnboardingWizard.tsx`, Issues `#23`, `#80`):**
+  - Sign-In screen currently offers **Google OAuth** and **Continue as guest** (Apple OAuth and Email magic link are disabled for now), shows a personalized inviter banner for `#join/<code>` links, and displays **Who sees what** privacy explainer cards.
+  - Lazy-loaded `OnboardingWizard` provides a 3-step guided flow ("You → Your parents → Grandparents") with live SVG mini-tree preview, a **GEDCOM import** tab with encoding detection (UTF-8, Windows-1255, ANSEL) and preview-before-import summary, and direct launch into AI research; also accessible from the Account menu ("Create new tree / Import GEDCOM").
+- **Public Landing Page & 10-Language RTL Support (`LandingPage.tsx`, Issue `#29`):**
+  - Unauthenticated visitors (without a `#join/<code>` link) land on `LandingPage.tsx`, can switch live across all 10 languages (`en`, `he`, `fr`, `es`, `pt`, `de`, `ru`, `ar`, `ja`, `zh` — with RTL mirroring for `he` and `ar`), and can click **See a sample tree** to explore an interactive fictional 3-generation tree without signing in.
+- **PWA Install & Public Memorial Pages (`MemorialPage.tsx`, `PersonSheet.tsx`, `SettingsModal.tsx`, Issue `#30`):**
+  - Unauthenticated and authenticated visitors opening `#memorial/<treeId>/<personId>` view a warm-classic, print-friendly biographical memorial page (`MemorialPage.tsx`) featuring portrait, Latin & native names, birth/death/burial dates (with Hebrew calendar dates), optional family tribute, non-`fromSource` documents, and strictly deceased relatives (with clickable links when those relatives also have published memorials).
+  - For deceased individuals in `PersonSheet.tsx` (`details` tab), editors/owners see a **Public memorial page** card to write an optional tribute, publish/unpublish, preview, or copy the shareable link (never shown for living individuals).
+  - `LandingPage.tsx` and `SettingsModal.tsx` expose unobtrusive PWA install controls (`usePwaInstall`, including iOS Safari guidance) and `Support by email` (`VITE_SUPPORT_EMAIL`).

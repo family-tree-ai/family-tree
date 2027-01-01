@@ -59,7 +59,7 @@ Because the repository is public, multiple defense-in-depth layers protect perso
 2. **Build-Time Stripping (`vite.config.ts`):** The custom `keepPrivateDataOut()` Vite plugin intercepts any import matching `/\.local\.json$/` during `vite build` and replaces it with `export default null;`.
 3. **Post-Build Verification (`scripts/check-dist.mjs`):** Runs automatically as part of `npm run build`. Extracts distinctive strings from any local `*.local.json` files present on the machine and fails the build if any private string or `.pdf` file appears in `dist/`.
 4. **Upload Guard (`scripts/prepare-upload.mjs`):** Copies only non-private project files into `upload.local/` and scans text files for family names and prohibited commercial genealogy site names before allowing upload.
-5. **Guest & Pending Data Filtering (`supabase/schema.sql`):**
+5. **Guest & Pending Data Filtering (`supabase/migrations/`):**
    - `guest_tree()` returns full details only for deceased individuals (excluding `fromSource` research documents that may mention living relatives) and strips living individuals down to names, sex, and relationship links.
    - `tree_names()` returns names and relationship links only for pending accounts.
 
@@ -67,13 +67,19 @@ Because the repository is public, multiple defense-in-depth layers protect perso
 
 ```text
 family-tree/
+├── .agents/skills/             # Project-local Antigravity agent skills
 ├── .github/workflows/
-│   └── deploy.yml              # GitHub Actions workflow deploying main to GitHub Pages
+│   ├── ci.yml                  # PR & branch CI (lint, test, build, privacy scan, Wrangler dry-run, Supabase lint + RLS)
+│   ├── deploy-develop.yml      # Publishes develop to gh-pages /dev/ (noindex) + staged Cloudflare Worker (family-tree-dev)
+│   ├── deploy-production.yml   # Gated production DB push + gh-pages / + staged Cloudflare Worker (family-tree-prod)
+│   ├── release.yml             # Automated SemVer tagging & GitHub Releases
+│   ├── sync-prod-to-dev.yml    # Manual gated prod -> dev data refresh
+│   └── nightly-connection-finder.yml # Nightly cross-tree connection matching job
 ├── docs/                       # Application documentation & HTML design mockups
 │   ├── README.md               # Documentation index
 │   ├── ISSUE-TRACKING.md       # GitHub Issue tracking guidelines
 │   └── mockups/                # Static HTML design mockups
-├── public/                     # Static public assets (logos, privacy.html)
+├── public/                     # Static public assets (logos, icons/, manifest.webmanifest, sw.js, privacy.html, terms.html)
 ├── scripts/                    # CLI & build utility scripts
 │   ├── check-dist.mjs          # Post-build privacy leak scanner
 │   ├── gedcom.mjs              # GEDCOM parser/formatter helpers
@@ -84,6 +90,7 @@ family-tree/
 │   └── session-to-markdown.mjs # Converts session transcripts to Markdown
 ├── src/
 │   ├── main.tsx                # Entry point (Cloud AuthGate vs Local mode)
+│   ├── worker.ts               # Cloudflare Worker entry point (Static Assets, /healthz, /robots.txt, /api/* boundary)
 │   ├── App.tsx                 # Top-level app state, URL sync, view routing, modals
 │   ├── types.ts                # Core TypeScript domain models
 │   ├── styles.css              # Base application styles
@@ -92,9 +99,15 @@ family-tree/
 │   ├── data/                   # Data stores (cloudStore.ts, store.ts, localSeed.ts, placeCache.ts)
 │   └── lib/                    # Pure domain logic (graph, relation, layouts, i18n, events, score, ops, diff, exporter)
 ├── supabase/
-│   └── schema.sql              # Idempotent Postgres schema, RLS policies, RPCs, Storage bucket
+│   ├── config.toml             # Supabase CLI project configuration
+│   ├── migrations/             # Versioned Postgres migrations (tables, RLS, RPCs, Storage)
+│   ├── functions/              # Supabase Edge Functions (research-worker, turnstile-verify, connection-finder, analyze-upload)
+│   └── seed.sql                # Synthetic fictional seed data for local/dev testing only
 ├── index.html                  # Vite HTML shell
 ├── vite.config.ts              # Vite build config + keepPrivateDataOut plugin
+├── wrangler.jsonc              # Cloudflare Workers with Static Assets config (develop & production envs)
+├── worker-configuration.d.ts   # Wrangler-generated Cloudflare Worker binding & runtime types
+├── tsconfig.worker.json        # Isolated TypeScript config for src/worker.ts
 ├── package.json                # Dependencies and npm scripts
 ├── AGENTS.md                   # AI agent instructions (loaded automatically)
 ├── CLAUDE.md                   # Claude Code instructions & iron rules
@@ -105,7 +118,8 @@ family-tree/
 
 ## Planned Target Architecture
 
-As tracked under GitHub Issue `#9` (Cloud Deployment & CI/CD Epic) and `PARTNER-HANDOFF.md` Section 8, the architecture is planned to evolve in two major directions:
+As tracked under GitHub Issue `#9` (Cloud Deployment & CI/CD Epic), `#37` (Background Worker Runtime), and `PARTNER-HANDOFF.md` Section 8, the architecture evolves in three major directions:
 
 1. **Cloudflare Workers + Isolated Environments:** Move static hosting from GitHub Pages to **Cloudflare Workers with Static Assets** with dedicated `develop` and `production` environments, automated Supabase CLI migrations, and a Worker layer that exposes public tree content (deceased individuals) to search engines and AI bots.
 2. **Multi-Tree Global Platform ("My Family Tree"):** Partition all data by `tree_id` with three roles (`viewer`, `editor`, `owner`), per-tree visibility (`private` / `public`), invite links, user-supplied AI research keys (Anthropic, OpenAI, Google Gemini), and a nightly cross-tree connection matching engine.
+3. **Durable Background Worker Runtime (ADR 0001):** Multi-minute AI research runs execute via a Postgres-backed durable job queue (`research_runs` with `FOR UPDATE SKIP LOCKED`) and resumable chunked Supabase Edge Function worker (`supabase/functions/research-worker/index.ts`), with exponential backoff retries, per-step & overall timeouts, heartbeats, stuck-job recovery (`sweep_stuck_research_runs`), idempotent proposal writes, token/spend accounting, and operator alerting (`worker_alerts`). See [`docs/adr/0001-background-worker-runtime.md`](adr/0001-background-worker-runtime.md).

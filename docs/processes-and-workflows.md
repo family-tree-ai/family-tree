@@ -18,7 +18,9 @@ npm run dev
 # Or run offline prototype backed by localStorage
 VITE_BACKEND=local npx vite --port 5174
 
-# 4. Run full verification build (typecheck + Vite build + privacy leak check)
+# 4. Run quality gates (lint, unit tests, typecheck + Vite build + privacy leak check)
+npm run lint
+npm test
 npm run build
 ```
 
@@ -26,6 +28,11 @@ npm run build
 
 | Command / Script | Purpose |
 |---|---|
+| `npm run lint` | Runs ESLint (flat config for TypeScript + React Hooks) across `src/` |
+| `npm test` | Runs Vitest unit tests once (`vitest run`) covering core pure logic in `src/lib/` |
+| `npm run test:watch` | Runs Vitest in interactive watch mode |
+| `npm run test:rls` | Runs the automated multi-tenant RLS, privacy, and Storage security test suite (`scripts/test-rls.mjs`) against a running local Supabase instance |
+| `npm run release:prepare` | Computes the next SemVer version from Conventional Commits, bumps `package.json`/`package-lock.json`, and updates `CHANGELOG.md` (`scripts/release-bump.mjs`) |
 | `npm run check-dist` | Scans `dist/` to ensure no private family strings or PDFs leaked into the build |
 | `npm run check-privacy` | Scans tracked repository files for prohibited genealogy site terms, private local files, and hardcoded secrets |
 | `npm run import:gedcom` | Parses a local `.ged` file into local JSON format (`scripts/import-gedcom.mjs`) |
@@ -34,6 +41,11 @@ npm run build
 | `npm run db:migration:new <name>` | Creates a new timestamped Supabase CLI migration under `supabase/migrations/` |
 | `npm run db:lint` | Lints local Supabase SQL schema/migrations via `supabase db lint` |
 | `npm run db:reset:local` | Rebuilds the local Supabase database from `supabase/migrations/` and loads synthetic `supabase/seed.sql` |
+| `npm run build:worker` | Type-checks, builds `dist/` with `--base=/` for Cloudflare Workers root hosting, and runs `check-dist` |
+| `npm run dev:worker` | Runs local Cloudflare Workers preview (`wrangler dev`) serving built `dist/` via `src/worker.ts` |
+| `npm run deploy:dev` | Deploys the `family-tree-dev` Cloudflare Worker (`wrangler deploy --env develop`) |
+| `npm run deploy:prod` | Deploys the `family-tree-prod` Cloudflare Worker (`wrangler deploy --env production`) |
+| `npm run types:worker` | Regenerates `worker-configuration.d.ts` from `wrangler.jsonc` (`wrangler types --strict-vars=false`) |
 | `scripts/mockup-to-pdf.mjs` | Renders an HTML mockup into a PDF |
 | `scripts/session-to-markdown.mjs` | Converts session transcripts to Markdown |
 
@@ -44,9 +56,9 @@ Because the repository is shared between collaborators with different local setu
 - **Git Workflow (Collaborators & AI Coding Agents):**
   1. Verify or create a **GitHub Issue** before starting work (see [Issue Tracking](ISSUE-TRACKING.md)).
   2. Create a new **git worktree** and branch following `<prefix>/<issue-number>-<short-slug>` (e.g., `feat/6-bot-content`, `fix/12-oauth-redirect`, `docs/14-app-documentation`), based on `develop` (or `production` for urgent `hotfix/*` fixes, which must be back-merged into `develop`).
-  3. Commit using Conventional Commits referencing the issue (e.g., `docs(app): add architecture and feature guides (#14)`).
-  4. Verify `npm run build` passes (and verify visually in a real browser on desktop and `720px` mobile for UI changes).
-  5. Push the branch, open a **Pull Request** targeting `develop` (or `production` for releases/hotfixes) with `Closes #<number>`, and update the issue status to `In Review`. Direct pushes to `develop` and `production` are blocked by GitHub Branch Protection Rulesets.
+  3. Commit using Conventional Commits referencing the issue (e.g., `docs(app): add architecture and feature guides (#14)`). Pull Request titles must also follow Conventional Commits (enforced in `ci.yml`).
+  4. Verify `npm run lint`, `npm test`, and `npm run build` pass (and verify visually in a real browser on desktop and `720px` mobile for UI changes).
+  5. Push the branch, open a **Pull Request** targeting `develop` (or `production` for releases/hotfixes — see [`docs/RELEASE.md`](RELEASE.md)) with `Closes #<number>`, and update the issue status to `In Review`. Direct pushes to `develop` and `production` are blocked by GitHub Branch Protection Rulesets.
 - **Browser Upload Workflow (Owner's Machine):**
   - `git` and `gh` are never run on the owner's machine.
   - After changes, run `npm run prepare-upload`, which outputs safe files into `upload.local/` (split into folders `01`, `02`, … if over 100 files) and aborts if any private name or prohibited site name is found.
@@ -62,6 +74,14 @@ Summary of the status lifecycle:
 3. **`Blocked`** (`status:blocked`) — Set with an explanatory comment if external input, secrets, or dependencies block progress.
 4. **`In Review`** (`status:in-review`) — Set when the PR is open and ready for review; completed checklist items checked off.
 5. **`Done`** (`status:done`) — Issue closed automatically on PR merge (`Closes #<number>`) or closed manually once verified.
+
+## Project-Local Agent Skills (`.agents/skills/`)
+
+Repository-scoped Antigravity skills live under `.agents/skills/` and are discovered only inside `family-tree-ai/family-tree`:
+
+| Skill | Path | Purpose |
+|---|---|---|
+| `implement-next-tasks` | [`.agents/skills/implement-next-tasks/SKILL.md`](../.agents/skills/implement-next-tasks/SKILL.md) | Prompts the user first for how many tasks (`N`) they agree to implement in parallel, discovers and ranks eligible unblocked GitHub Issues by Priority, and executes `1` task directly or `N > 1` tasks in parallel using isolated git worktrees from `develop`, full ticket lifecycle updates, `docs/` updates, verification gates, and PRs targeting `develop`. |
 
 ## Visual & UI Change Process (Mockup-First)
 
@@ -90,7 +110,7 @@ The files in `docs/` are **living documentation** and must stay synchronized wit
 | Tech stack, build plugins, backend modes, directory layout, or security boundaries | `docs/architecture.md` |
 | New or modified user/admin features, scoring rules, events, i18n, export, or product roadmap | `docs/features.md` |
 | New or modified screens, tabs, modals, URL hash params, design tokens, or responsive rules | `docs/pages-and-ui.md` |
-| `supabase/schema.sql`, migrations, tables, RLS policies, RPCs, triggers, Storage, or `cloudStore.ts`/`store.ts` | `docs/database-and-api.md` |
+| `supabase/migrations/`, tables, RLS policies, RPCs, triggers, Storage, or `cloudStore.ts`/`store.ts` | `docs/database-and-api.md` |
 | `.github/workflows/`, Cloudflare Workers, env vars, build scripts, or release pipelines | `docs/deployment-and-cicd.md` |
 | Dev setup, npm scripts, branching/PR rules, issue tracking, upload process, or agent workflows | `docs/processes-and-workflows.md` (and `docs/ISSUE-TRACKING.md` if tracking rules change) |
 | Adding or removing a doc file in `docs/` | `docs/README.md` |

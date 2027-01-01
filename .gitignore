@@ -1,6 +1,7 @@
 # dependencies & build output
 node_modules/
 dist/
+.wrangler/
 upload.local/
 *.tsbuildinfo
 __pycache__/
@@ -21,6 +22,8 @@ notes.local/
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
 
 # local backup of the old design (kept on Yaniv's computer only)
 design-backup.local/
