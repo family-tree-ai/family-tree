@@ -43,6 +43,7 @@ const NAMES: Record<string, string> = {
   linkOff: 'link_off',
   upload: 'upload_file',
   sparkle: 'auto_awesome',
+  theme: 'contrast',
 };
 
 export function Icon({ name, size = 24, className, filled }: { name: string; size?: number; className?: string; filled?: boolean }) {

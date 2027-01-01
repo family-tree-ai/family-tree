@@ -29,16 +29,14 @@ The main application switches between five top-level views (`view: 'tree' | 'map
 
 ### Tree View (`TreeView.tsx`)
 - **Top Bar & Navigation (`MobileChrome.tsx`):**
-  - Search input (`SearchBox.tsx`) to find and jump to any person.
-  - View switcher (Tree, Map, Admin for admins).
-  - **Upcoming Events Bell** (`EventsBell.tsx`) with badge count and dropdown list.
-  - **Account Menu** (`AccountMenu`): Language selector, auto-translate toggle (when supported by browser), Export ZIP trigger (for `member`/`admin`), sign-in/register/sign-out actions, dev admin toggle in local mode, and a footer with the Privacy link and build-time app version (`v<package.json version>`).
+  - Top bar integrated into the soft botanical backdrop (`#EEF2E8` light / `#0D110C` dark) with pill-shaped search input (`SearchBox.tsx`), slim left navigation rail on desktop (`> 720px`) with tonal active pills, and bottom navigation bar on mobile (`<= 720px`).
+  - View switcher (Tree, Map, Connect, Upload & AI, Admin for admins).
+  - **Upcoming Events Bell** (`EventsBell.tsx`) with honey-gold badge count and dropdown list.
+  - **Account Menu** (`AccountMenu`): Language selector, **Theme selector (`Auto` / `Light` / `Dark`, persisted via `src/lib/theme.ts`)**, auto-translate toggle (when supported by browser), Export ZIP trigger (for `member`/`admin`), sign-in/register/sign-out actions, and a footer with the Privacy link and build-time app version (`v<package.json version>`).
 - **Filter Chips (`FilterChips`):**
-  - Lineage side (`all`, `father`, `mother`).
-  - Ancestor depth (`up`) and descendant depth (`down`).
-  - **Wide view** (`keepView`) toggle and **Dim others** (`dimOthers`) toggle.
-- **Today Strip (`TodayStrip`):** Banner shown above the tree canvas whenever a family birthday, memorial day, or anniversary falls on today's date.
-- **Interactive SVG Canvas:** Renders person cards, union connectors, generation tiers, and gold relationship chain highlights.
+  - Pill-shaped filter chips inside the top of the floating main workspace pane: lineage side (`all`, `father`, `mother`), ancestor/descendant depth (`up`/`down`), **Back to me**, **Wide view** (`keepView`) toggle, and **Dim others** (`dimOthers`) toggle.
+- **Today Strip (`TodayStrip`):** Compact honey-gold banner displayed inside the floating workspace pane above the tree canvas whenever a family birthday, memorial day, or anniversary falls on today's date.
+- **Interactive SVG Canvas:** Renders person cards with botanical male/female accent stripes and soft tinted avatars, union connectors, generation tiers, botanical green focus/selection rings, and honey-gold relationship chain highlights over an airy warm linen (`#FAF8F3`) or forest-night (`#131812`) canvas.
 
 ### Person Panel / Sheet (`PersonPanel.tsx`, `PersonSheet.tsx`)
 Selecting any person in the tree opens their detail view:
@@ -95,21 +93,35 @@ Screen state is mirrored to `location.hash` using `replaceState`/`pushState` and
 | `REVIEW_KEYS` / `RTREE_KEYS` | Filter state for the Research list and Research Tree tabs |
 | `#memorial/<treeId>/<personId>` | Standalone public biographical memorial page (`MemorialPage.tsx`) for a published deceased ancestor (accessible without sign-in; living relatives never shown) |
 
-## Design System & Responsive Rules
+## Design System & Responsive Rules (Botanical Workspace — Proposal E, Issue `#79`)
 
-Defined in `src/styles.css` and `src/material.css` (see the "Classic colours" block at the bottom of `material.css`):
+Defined in `src/styles.css`, `src/material.css`, and `src/lib/theme.ts`, with the approved interactive mockup stored at [`docs/mockups/design-facelift-mockups.html`](mockups/design-facelift-mockups.html):
 
-- **Structure:** Google Material 3 layout structure with custom CSS.
-- **Warm Classic Color Palette:**
-  - **Page background:** Warm cream (never pure white, never greenish Material surface).
-  - **Person cards:** White cards with a **blue** accent strip (male) or **pink** accent strip (female).
-  - **Highlights:** **Gold** for "me", counts, and the active relationship chain; **green** for current selection.
-  - **Top bar:** Clean white surface.
+- **Architecture:** Material 3 Workspace layout (soft backdrop framing floating `20px`-rounded workspace panes, slim desktop nav rail with tonal active pills, borderless pill search bar, `14px`-rounded person cards, docked right inspector on desktop, swipeable bottom sheet on mobile `<= 720px`) paired with the **Modern Botanical** color palette.
+- **Typography:**
+  - **Display & Headings (`--font-display`):** `Plus Jakarta Sans`, `Roboto`, `Noto Sans Hebrew`, system sans-serif.
+  - **Body & UI (`--font`):** `Roboto`, `Plus Jakarta Sans`, `Noto Sans Hebrew`, system sans-serif.
+- **Light & Dark Color Tokens (WCAG AA+ contrast):**
+
+| Token | Light Mode | Dark Mode | Purpose |
+|---|---|---|---|
+| `--bg-backdrop` | `#eef2e8` | `#0d110c` | Outer workspace backdrop, top bar, desktop nav rail |
+| `--bg` | `#faf8f3` | `#131812` | Main floating workspace pane & airy tree canvas |
+| `--surface` | `#ffffff` | `#1b2119` | Person cards, docked side panel, mobile sheet, modals |
+| `--surface-2` | `#e4ebdd` | `#232b21` | Tonal pill search bar, subtle surface fill & hover states |
+| `--card-line` / `--line` | `#d9e0d1` | `#323c2f` | Crisp 1px borders and hairlines |
+| `--ink` / `--ink-2` | `#182016` / `#4f594c` | `#e8eee4` / `#aeb8a8` | Primary and secondary readable text |
+| `--accent` / `--accent-soft` | `#2d5a27` / `#dcebd3` | `#9ad489` / `#243b21` | Primary botanical forest/mint accent & active tonal pills |
+| `--gold` / `--gold-soft` | `#b88412` / `#fdf2d4` | `#efc567` / `#3a3016` | Relationship chain highlight, Today banner, notification badges |
+| `--male` / `--male-soft` | `#3b76b0` / `#dfecf9` | `#85bae8` / `#1a2d3f` | Male card start accent stripe & soft tinted avatar |
+| `--female` / `--female-soft` | `#c45c82` / `#fce6ee` | `#e899b5` / `#3d1e2a` | Female card start accent stripe & soft tinted avatar |
+
+- **Theme Switching (`src/lib/theme.ts`):**
+  - Supports `Auto` (`prefers-color-scheme` system detection), `Light` (`data-theme="light"`), and `Dark` (`data-theme="dark"`) via the Account Menu, persisted in `localStorage` (`family-tree:theme`) and synchronized with `<meta name="theme-color">`.
 - **UI Guardrails:**
-  - Do **not** use floating action buttons (FABs).
-  - Do **not** add duplicate buttons for the same action.
-  - Every new screen or visual change starts as an HTML mockup in `docs/mockups/` and must be verified on both **desktop** and **mobile (`720px` breakpoint)**.
-  - Full **RTL** (Hebrew) and **LTR** (English, French) layout mirroring via `document.documentElement.dir`.
+  - **Zero floating action buttons (FABs)** and **zero duplicate action buttons** (single Edit/Center actions in `PersonSheet`).
+  - Every new screen or visual change starts as an HTML mockup in `docs/mockups/` and must be verified on both **desktop (`> 720px`)** and **mobile (`<= 720px` breakpoint)** in Light and Dark modes.
+  - Full **RTL** (Hebrew, Arabic) and **LTR** (English, French, etc.) layout mirroring via `document.documentElement.dir` and CSS logical properties.
 - **Legal & GDPR Self-Service Surfaces (Issue `#31`):**
   - Static bilingual pages [`public/privacy.html`](../public/privacy.html) (GDPR Privacy Policy) and [`public/terms.html`](../public/terms.html) (Terms of Service) linked from the Sign-In screen (`AuthGate.tsx`, with 16+ minimum age notice) and **Settings → Privacy & data** (`SettingsModal.tsx`).
   - **Settings → Privacy & data** provides self-service full tree export (GEDCOM / ZIP), an owner-only Privacy & living-data access log viewer, owner-only permanent tree deletion, and permanent account deletion (each guarded by typed `DELETE` confirmation).

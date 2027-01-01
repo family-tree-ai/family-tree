@@ -11,6 +11,7 @@ import { LANGS, displayName, isRtl, relationLabel, translate, type Lang, type Ms
 import { LangContext } from './lib/LangContext';
 import { TranslateProvider, translationSupported } from './lib/translate';
 import { initialLang, prefs } from './lib/prefs';
+import { applyTheme, initialTheme, subscribeSystemTheme, type ThemeMode } from './lib/theme';
 import {
   treeRoleToAppRole,
   type PendingUser,
@@ -166,6 +167,12 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [data, setData] = useState<FamilyData | null>(null);
   const [loadError, setLoadError] = useState('');
   const [lang, setLang] = useState<Lang>(() => cloud?.profile.preferred_lang ?? initialLang());
+  const [themeMode, setThemeMode] = useState<ThemeMode>(initialTheme);
+  useEffect(() => {
+    applyTheme(themeMode);
+    if (themeMode !== 'system') return;
+    return subscribeSystemTheme(() => applyTheme('system'));
+  }, [themeMode]);
   // translate free text into the viewer's language in the browser (on by default; this browser's choice)
   const [autoTranslate, setAutoTranslate] = useState(() => recall<{ on: boolean }>('translate').on ?? true);
   useEffect(() => remember('translate', { on: autoTranslate }), [autoTranslate]);
@@ -965,6 +972,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       onResearchRunner={cloud && !isGuest && !namesOnly ? () => setShowResearchRunner(true) : undefined}
       onSystemAdmin={isSysAdmin ? () => setShowSysAdmin(true) : undefined}
       onLang={setLang}
+      theme={{ mode: themeMode, set: setThemeMode }}
       autoTranslate={translationSupported() ? { on: autoTranslate, set: setAutoTranslate } : undefined}
       onSignOut={isGuest ? undefined : cloud?.signOut}
     />
@@ -1137,8 +1145,6 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
           </div>
         )}
 
-        {!namesOnly && view === 'tree' && <TodayStrip data={data} relations={relations} ev={familyEvents} onOpen={openPerson} />}
-
         {!namesOnly && view === 'tree' && isEditor && !nextStepDismissed && (
           <NextStepBanner
             pendingSuggestions={pendingSuggestions}
@@ -1175,6 +1181,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                   </>) : undefined}
                 />
               )}
+              {!namesOnly && view === 'tree' && <TodayStrip data={data} relations={relations} ev={familyEvents} onOpen={openPerson} />}
               <div className="canvas">
                 <Suspense fallback={<div className="loading">…</div>}>
                 {view === 'admin' && isAdmin ? (

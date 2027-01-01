@@ -123,12 +123,12 @@ export function MobileSheet({
     return parts.join(' · ');
   };
 
+  const canDelete = isAdmin && canEdit;
   const sheets = <>
     {addOpen && <ActionSheet title={t('addRelative')} onClose={() => setAddOpen(false)} items={addRelativeItems(t, parents.length, onAdd)} />}
-    {moreOpen && (
+    {moreOpen && canDelete && (
       <ActionSheet onClose={() => setMoreOpen(false)} items={[
-        { label: t('centerInTree'), icon: 'target', onClick: () => onOpen(person.id) },
-        ...(isAdmin && canEdit ? [{ label: t('delete'), icon: 'trash', danger: true, onClick: onDelete }] : []),
+        { label: t('delete'), icon: 'trash', danger: true, onClick: onDelete },
       ]} />
     )}
   </>;
@@ -258,8 +258,7 @@ export function MobileSheet({
             <button className="icon-btn big" onClick={() => setExpanded(false)} aria-label={t('collapse')}><Icon name="down" /></button>
           )}
           <span className="full-bar-title">{shown}</span>
-          {canEdit && <button className="icon-btn big" onClick={onEdit} aria-label={editLabel}><Icon name="pencil" /></button>}
-          <button className="icon-btn big" onClick={() => setMoreOpen(true)} aria-label={t('moreActions')}><Icon name="more" /></button>
+          {canDelete && <button className="icon-btn big" onClick={() => setMoreOpen(true)} aria-label={t('moreActions')}><Icon name="more" /></button>}
           {!side && <button className="icon-btn big" onClick={onClose} aria-label={t('close')}><Icon name="close" /></button>}
         </div>
       </div>
