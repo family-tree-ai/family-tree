@@ -36,3 +36,8 @@ Implemented the **AI Calls Log & Live Status Inspector** (`feat/103-ai-calls-log
 - **`npm run check-privacy`:** Passed (210 files scanned, 0 issues).
 - **Browser Verification (Headless Chrome):** Verified live top-bar `AI call active (1)` pill + popover, Desktop split-pane (`1280×860`, Light & RTL with zero horizontal overflow), Mobile (`390×844`, Dark mode list & slide-in Call Inspector with Back header), and 0 runtime exceptions.
 - **RLS Verification (`scripts/test-rls.mjs`):** Added Section 20 covering direct client write denial, strict cross-user isolation (even tree owners cannot read another user's call logs), DB-level prompt key stripping, and `service_role` lifecycle RPCs (executed automatically in CI against live local Supabase).
+
+## Post-Merge Fix (`fix/103-realtime-multiplex`)
+- Fixed `Uncaught Error: cannot add postgres_changes callbacks ... after subscribe()` when opening **Settings → AI Calls** while `App.tsx` already held a Realtime subscription for the same `userId`.
+- Added `createAiCallsSubscriptionHub` in `src/lib/aiCallLogs.ts` to multiplex concurrent subscribers per `userId` onto a single reference-counted Realtime channel with unique sequence suffixes on recreate, wired into `cloudStore.subscribeMyAiCalls`.
+- Added regression unit test in `src/lib/aiCallLogs.test.ts` (27 test files, 115 tests passing).
