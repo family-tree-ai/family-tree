@@ -33,12 +33,14 @@ export function AuthGate({ children }: { children: (cloud: CloudSession) => Reac
   const [registering, setRegistering] = useState(false);
   const [legacyClaim, setLegacyClaim] = useState(false);
   const [error, setError] = useState('');
-  // "continue as guest": view only, no account; remembered until the visitor chooses to sign in
-  const [guest, setGuest] = useState(() => prefs.get('guest') === '1');
   const [sampleMode, setSampleMode] = useState(false);
   const [showSignIn, setShowSignIn] = useState(() => Boolean(parseJoinCodeFromHash(location.hash)));
   const [memorialRoute, setMemorialRoute] = useState(() => parseMemorialHash(location.hash));
   const t = useMemo(() => (key: Parameters<typeof translate>[1], vars?: Record<string, string>) => translate(lang, key, vars), [lang]);
+
+  useEffect(() => {
+    if (prefs.get('guest')) prefs.set('guest', null);
+  }, []);
 
   useEffect(() => {
     const sync = () => setMemorialRoute(parseMemorialHash(location.hash));
@@ -129,13 +131,6 @@ export function AuthGate({ children }: { children: (cloud: CloudSession) => Reac
       refreshProfile: async () => undefined,
       openRegister: () => undefined,
     });
-  } else if (!session && guest) {
-    content = children({
-      profile: GUEST_PROFILE,
-      signOut: () => { prefs.set('guest', null); setGuest(false); setShowSignIn(true); },
-      refreshProfile: async () => undefined,
-      openRegister: () => undefined,
-    });
   } else if (!session && !showSignIn) {
     content = (
       <Suspense fallback={<div className="loading">…</div>}>
@@ -148,12 +143,7 @@ export function AuthGate({ children }: { children: (cloud: CloudSession) => Reac
       </Suspense>
     );
   } else if (!session) {
-    content = (
-      <SignIn
-        langSelect={langSelect}
-        onGuest={() => { prefs.set('guest', '1'); setGuest(true); }}
-      />
-    );
+    content = <SignIn langSelect={langSelect} />;
   } else if (!profile) {
     content = (
       <Screen langSelect={langSelect}>
@@ -219,7 +209,7 @@ function Screen({ langSelect, children }: { langSelect: ReactNode; children: Rea
   );
 }
 
-function SignIn({ langSelect, onGuest }: { langSelect: ReactNode; onGuest: () => void }) {
+function SignIn({ langSelect }: { langSelect: ReactNode }) {
   const { t } = useLang();
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState('');
@@ -310,10 +300,6 @@ function SignIn({ langSelect, onGuest }: { langSelect: ReactNode; onGuest: () =>
         <TurnstileWidget action="invite_join" resetSignal={turnstileReset} onToken={setTurnstileToken} />
       )}
       {authError && <p className="error">{authError}</p>}
-
-      <div className="auth-or">{t('or')}</div>
-      <button className="btn ghost guest-btn" onClick={onGuest}>{t('guestContinue')}</button>
-      <p className="muted small-print">{t('guestHint')}</p>
 
       <div className="privacy-explainer-grid">
         <div className="privacy-explainer-card">

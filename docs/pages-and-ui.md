@@ -7,8 +7,8 @@ This document describes all screens, views, navigation patterns, modals, URL dee
 When running in Cloud Mode (`CLOUD === true`), `<AuthGate />` controls access before rendering `<App />`:
 
 1. **Sign-In Screen:**
-   - Displays the app branding, a language switcher (`he`, `en`, `fr`), a **Sign in with Google** button (PKCE OAuth flow), and a **Continue as guest** option.
-   - Links to `public/privacy.html`.
+   - Displays the app branding, a 10-language switcher, and a **Sign in with Google** button (PKCE OAuth flow; unauthenticated "Continue as guest" entry has been removed, while visitors can still explore the interactive fictional sample tree from `LandingPage.tsx`).
+   - Links to `public/terms.html` and `public/privacy.html`.
 2. **First-Time Registration ("Who are you?"):**
    - Shown after a user's first Google sign-in if they are not yet linked to a person card (`person_id === null`).
    - Collects Hebrew/native and English/Latin first & last names plus father's and mother's first names.
@@ -113,8 +113,8 @@ Defined in `src/styles.css` and `src/material.css` (see the "Classic colours" bl
 - **Legal & GDPR Self-Service Surfaces (Issue `#31`):**
   - Static bilingual pages [`public/privacy.html`](../public/privacy.html) (GDPR Privacy Policy) and [`public/terms.html`](../public/terms.html) (Terms of Service) linked from the Sign-In screen (`AuthGate.tsx`, with 16+ minimum age notice) and **Settings → Privacy & data** (`SettingsModal.tsx`).
   - **Settings → Privacy & data** provides self-service full tree export (GEDCOM / ZIP), an owner-only Privacy & living-data access log viewer, owner-only permanent tree deletion, and permanent account deletion (each guarded by typed `DELETE` confirmation).
-- **Sign-In & 3-Step Onboarding (`AuthGate.tsx`, `OnboardingWizard.tsx`, Issues `#23`, `#80`):**
-  - Sign-In screen currently offers **Google OAuth** and **Continue as guest** (Apple OAuth and Email magic link are disabled for now), shows a personalized inviter banner for `#join/<code>` links, and displays **Who sees what** privacy explainer cards.
+- **Sign-In & 3-Step Onboarding (`AuthGate.tsx`, `OnboardingWizard.tsx`, Issues `#23`, `#80`, `#97`):**
+  - Sign-In screen currently offers **Google OAuth** only (Apple OAuth, Email magic link, and **Continue as guest** are removed), shows a personalized inviter banner for `#join/<code>` links, and displays **Who sees what** privacy explainer cards.
   - Lazy-loaded `OnboardingWizard` provides a 3-step guided flow ("You → Your parents → Grandparents") with live SVG mini-tree preview, a **GEDCOM import** tab with encoding detection (UTF-8, Windows-1255, ANSEL) and preview-before-import summary, and direct launch into AI research; also accessible from the Account menu ("Create new tree / Import GEDCOM").
 - **Public Landing Page & 10-Language RTL Support (`LandingPage.tsx`, Issue `#29`):**
   - Unauthenticated visitors (without a `#join/<code>` link) land on `LandingPage.tsx`, can switch live across all 10 languages (`en`, `he`, `fr`, `es`, `pt`, `de`, `ru`, `ar`, `ja`, `zh` — with RTL mirroring for `he` and `ar`), and can click **See a sample tree** to explore an interactive fictional 3-generation tree without signing in.

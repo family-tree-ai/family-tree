@@ -44,7 +44,7 @@ flowchart LR
 The entry point (`src/main.tsx`) selects the runtime mode based on `CLOUD` in `src/lib/supabase.ts`:
 
 - **Cloud Mode (`CLOUD === true`):** Active when `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are configured and `VITE_BACKEND !== 'local'`.
-  - Wraps `<App />` inside `<AuthGate />`, which manages Google OAuth sign-in, guest browsing, and first-time registration (`register_profile`).
+  - Wraps `<App />` inside `<AuthGate />`, which manages Google OAuth sign-in, the interactive sample tree, and first-time registration (`OnboardingWizard` / `register_profile`).
   - Reads and writes data through `src/data/cloudStore.ts`.
 - **Local Prototype Mode (`CLOUD === false`):** Active when `VITE_BACKEND=local` or when Supabase environment variables are absent.
   - Bypasses `<AuthGate />` and renders `<App />` directly.
@@ -59,8 +59,8 @@ Because the repository is public, multiple defense-in-depth layers protect perso
 2. **Build-Time Stripping (`vite.config.ts`):** The custom `keepPrivateDataOut()` Vite plugin intercepts any import matching `/\.local\.json$/` during `vite build` and replaces it with `export default null;`.
 3. **Post-Build Verification (`scripts/check-dist.mjs`):** Runs automatically as part of `npm run build`. Extracts distinctive strings from any local `*.local.json` files present on the machine and fails the build if any private string or `.pdf` file appears in `dist/`.
 4. **Upload Guard (`scripts/prepare-upload.mjs`):** Copies only non-private project files into `upload.local/` and scans text files for family names and prohibited commercial genealogy site names before allowing upload.
-5. **Guest & Pending Data Filtering (`supabase/migrations/`):**
-   - `guest_tree()` returns full details only for deceased individuals (excluding `fromSource` research documents that may mention living relatives) and strips living individuals down to names, sex, and relationship links.
+5. **Public & Pending Data Filtering (`supabase/migrations/`):**
+   - `guest_tree()` (used for `pending` accounts and database-level public-tree privacy enforcement; unauthenticated "Continue as guest" entry from the sign-in screen is disabled per `#97`) returns full details only for deceased individuals (excluding `fromSource` research documents that may mention living relatives) and strips living individuals down to names, sex, and relationship links.
    - `tree_names()` returns names and relationship links only for pending accounts.
 
 ## Repository Structure
