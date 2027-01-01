@@ -1,0 +1,2252 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>My Family Tree — AI Calls Log &amp; Live Status Inspector Mockup (Issue #103)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       My Family Tree — Botanical Workspace (Issue #79) Design Tokens
+       Interactive Mockup for Issue #103: AI Calls Log & Live Status Inspector
+       100% synthetic placeholder data; zero real family names or real secrets.
+       ========================================================================= */
+    :root {
+      --page-bg: #e5eadf;
+      --page-ink: #182016;
+      --page-muted: #4f594c;
+      --page-line: #cfd8c6;
+
+      --bg-backdrop: #eef2e8;
+      --bg: #faf8f3;
+      --surface: #ffffff;
+      --surface-2: #e4ebdd;
+      --surface-3: #f2f5ee;
+      --line: #d9e0d1;
+      --ink: #182016;
+      --ink-2: #4f594c;
+      --accent: #2d5a27;
+      --accent-soft: #dcebd3;
+      --accent-ink: #ffffff;
+      --gold: #b88412;
+      --gold-soft: #fdf2d4;
+      --male: #3b76b0;
+      --male-soft: #dfecf9;
+      --female: #c45c82;
+      --female-soft: #fce6ee;
+      --danger: #b42318;
+      --danger-soft: #fdeceb;
+      --warn: #b56708;
+      --warn-soft: #fef3dc;
+      --info: #1d5fa7;
+      --info-soft: #e3effc;
+      --neutral-soft: #e9ece6;
+      --shadow: 0 12px 34px rgba(24, 38, 20, 0.10);
+      --shadow-sm: 0 2px 8px rgba(24, 38, 20, 0.06);
+      --font-display: 'Plus Jakarta Sans', 'Roboto', system-ui, sans-serif;
+      --font: 'Roboto', 'Plus Jakarta Sans', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    [data-theme="dark"] {
+      --page-bg: #080b07;
+      --page-ink: #e8eee4;
+      --page-muted: #a4b09e;
+      --page-line: #252e23;
+
+      --bg-backdrop: #0d110c;
+      --bg: #131812;
+      --surface: #1b2119;
+      --surface-2: #232b21;
+      --surface-3: #181f17;
+      --line: #323c2f;
+      --ink: #e8eee4;
+      --ink-2: #aeb8a8;
+      --accent: #9ad489;
+      --accent-soft: #243b21;
+      --accent-ink: #0a2007;
+      --gold: #efc567;
+      --gold-soft: #3a3016;
+      --male: #85bae8;
+      --male-soft: #1a2d3f;
+      --female: #e899b5;
+      --female-soft: #3d1e2a;
+      --danger: #f97066;
+      --danger-soft: #3a1a18;
+      --warn: #f5b951;
+      --warn-soft: #3a2d13;
+      --info: #7db8f5;
+      --info-soft: #182b40;
+      --neutral-soft: #283126;
+      --shadow: 0 18px 44px rgba(0, 0, 0, 0.48);
+      --shadow-sm: 0 3px 10px rgba(0, 0, 0, 0.32);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--page-bg);
+      color: var(--page-ink);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Explorer Toolbar */
+    .explorer-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      box-shadow: var(--shadow-sm);
+    }
+    .explorer-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .explorer-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .explorer-title h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .explorer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface-2);
+      padding: 3px;
+      border-radius: 999px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--ink-2);
+      font: 500 12px/1 var(--font);
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Stage */
+    .stage {
+      max-width: 1360px;
+      margin: 24px auto 48px;
+      padding: 0 24px;
+    }
+    .screen-section { display: none; }
+    .screen-section.active { display: block; }
+    .screen-caption {
+      margin: 0 0 14px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .screen-caption h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .screen-caption p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--page-muted);
+    }
+
+    /* Shot mode for headless screenshot captures */
+    body.shot-mode {
+      background: var(--bg-backdrop);
+    }
+    body.shot-mode .explorer-bar,
+    body.shot-mode .screen-caption {
+      display: none !important;
+    }
+    body.shot-mode .stage {
+      margin: 0;
+      padding: 20px;
+      max-width: none;
+    }
+
+    /* App Shell Frame (Botanical Workspace) */
+    .app-frame {
+      background: var(--bg-backdrop);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      color: var(--ink);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--bg-backdrop);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink);
+      min-width: 170px;
+    }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .search-pill {
+      flex: 1;
+      max-width: 440px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      padding: 9px 16px;
+      color: var(--ink-2);
+      font-size: 13px;
+    }
+    .topbar-right {
+      margin-inline-start: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Global Inline Active AI Call Pill (Zero FABs!) */
+    .live-chrome-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px 6px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .live-chrome-pill:hover {
+      box-shadow: 0 2px 8px rgba(45, 90, 39, 0.16);
+    }
+    .live-chrome-pill.hidden { display: none; }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      position: relative;
+      flex-shrink: 0;
+    }
+    .pulse-dot::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      opacity: 0.45;
+      animation: pulseRing 1.8s ease-out infinite;
+    }
+    .pulse-dot.warn { background: var(--warn); }
+    .pulse-dot.warn::after { border-color: var(--warn); }
+    @keyframes pulseRing {
+      0% { transform: scale(0.75); opacity: 0.7; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
+
+    .icon-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: grid;
+      place-items: center;
+      color: var(--ink-2);
+      position: relative;
+      font-size: 14px;
+    }
+    .gold-dot {
+      position: absolute;
+      top: -2px;
+      inset-inline-end: -2px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--gold);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+    }
+    .avatar-pill {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 700;
+      font-size: 12px;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Workspace body with Nav Rail */
+    .workspace-row {
+      display: flex;
+      padding: 0 14px 14px 0;
+      min-height: 740px;
+    }
+    .nav-rail {
+      width: 74px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 6px;
+      flex-shrink: 0;
+    }
+    .rail-item {
+      width: 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 4px;
+      border-radius: 14px;
+      color: var(--ink-2);
+      font-size: 10px;
+      font-weight: 500;
+      text-align: center;
+    }
+    .rail-item.active .rail-ico {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .rail-item.active {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .rail-ico {
+      width: 44px;
+      height: 28px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+    }
+
+    .main-pane {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Settings Modal Container (Expanded Split-Pane for AI Calls Log) */
+    .settings-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: var(--bg);
+    }
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 22px 0;
+      background: var(--surface);
+    }
+    .settings-header-left h3 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 700;
+    }
+    .settings-header-left p {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--ink-2);
+    }
+    .settings-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 12px 22px 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      overflow-x: auto;
+    }
+    .s-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px 11px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+      border-bottom: 2.5px solid transparent;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .s-tab.active {
+      color: var(--accent);
+      font-weight: 700;
+      border-bottom-color: var(--accent);
+    }
+    .tab-live-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Live In-Progress Banner inside AI Calls tab */
+    .live-banner {
+      margin: 14px 20px 0;
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--surface) 72%, var(--accent-soft)));
+      border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .live-banner.hidden { display: none; }
+    .live-banner-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .live-banner-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .live-banner-sub {
+      font-size: 12px;
+      color: var(--ink-2);
+      font-weight: 400;
+    }
+    .live-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .elapsed-chip {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--ink);
+    }
+    .progress-track {
+      height: 6px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 64%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.5s ease;
+    }
+    .live-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 6px 13px;
+      font: 600 12px/1.2 var(--font);
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn.primary { background: var(--accent); color: var(--accent-ink); }
+    .btn.tonal { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
+    .btn.surface { background: var(--surface); color: var(--ink); border-color: var(--line); }
+    .btn.danger-outline { background: var(--surface); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
+
+    /* KPI Strip & Filters */
+    .kpi-filter-wrap {
+      padding: 14px 20px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--ink-2);
+      font-weight: 500;
+    }
+    .kpi-val {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .kpi-val small {
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    .filters-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .filter-chip {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      font: 500 12px/1 var(--font);
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .filter-chip.on {
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .filter-select {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: 500 12px/1 var(--font);
+      padding: 7px 12px;
+      border-radius: 999px;
+    }
+    .filter-search {
+      margin-inline-start: auto;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 12px;
+      min-width: 210px;
+    }
+    .filter-search input {
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--ink);
+      font-size: 12px;
+      width: 100%;
+    }
+
+    /* Split Pane: Call Log List + Docked Inspector */
+    .split-pane {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+      flex: 1;
+      min-height: 450px;
+    }
+    .calls-list {
+      padding: 12px 14px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-inline-end: 1px solid var(--line);
+      overflow-y: auto;
+    }
+    .call-row {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 11px 13px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.12s ease, box-shadow 0.12s ease;
+      position: relative;
+    }
+    .call-row:hover {
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    }
+    .call-row.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+      background: color-mix(in srgb, var(--surface) 92%, var(--accent-soft));
+    }
+    .call-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .call-row-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .call-target {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .call-time {
+      font-size: 11.5px;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .call-row-mid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--ink-2);
+    }
+    .call-row-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--ink-2);
+    }
+    .mono {
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    /* Status & Provider Pills */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .st-in_progress { background: var(--accent-soft); color: var(--accent); }
+    .st-retrying { background: var(--warn-soft); color: var(--warn); }
+    .st-succeeded { background: var(--accent-soft); color: var(--accent); }
+    .st-failed { background: var(--danger-soft); color: var(--danger); }
+    .st-cancelled { background: var(--neutral-soft); color: var(--ink-2); }
+
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 7px;
+      background: var(--surface-3);
+      border: 1px solid var(--line);
+      font-size: 11px;
+      color: var(--ink-2);
+      font-weight: 500;
+    }
+    .meta-pill.gold {
+      background: var(--gold-soft);
+      border-color: color-mix(in srgb, var(--gold) 28%, var(--line));
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    /* Right Inspector Panel */
+    .inspector {
+      background: var(--surface);
+      padding: 16px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    .insp-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .insp-head h4 {
+      margin: 5px 0 3px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .insp-sub {
+      font-size: 12px;
+      color: var(--ink-2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Timeline Stepper */
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .tl-step {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+    }
+    .tl-dot-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .tl-circle {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 9px;
+      flex-shrink: 0;
+    }
+    .tl-done .tl-circle { background: var(--accent); color: var(--accent-ink); }
+    .tl-active .tl-circle { background: var(--accent-soft); color: var(--accent); border: 2px solid var(--accent); }
+    .tl-warn .tl-circle { background: var(--warn-soft); color: var(--warn); border: 2px solid var(--warn); }
+    .tl-fail .tl-circle { background: var(--danger); color: #fff; }
+    .tl-pending .tl-circle { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); }
+    .tl-pending .tl-dot-row { color: var(--ink-2); font-weight: 500; }
+    .tl-ts { font-family: var(--mono); font-size: 10px; color: var(--ink-2); padding-inline-start: 20px; }
+
+    /* Inspector Cards */
+    .insp-card {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .insp-card-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+    }
+    .kv-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .kv-k { font-size: 11px; color: var(--ink-2); }
+    .kv-v { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+
+    .privacy-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .privacy-ok-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    /* Prompt Protection Lock Banner */
+    .prompt-lock-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-3);
+      border: 1px dashed color-mix(in srgb, var(--ink-2) 35%, var(--line));
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--ink-2);
+    }
+    .prompt-lock-box b { color: var(--ink); }
+    .prompt-lock-ico {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: var(--accent);
+    }
+
+    .outcome-box {
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+    .outcome-box.error {
+      background: var(--danger-soft);
+      border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+      color: var(--danger);
+    }
+
+    .insp-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    /* =========================================================================
+       SCREEN 2: Tree View with Global Live AI Call Pill + Popover
+       ========================================================================= */
+    .tree-canvas-mock {
+      flex: 1;
+      position: relative;
+      background-color: var(--bg);
+      background-image: radial-gradient(color-mix(in srgb, var(--ink-2) 18%, transparent) 1px, transparent 1px);
+      background-size: 22px 22px;
+      padding: 16px 20px 24px;
+      min-height: 580px;
+    }
+    .filter-chips-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tree-diagram {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 34px;
+      margin-top: 32px;
+    }
+    .gen-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      position: relative;
+    }
+    .person-card {
+      width: 204px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+    .person-card::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      width: 4px;
+      background: var(--male);
+    }
+    .person-card.f::before { background: var(--female); }
+    .person-card.focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+    .person-card.gold {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 24%, transparent);
+    }
+    .p-ava {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--male-soft);
+      color: var(--male);
+      font-weight: 700;
+      font-size: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .person-card.f .p-ava { background: var(--female-soft); color: var(--female); }
+    .p-name { font-weight: 700; font-size: 13px; color: var(--ink); }
+    .p-dates { font-size: 11px; color: var(--ink-2); margin-top: 2px; }
+    .p-tag {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Live Call Popover anchored cleanly under Top Bar Pill */
+    .live-popover {
+      position: absolute;
+      top: 12px;
+      inset-inline-end: 18px;
+      width: 372px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      z-index: 10;
+    }
+    .pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pop-head b { font-family: var(--font-display); font-size: 14px; }
+    .pop-item {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .pop-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .pop-item-meta {
+      font-size: 11.5px;
+      color: var(--ink-2);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* =========================================================================
+       SCREEN 3: Mobile (390px) Light & Dark Side-by-Side
+       ========================================================================= */
+    .mobile-pair {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 28px;
+      align-items: flex-start;
+    }
+    .phone-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .phone-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--page-muted);
+      letter-spacing: 0.02em;
+    }
+    .phone {
+      width: 390px;
+      border-radius: 34px;
+      background: var(--bg-backdrop);
+      border: 6px solid #262c24;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+    }
+    .phone[data-theme="dark"] {
+      border-color: #2f382d;
+    }
+    .phone-status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+    .phone-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 14px 10px;
+      gap: 8px;
+    }
+    .phone-body {
+      background: var(--bg);
+      border-top: 1px solid var(--line);
+      border-radius: 20px 20px 0 0;
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--line);
+      margin: 0 auto 4px;
+    }
+    .phone-bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px 12px;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      text-align: center;
+      font-size: 10px;
+      color: var(--ink-2);
+    }
+    .phone-bottom-nav .on {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    @media (max-width: 980px) {
+      .split-pane { grid-template-columns: 1fr; }
+      .calls-list { border-inline-end: 0; border-bottom: 1px solid var(--line); }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Interactive Prototype Explorer Controls -->
+  <header class="explorer-bar">
+    <div class="explorer-title">
+      <span class="explorer-badge">Issue #103 Mockup</span>
+      <h1>AI Calls Log &amp; Live Status Inspector</h1>
+    </div>
+    <div class="explorer-controls">
+      <div class="seg-group" role="group" aria-label="Screen view">
+        <button class="seg-btn active" data-screen="desktop-log">Desktop: Settings &rarr; AI Calls</button>
+        <button class="seg-btn" data-screen="desktop-pill">Desktop: In-App Live Pill</button>
+        <button class="seg-btn" data-screen="mobile-views">Mobile (390px): Light &amp; Dark</button>
+      </div>
+      <div class="seg-group" role="group" aria-label="Theme">
+        <button class="seg-btn active" data-theme-btn="light">Light</button>
+        <button class="seg-btn" data-theme-btn="dark">Dark</button>
+      </div>
+      <div class="seg-group" role="group" aria-label="Direction">
+        <button class="seg-btn active" data-dir-btn="ltr">LTR</button>
+        <button class="seg-btn" data-dir-btn="rtl">RTL</button>
+      </div>
+      <div class="seg-group" role="group" aria-label="Live call state">
+        <button class="seg-btn active" data-live-btn="active">Live Calls Active</button>
+        <button class="seg-btn" data-live-btn="idle">All Idle</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- =====================================================================
+         SCREEN 1: Desktop Split-Pane — Settings -> AI Calls Log + Inspector
+         ===================================================================== -->
+    <section id="screen-desktop-log" class="screen-section active">
+      <div class="screen-caption">
+        <h2>1. AI Calls Log &amp; Call Inspector (Desktop Split-Pane)</h2>
+        <p>Click any call on the left to inspect its live status, provider metadata, prompt-free data scope, and token/cost summary.</p>
+      </div>
+
+      <div class="app-frame">
+        <div class="topbar">
+          <div class="brand">
+            <span class="brand-mark">M</span>
+            <span>My Family Tree</span>
+          </div>
+          <div class="search-pill">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span>Search Vance Family Tree…</span>
+          </div>
+          <div class="topbar-right">
+            <div class="live-chrome-pill" id="chromePill1" title="2 AI calls currently running on your behalf">
+              <span class="pulse-dot"></span>
+              <span>AI calls active (2)</span>
+            </div>
+            <div class="icon-circle" title="Upcoming family events">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="gold-dot">2</span>
+            </div>
+            <div class="avatar-pill" title="Clara Vance">CV</div>
+          </div>
+        </div>
+
+        <div class="workspace-row">
+          <nav class="nav-rail" aria-label="Main navigation">
+            <div class="rail-item">
+              <span class="rail-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v6m0 0-6 6m6-6 6 6M6 15v6m12-6v6"/></svg></span>
+              <span>Tree</span>
+            </div>
+            <div class="rail-item">
+              <span class="rail-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+              <span>Map</span>
+            </div>
+            <div class="rail-item">
+              <span class="rail-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.5-1.5"/></svg></span>
+              <span>Connect</span>
+            </div>
+            <div class="rail-item">
+              <span class="rail-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+              <span>Upload</span>
+            </div>
+            <div class="rail-item active">
+              <span class="rail-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+              <span>Settings</span>
+            </div>
+          </nav>
+
+          <div class="main-pane">
+            <div class="settings-shell">
+              <div class="settings-header">
+                <div class="settings-header-left">
+                  <h3>Settings</h3>
+                  <p>Manage your account, personal BYOK AI keys, and inspect every AI call made on your behalf.</p>
+                </div>
+                <button class="btn tonal">Refresh log</button>
+              </div>
+
+              <div class="settings-tabs" role="tablist">
+                <div class="s-tab">Profile</div>
+                <div class="s-tab">Language</div>
+                <div class="s-tab">AI Keys</div>
+                <div class="s-tab active" role="tab" aria-selected="true">
+                  <span>AI Calls</span>
+                  <span class="tab-live-count" id="tabLiveCount"><span class="pulse-dot" style="width:6px;height:6px;"></span> 2 live</span>
+                </div>
+                <div class="s-tab">Notifications</div>
+                <div class="s-tab">Privacy &amp; data</div>
+              </div>
+
+              <!-- Live In-Progress Banner -->
+              <div class="live-banner" id="liveBanner">
+                <div class="live-banner-head">
+                  <div class="live-banner-title">
+                    <span class="pulse-dot"></span>
+                    <span>Call in progress: Cloud AI Research &mdash; Arthur Vance (1888&ndash;1964)</span>
+                    <span class="meta-pill">Google Gemini &middot; <span class="mono">gemini-2.5-flash</span></span>
+                  </div>
+                  <div class="live-banner-actions">
+                    <span class="elapsed-chip" id="liveTimer">00:18</span>
+                    <button class="btn surface" onclick="selectCall('call-1')">Inspect live</button>
+                    <button class="btn danger-outline">Stop run</button>
+                  </div>
+                </div>
+                <div class="progress-track"><div class="progress-fill" id="liveBar"></div></div>
+                <div class="live-meta-row">
+                  <span>Stage: <b>Waiting for Google Gemini response with web search grounding&hellip;</b> (Attempt 1/3)</span>
+                  <span>+ 1 call retrying (Anthropic &middot; <span class="mono">1924_marriage_certificate.jpg</span>)</span>
+                </div>
+              </div>
+
+              <!-- KPI Summary + Filters -->
+              <div class="kpi-filter-wrap">
+                <div class="kpi-grid">
+                  <div class="kpi-card">
+                    <span class="kpi-label">Active calls right now</span>
+                    <span class="kpi-val" id="kpiActive"><span class="pulse-dot"></span> 2 <small>1 running &middot; 1 retrying</small></span>
+                  </div>
+                  <div class="kpi-card">
+                    <span class="kpi-label">Calls (last 30 days)</span>
+                    <span class="kpi-val">18 <small>15 succeeded &middot; 1 failed</small></span>
+                  </div>
+                  <div class="kpi-card">
+                    <span class="kpi-label">Tokens processed</span>
+                    <span class="kpi-val">142.8k <small>108.4k in &middot; 34.4k out</small></span>
+                  </div>
+                  <div class="kpi-card">
+                    <span class="kpi-label">Estimated spend (BYOK)</span>
+                    <span class="kpi-val">$0.19 <small>across 3 providers</small></span>
+                  </div>
+                </div>
+
+                <div class="filters-row">
+                  <button class="filter-chip on" data-status-filter="all">All (6)</button>
+                  <button class="filter-chip" data-status-filter="active">In Progress (2)</button>
+                  <button class="filter-chip" data-status-filter="succeeded">Succeeded (2)</button>
+                  <button class="filter-chip" data-status-filter="failed">Failed / Cancelled (2)</button>
+                  <select class="filter-select" id="providerFilter" aria-label="Filter by provider">
+                    <option value="all">All providers</option>
+                    <option value="gemini">Google Gemini</option>
+                    <option value="anthropic">Anthropic (Claude)</option>
+                    <option value="openai">OpenAI (GPT)</option>
+                  </select>
+                  <select class="filter-select" id="featureFilter" aria-label="Filter by feature">
+                    <option value="all">All features</option>
+                    <option value="research">Cloud AI Research</option>
+                    <option value="file_upload">AI File Analysis</option>
+                  </select>
+                  <div class="filter-search">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input id="searchFilter" type="text" placeholder="Filter by ancestor or file…" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Split-Pane: Left Call List + Right Call Inspector -->
+              <div class="split-pane">
+                <div class="calls-list" id="callsList"></div>
+                <aside class="inspector" id="callInspector" aria-label="Call inspector"></aside>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SCREEN 2: Tree View with Global In-App Live Call Pill & Popover
+         ===================================================================== -->
+    <section id="screen-desktop-pill" class="screen-section">
+      <div class="screen-caption">
+        <h2>2. Global In-Progress Status Pill in App Chrome (Zero FABs)</h2>
+        <p>While browsing the tree or map, a subtle inline pill appears in the top bar only when an AI call is actively running; clicking previews progress or opens the full AI Calls Log.</p>
+      </div>
+
+      <div class="app-frame">
+        <div class="topbar">
+          <div class="brand">
+            <span class="brand-mark">M</span>
+            <span>My Family Tree</span>
+          </div>
+          <div class="search-pill">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span>Search Vance Family Tree…</span>
+          </div>
+          <div class="topbar-right">
+            <div class="live-chrome-pill" id="chromePill2">
+              <span class="pulse-dot"></span>
+              <span>AI calls active (2)</span>
+            </div>
+            <div class="icon-circle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="gold-dot">2</span>
+            </div>
+            <div class="avatar-pill">CV</div>
+          </div>
+        </div>
+
+        <div class="workspace-row" style="min-height: 600px;">
+          <nav class="nav-rail">
+            <div class="rail-item active">
+              <span class="rail-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v6m0 0-6 6m6-6 6 6M6 15v6m12-6v6"/></svg></span>
+              <span>Tree</span>
+            </div>
+            <div class="rail-item">
+              <span class="rail-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+              <span>Map</span>
+            </div>
+            <div class="rail-item">
+              <span class="rail-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.5-1.5"/></svg></span>
+              <span>Connect</span>
+            </div>
+            <div class="rail-item">
+              <span class="rail-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+              <span>Upload</span>
+            </div>
+          </nav>
+
+          <div class="main-pane">
+            <div class="tree-canvas-mock">
+              <div class="filter-chips-bar">
+                <span class="filter-chip on">All family</span>
+                <span class="filter-chip">Father's side</span>
+                <span class="filter-chip">Mother's side</span>
+                <span class="filter-chip">3 &uarr; &middot; 2 &darr;</span>
+                <span class="filter-chip">Back to me</span>
+              </div>
+
+              <!-- Live Popover Preview anchored under Top Bar Pill -->
+              <div class="live-popover">
+                <div class="pop-head">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="pulse-dot"></span>
+                    <b>Active AI Calls (2)</b>
+                  </div>
+                  <span class="meta-pill">Personal BYOK</span>
+                </div>
+
+                <div class="pop-item">
+                  <div class="pop-item-top">
+                    <span>Arthur Vance (1888&ndash;1964)</span>
+                    <span class="status-pill st-in_progress">In progress</span>
+                  </div>
+                  <div class="pop-item-meta">
+                    <span>Cloud Research &middot; Gemini <span class="mono">2.5-flash</span></span>
+                    <span class="mono">00:18</span>
+                  </div>
+                  <div class="progress-track"><div class="progress-fill" style="width:64%"></div></div>
+                  <div style="font-size:11px;color:var(--ink-2);">Waiting for Google Gemini response with web grounding&hellip;</div>
+                </div>
+
+                <div class="pop-item">
+                  <div class="pop-item-top">
+                    <span class="mono" style="font-size:11.5px;">1924_marriage_certificate.jpg</span>
+                    <span class="status-pill st-retrying">Retrying 2/3</span>
+                  </div>
+                  <div class="pop-item-meta">
+                    <span>File Analysis &middot; Anthropic Claude</span>
+                    <span class="mono">00:09</span>
+                  </div>
+                  <div style="font-size:11px;color:var(--warn);">Provider rate limit (HTTP 429) &mdash; retrying automatically in 4s</div>
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;padding-top:2px;">
+                  <span style="font-size:11px;color:var(--ink-2);">Prompts never shown</span>
+                  <button class="btn primary" onclick="switchScreen('desktop-log')">Open AI Calls Log &rarr;</button>
+                </div>
+              </div>
+
+              <!-- Synthetic Family Tree Canvas behind popover -->
+              <div class="tree-diagram" style="margin-inline-end: 240px; gap: 0;">
+                <div class="gen-row">
+                  <div class="person-card gold">
+                    <div class="p-ava">AV</div>
+                    <div>
+                      <div class="p-name">Arthur Vance</div>
+                      <div class="p-dates">1888 &ndash; 1964 &middot; Vienna</div>
+                      <span class="p-tag">&#9679; Researching now</span>
+                    </div>
+                  </div>
+                  <div class="person-card f">
+                    <div class="p-ava">EH</div>
+                    <div>
+                      <div class="p-name">Eleanor Hayes</div>
+                      <div class="p-dates">1892 &ndash; 1971 &middot; Prague</div>
+                    </div>
+                  </div>
+                </div>
+
+                <svg width="436" height="40" viewBox="0 0 436 40" fill="none" style="display:block;">
+                  <path d="M102 0 V18 H334 V0 M218 18 V30 H102 V40" stroke="var(--line)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+
+                <div class="gen-row">
+                  <div class="person-card">
+                    <div class="p-ava">DV</div>
+                    <div>
+                      <div class="p-name">Daniel Vance</div>
+                      <div class="p-dates">1925 &ndash; 2004 &middot; Boston</div>
+                    </div>
+                  </div>
+                  <div class="person-card f">
+                    <div class="p-ava">MR</div>
+                    <div>
+                      <div class="p-name">Miriam Reid</div>
+                      <div class="p-dates">1929 &ndash; 2016 &middot; Chicago</div>
+                    </div>
+                  </div>
+                </div>
+
+                <svg width="436" height="40" viewBox="0 0 436 40" fill="none" style="display:block;">
+                  <path d="M102 0 V18 H334 V0 M218 18 V40" stroke="var(--accent)" stroke-width="2" stroke-opacity="0.55" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+
+                <div class="gen-row">
+                  <div class="person-card f focus">
+                    <div class="p-ava">CV</div>
+                    <div>
+                      <div class="p-name">Clara Vance</div>
+                      <div class="p-dates">You &middot; Tree owner</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SCREEN 3: Mobile (390px) — Light (List + Active) & Dark (Inspector Sheet)
+         ===================================================================== -->
+    <section id="screen-mobile-views" class="screen-section">
+      <div class="screen-caption">
+        <h2>3. Mobile Responsive Views (390px &middot; Light &amp; Dark Themes)</h2>
+        <p>Compact call log with active-call banner on the left (Light) and slide-up Call Inspector bottom sheet on the right (Dark) &mdash; zero FABs.</p>
+      </div>
+
+      <div class="mobile-pair">
+        <!-- Phone 1: Light Mode — AI Calls Log List -->
+        <div class="phone-wrap">
+          <span class="phone-label">Mobile &middot; Light Theme (AI Calls Log + Live Status)</span>
+          <div class="phone" data-theme="light">
+            <div class="phone-status">
+              <span>9:41</span>
+              <span>5G &middot; 100%</span>
+            </div>
+            <div class="phone-topbar">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="brand-mark" style="width:26px;height:26px;font-size:12px;">M</span>
+                <b style="font-family:var(--font-display);font-size:14px;">AI Calls Log</b>
+              </div>
+              <div class="live-chrome-pill" style="padding:4px 9px;font-size:11px;">
+                <span class="pulse-dot" style="width:6px;height:6px;"></span>
+                <span>2 live</span>
+              </div>
+            </div>
+
+            <div class="phone-body">
+              <!-- Compact Active Card -->
+              <div class="live-banner" style="margin:0;padding:11px 12px;gap:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <div style="display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;">
+                    <span class="pulse-dot"></span>
+                    <span>Arthur Vance (1888&ndash;1964)</span>
+                  </div>
+                  <span class="elapsed-chip" style="font-size:11px;padding:3px 7px;">00:18</span>
+                </div>
+                <div style="font-size:11.5px;color:var(--ink-2);">Gemini <span class="mono">2.5-flash</span> &middot; Waiting for grounded response&hellip;</div>
+                <div class="progress-track"><div class="progress-fill" style="width:64%"></div></div>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn surface" style="flex:1;justify-content:center;">Inspect</button>
+                  <button class="btn danger-outline" style="flex:1;justify-content:center;">Stop run</button>
+                </div>
+              </div>
+
+              <!-- Compact 2x2 KPI -->
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="kpi-card" style="padding:8px 10px;">
+                  <span class="kpi-label">30d calls</span>
+                  <span class="kpi-val" style="font-size:15px;">18 <small>15 ok</small></span>
+                </div>
+                <div class="kpi-card" style="padding:8px 10px;">
+                  <span class="kpi-label">Est. BYOK spend</span>
+                  <span class="kpi-val" style="font-size:15px;">$0.19 <small>142.8k tok</small></span>
+                </div>
+              </div>
+
+              <!-- Filter Chips -->
+              <div style="display:flex;gap:6px;overflow-x:auto;">
+                <span class="filter-chip on" style="padding:6px 10px;font-size:11px;">All</span>
+                <span class="filter-chip" style="padding:6px 10px;font-size:11px;">In Progress</span>
+                <span class="filter-chip" style="padding:6px 10px;font-size:11px;">Succeeded</span>
+                <span class="filter-chip" style="padding:6px 10px;font-size:11px;">Failed</span>
+              </div>
+
+              <!-- Mobile Call Rows -->
+              <div class="call-row" style="padding:10px 11px;">
+                <div class="call-row-top">
+                  <span class="call-target" style="font-size:12.5px;">1924_marriage_certificate.jpg</span>
+                  <span class="status-pill st-retrying" style="font-size:10px;">Retrying 2/3</span>
+                </div>
+                <div class="call-row-mid">
+                  <span class="meta-pill">File Analysis</span>
+                  <span class="meta-pill">Anthropic</span>
+                  <span style="color:var(--warn);">HTTP 429</span>
+                </div>
+              </div>
+
+              <div class="call-row selected" style="padding:10px 11px;">
+                <div class="call-row-top">
+                  <span class="call-target" style="font-size:12.5px;">Eleanor Hayes (1892&ndash;1971)</span>
+                  <span class="status-pill st-succeeded" style="font-size:10px;">Succeeded</span>
+                </div>
+                <div class="call-row-mid">
+                  <span class="meta-pill">Cloud Research</span>
+                  <span class="meta-pill">Anthropic</span>
+                  <span class="mono">4.8s &middot; $0.041</span>
+                </div>
+                <div class="call-row-foot">
+                  <span>3 sourced proposals created</span>
+                  <span>2h ago</span>
+                </div>
+              </div>
+
+              <div class="call-row" style="padding:10px 11px;">
+                <div class="call-row-top">
+                  <span class="call-target" style="font-size:12.5px;">family_portrait_1938.png</span>
+                  <span class="status-pill st-succeeded" style="font-size:10px;">Succeeded</span>
+                </div>
+                <div class="call-row-mid">
+                  <span class="meta-pill">File Analysis</span>
+                  <span class="meta-pill">OpenAI</span>
+                  <span class="mono">2.4s &middot; $0.002</span>
+                </div>
+              </div>
+
+              <div class="call-row" style="padding:10px 11px;">
+                <div class="call-row-top">
+                  <span class="call-target" style="font-size:12.5px;">Samuel Vance (1860&ndash;1932)</span>
+                  <span class="status-pill st-failed" style="font-size:10px;">Failed 401</span>
+                </div>
+                <div class="call-row-mid">
+                  <span class="meta-pill">Cloud Research</span>
+                  <span class="meta-pill">OpenAI</span>
+                  <span style="color:var(--danger);">Key rejected</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="phone-bottom-nav">
+              <div>Tree</div>
+              <div>Map</div>
+              <div>Upload</div>
+              <div class="on">Settings</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phone 2: Dark Mode — Slide-Up Call Inspector Sheet -->
+        <div class="phone-wrap">
+          <span class="phone-label">Mobile &middot; Dark Theme (Call Inspector Bottom Sheet)</span>
+          <div class="phone" data-theme="dark">
+            <div class="phone-status">
+              <span>9:41</span>
+              <span>5G &middot; 100%</span>
+            </div>
+            <div class="phone-topbar">
+              <span style="font-size:12px;color:var(--ink-2);">&larr; Back to AI Calls</span>
+              <span class="mono" style="color:var(--ink-2);">call_4b8c…21a0</span>
+            </div>
+
+            <div class="phone-body" style="background:var(--surface);">
+              <div class="sheet-handle"></div>
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div>
+                  <span class="status-pill st-succeeded">&#10003; Succeeded &middot; HTTP 200</span>
+                  <h4 style="margin:6px 0 2px;font-family:var(--font-display);font-size:15px;">Eleanor Hayes (1892&ndash;1971)</h4>
+                  <div style="font-size:11.5px;color:var(--ink-2);">Cloud AI Research &middot; Today, 09:12</div>
+                </div>
+                <span class="meta-pill gold">3 proposals</span>
+              </div>
+
+              <!-- Mini Timeline -->
+              <div class="timeline" style="grid-template-columns:repeat(3,1fr);padding:8px 10px;">
+                <div class="tl-step tl-done">
+                  <div class="tl-dot-row"><span class="tl-circle">&#10003;</span>Queued</div>
+                  <div class="tl-ts">09:12:04</div>
+                </div>
+                <div class="tl-step tl-done">
+                  <div class="tl-dot-row"><span class="tl-circle">&#10003;</span>Sent</div>
+                  <div class="tl-ts">09:12:05</div>
+                </div>
+                <div class="tl-step tl-done">
+                  <div class="tl-dot-row"><span class="tl-circle">&#10003;</span>Done</div>
+                  <div class="tl-ts">4.8s</div>
+                </div>
+              </div>
+
+              <!-- Provider Card -->
+              <div class="insp-card" style="padding:10px 12px;">
+                <div class="insp-card-title">Provider &amp; Usage</div>
+                <div class="kv-grid">
+                  <div class="kv-item">
+                    <span class="kv-k">Provider</span>
+                    <span class="kv-v">Anthropic (Claude)</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-k">Model</span>
+                    <span class="kv-v mono">claude-sonnet-4</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-k">Your key</span>
+                    <span class="kv-v mono">sk-ant-&hellip;4f9a</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-k">Tokens &amp; Est. Cost</span>
+                    <span class="kv-v mono">9,410 &middot; $0.041</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- What Was Shared (Prompt-Free) -->
+              <div class="insp-card" style="padding:10px 12px;">
+                <div class="insp-card-title">What data was shared</div>
+                <div class="privacy-chips">
+                  <span class="meta-pill">Deceased ancestor (1)</span>
+                  <span class="meta-pill">Name + birth date &amp; place</span>
+                  <span class="privacy-ok-badge">&#10003; 14 living relatives excluded</span>
+                </div>
+              </div>
+
+              <!-- Strict Prompt Protection Notice -->
+              <div class="prompt-lock-box" style="padding:9px 11px;font-size:11.5px;">
+                <div class="prompt-lock-ico" style="width:22px;height:22px;">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <div>
+                  <b>Internal prompts hidden.</b> System instructions and prompt templates are never stored here or exposed.
+                </div>
+              </div>
+
+              <div class="outcome-box" style="font-size:12px;">
+                Generated 3 private research proposals (birth certificate date, Prague registry source, sibling lead). Tree unchanged until approved.
+              </div>
+
+              <button class="btn primary" style="justify-content:center;padding:9px 14px;">Review 3 generated proposals &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CALLS = [
+      {
+        id: 'call-1',
+        status: 'in_progress',
+        statusLabel: 'In Progress',
+        feature: 'research',
+        featureLabel: 'Cloud AI Research',
+        target: 'Arthur Vance (1888–1964)',
+        tree: 'Vance Family Tree',
+        provider: 'gemini',
+        providerName: 'Google Gemini',
+        model: 'gemini-2.5-flash',
+        keyHint: 'AQ.…8c2d',
+        tools: ['Google Search grounding'],
+        requestId: 'call_9f3a…e12c',
+        createdAt: 'Just now (09:41:02)',
+        elapsed: '00:18',
+        duration: 'In progress (00:18)',
+        attempt: '1 / 3',
+        httpStatus: 'Pending…',
+        stage: 'Waiting for Google Gemini response with web search grounding…',
+        inTokens: null,
+        outTokens: null,
+        cost: 'Calculating…',
+        proposalsCount: 0,
+        shared: {
+          chips: ['Target: 1 deceased ancestor', 'Shared fields: Name, Birth year (1888), Birth place (Vienna)'],
+          privacyBadge: '14 living relatives strictly excluded',
+        },
+        outcome: 'Call is currently running on your personal Google Gemini key. Any sourced findings will appear as private proposals once complete.',
+        isError: false,
+        timeline: [
+          { label: 'Queued', ts: '09:41:02', state: 'done' },
+          { label: 'Sent to Gemini', ts: '09:41:03', state: 'done' },
+          { label: 'Model running', ts: '00:18…', state: 'active' },
+          { label: 'Parse result', ts: '—', state: 'pending' },
+        ],
+        cta: 'Stop research run',
+        ctaDanger: true,
+      },
+      {
+        id: 'call-2',
+        status: 'retrying',
+        statusLabel: 'Retrying (2/3)',
+        feature: 'file_upload',
+        featureLabel: 'AI File Analysis',
+        target: '1924_marriage_certificate.jpg',
+        tree: 'Vance Family Tree',
+        provider: 'anthropic',
+        providerName: 'Anthropic (Claude)',
+        model: 'claude-sonnet-4-20250514',
+        keyHint: 'sk-ant-…4f9a',
+        tools: ['Vision (image/jpeg)'],
+        requestId: 'call_7c1e…90ab',
+        createdAt: '1 min ago (09:40:14)',
+        elapsed: '00:09',
+        duration: 'Retrying (00:09)',
+        attempt: '2 / 3',
+        httpStatus: '429 Rate Limit',
+        stage: 'Provider returned HTTP 429 rate limit — automatic backoff retry in 4s…',
+        inTokens: null,
+        outTokens: null,
+        cost: '$0.000',
+        proposalsCount: 0,
+        shared: {
+          chips: ['Attachment: 1924_marriage_certificate.jpg (1.1 MB)', 'Tree context: 48 people (names & links)', 'User context note: Included'],
+          privacyBadge: 'Living people details redacted (names & links only)',
+        },
+        outcome: 'Temporary rate limit from Anthropic (HTTP 429). Retrying automatically with exponential backoff — your staged file remains safe and nothing has been modified in the tree.',
+        isError: false,
+        timeline: [
+          { label: 'Staged file', ts: '09:40:14', state: 'done' },
+          { label: 'Attempt 1', ts: 'HTTP 429', state: 'warn' },
+          { label: 'Backoff retry', ts: 'in 4s', state: 'active' },
+          { label: 'Draft proposals', ts: '—', state: 'pending' },
+        ],
+        cta: 'Cancel file analysis',
+        ctaDanger: true,
+      },
+      {
+        id: 'call-3',
+        status: 'succeeded',
+        statusLabel: 'Succeeded',
+        feature: 'research',
+        featureLabel: 'Cloud AI Research',
+        target: 'Eleanor Hayes (1892–1971)',
+        tree: 'Vance Family Tree',
+        provider: 'anthropic',
+        providerName: 'Anthropic (Claude)',
+        model: 'claude-sonnet-4-20250514',
+        keyHint: 'sk-ant-…4f9a',
+        tools: ['Text generation'],
+        requestId: 'call_4b8c…21a0',
+        createdAt: 'Today, 09:12:04',
+        elapsed: '4.8s',
+        duration: '4.8s',
+        attempt: '1 / 3',
+        httpStatus: '200 OK',
+        stage: 'Completed',
+        inTokens: '7,210',
+        outTokens: '2,200',
+        cost: '$0.0412',
+        proposalsCount: 3,
+        shared: {
+          chips: ['Target: 1 deceased ancestor', 'Shared fields: Name, Birth year (1892), Birth place (Prague)'],
+          privacyBadge: '14 living relatives strictly excluded',
+        },
+        outcome: 'Generated 3 private research proposals (Prague civil birth entry, 1919 passenger arrival date, and unrecorded brother lead). No changes applied until you review.',
+        isError: false,
+        timeline: [
+          { label: 'Queued', ts: '09:12:04', state: 'done' },
+          { label: 'Sent', ts: '09:12:05', state: 'done' },
+          { label: 'Responded', ts: '09:12:09', state: 'done' },
+          { label: '3 proposals', ts: '4.8s', state: 'done' },
+        ],
+        cta: 'Review 3 generated proposals →',
+        ctaDanger: false,
+      },
+      {
+        id: 'call-4',
+        status: 'succeeded',
+        statusLabel: 'Succeeded',
+        feature: 'file_upload',
+        featureLabel: 'AI File Analysis',
+        target: 'family_portrait_1938.png',
+        tree: 'Vance Family Tree',
+        provider: 'openai',
+        providerName: 'OpenAI (GPT)',
+        model: 'gpt-4o-mini',
+        keyHint: 'sk-proj-…7e1b',
+        tools: ['Vision (image/png)'],
+        requestId: 'call_2e9d…66f4',
+        createdAt: 'Yesterday, 19:44:21',
+        elapsed: '2.4s',
+        duration: '2.4s',
+        attempt: '1 / 1',
+        httpStatus: '200 OK',
+        stage: 'Completed',
+        inTokens: '2,980',
+        outTokens: '860',
+        cost: '$0.0018',
+        proposalsCount: 2,
+        shared: {
+          chips: ['Attachment: family_portrait_1938.png (842 KB)', 'Tree context: 48 people (focused on Daniel Vance)', 'User context note: None'],
+          privacyBadge: 'Living people details redacted (names & links only)',
+        },
+        outcome: 'Extracted photo caption clues ("Boston, Summer 1938") and generated 2 proposals: attach group portrait to Arthur Vance & Daniel Vance.',
+        isError: false,
+        timeline: [
+          { label: 'Staged file', ts: '19:44:21', state: 'done' },
+          { label: 'Sent', ts: '19:44:21', state: 'done' },
+          { label: 'Responded', ts: '19:44:23', state: 'done' },
+          { label: '2 proposals', ts: '2.4s', state: 'done' },
+        ],
+        cta: 'Open Upload & AI session →',
+        ctaDanger: false,
+      },
+      {
+        id: 'call-5',
+        status: 'failed',
+        statusLabel: 'Failed (401)',
+        feature: 'research',
+        featureLabel: 'Cloud AI Research',
+        target: 'Samuel Vance (1860–1932)',
+        tree: 'Vance Family Tree',
+        provider: 'openai',
+        providerName: 'OpenAI (GPT)',
+        model: 'gpt-4o-mini',
+        keyHint: 'sk-proj-…7e1b',
+        tools: ['Text generation'],
+        requestId: 'call_8a10…3f71',
+        createdAt: 'Dec 30, 14:22:10',
+        elapsed: '0.6s',
+        duration: '0.6s',
+        attempt: '1 / 3 (non-retryable)',
+        httpStatus: '401 Unauthorized',
+        stage: 'Failed',
+        inTokens: '0',
+        outTokens: '0',
+        cost: '$0.0000',
+        proposalsCount: 0,
+        shared: {
+          chips: ['Target: 1 deceased ancestor', 'Shared fields: Name, Birth year (1860)'],
+          privacyBadge: '14 living relatives strictly excluded',
+        },
+        outcome: 'OpenAI rejected the API key (HTTP 401 Unauthorized). Your key may be revoked or missing billing credit. Please test or replace it in Settings → AI Keys.',
+        isError: true,
+        timeline: [
+          { label: 'Queued', ts: '14:22:10', state: 'done' },
+          { label: 'Sent', ts: '14:22:10', state: 'done' },
+          { label: 'HTTP 401', ts: '0.6s', state: 'fail' },
+          { label: 'Stopped', ts: '—', state: 'pending' },
+        ],
+        cta: 'Update OpenAI key in AI Keys →',
+        ctaDanger: false,
+      },
+      {
+        id: 'call-6',
+        status: 'cancelled',
+        statusLabel: 'Cancelled',
+        feature: 'research',
+        featureLabel: 'Cloud AI Research',
+        target: 'Hannah Brooks (1895–1978)',
+        tree: 'Vance Family Tree',
+        provider: 'gemini',
+        providerName: 'Google Gemini',
+        model: 'gemini-2.5-flash',
+        keyHint: 'AQ.…8c2d',
+        tools: ['Google Search grounding'],
+        requestId: 'call_1d55…c802',
+        createdAt: 'Dec 28, 11:05:49',
+        elapsed: '1.9s',
+        duration: '1.9s',
+        attempt: '1 / 3',
+        httpStatus: 'Aborted',
+        stage: 'Cancelled by user',
+        inTokens: '0',
+        outTokens: '0',
+        cost: '$0.0000',
+        proposalsCount: 0,
+        shared: {
+          chips: ['Target: 1 deceased ancestor', 'Shared fields: Name, Birth year (1895)'],
+          privacyBadge: '14 living relatives strictly excluded',
+        },
+        outcome: 'Stopped at your request before the provider returned a response. Previously generated proposals from earlier steps in the run were preserved.',
+        isError: false,
+        timeline: [
+          { label: 'Queued', ts: '11:05:49', state: 'done' },
+          { label: 'Sent', ts: '11:05:50', state: 'done' },
+          { label: 'Cancelled', ts: '1.9s', state: 'warn' },
+          { label: 'Closed', ts: '—', state: 'pending' },
+        ],
+        cta: 'Jump to Hannah Brooks →',
+        ctaDanger: false,
+      },
+    ];
+
+    let selectedId = 'call-1';
+    let statusFilter = 'all';
+    let liveActive = true;
+    let elapsedSeconds = 18;
+
+    function getVisibleCalls() {
+      const prov = document.getElementById('providerFilter').value;
+      const feat = document.getElementById('featureFilter').value;
+      const q = document.getElementById('searchFilter').value.trim().toLowerCase();
+
+      return CALLS.filter((c) => {
+        if (!liveActive && (c.status === 'in_progress' || c.status === 'retrying')) return false;
+        if (statusFilter === 'active' && c.status !== 'in_progress' && c.status !== 'retrying') return false;
+        if (statusFilter === 'succeeded' && c.status !== 'succeeded') return false;
+        if (statusFilter === 'failed' && c.status !== 'failed' && c.status !== 'cancelled') return false;
+        if (prov !== 'all' && c.provider !== prov) return false;
+        if (feat !== 'all' && c.feature !== feat) return false;
+        if (q && !c.target.toLowerCase().includes(q) && !c.providerName.toLowerCase().includes(q) && !c.model.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function renderList() {
+      const list = document.getElementById('callsList');
+      const items = getVisibleCalls();
+      if (!items.some((c) => c.id === selectedId) && items.length > 0) {
+        selectedId = items[0].id;
+      }
+
+      if (items.length === 0) {
+        list.innerHTML = '<div style="padding:36px 16px;text-align:center;color:var(--ink-2);font-size:13px;">No AI calls match the current filter.</div>';
+        return;
+      }
+
+      list.innerHTML = items.map((c) => {
+        const isLive = c.status === 'in_progress' || c.status === 'retrying';
+        const dotHtml = isLive
+          ? `<span class="pulse-dot${c.status === 'retrying' ? ' warn' : ''}" style="width:7px;height:7px;"></span>`
+          : c.status === 'succeeded' ? '&#10003;' : c.status === 'failed' ? '&#10005;' : '&#8856;';
+        const footLeft = isLive
+          ? `<span style="color:${c.status === 'retrying' ? 'var(--warn)' : 'var(--accent)'};font-weight:600;">${c.stage}</span>`
+          : c.proposalsCount > 0
+            ? `<span>${c.proposalsCount} proposals generated</span>`
+            : `<span>${c.httpStatus}</span>`;
+        const footRight = isLive
+          ? `<span class="mono">${c.status === 'in_progress' ? formatTimer(elapsedSeconds) : c.elapsed}</span>`
+          : `<span class="mono">${c.duration} &middot; ${c.cost}</span>`;
+
+        return `
+          <article class="call-row${c.id === selectedId ? ' selected' : ''}" onclick="selectCall('${c.id}')">
+            <div class="call-row-top">
+              <div class="call-row-left">
+                <span class="status-pill st-${c.status}">${dotHtml} ${c.statusLabel}</span>
+                <span class="call-target">${c.target}</span>
+              </div>
+              <span class="call-time">${c.createdAt.split(' (')[0]}</span>
+            </div>
+            <div class="call-row-mid">
+              <span class="meta-pill">${c.featureLabel}</span>
+              <span class="meta-pill">${c.providerName}</span>
+              <span class="mono">${c.model}</span>
+            </div>
+            <div class="call-row-foot">
+              ${footLeft}
+              ${footRight}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderInspector() {
+      const box = document.getElementById('callInspector');
+      const c = CALLS.find((x) => x.id === selectedId) || CALLS[0];
+      const isLive = c.status === 'in_progress' || c.status === 'retrying';
+      const dotHtml = isLive
+        ? `<span class="pulse-dot${c.status === 'retrying' ? ' warn' : ''}" style="width:7px;height:7px;"></span>`
+        : c.status === 'succeeded' ? '&#10003;' : c.status === 'failed' ? '&#10005;' : '&#8856;';
+
+      const timelineHtml = c.timeline.map((step) => {
+        const ico = step.state === 'done' ? '&#10003;' : step.state === 'fail' ? '!' : step.state === 'warn' ? '!' : step.state === 'active' ? '&#8226;' : '';
+        const ts = step.state === 'active' && c.id === 'call-1' ? `${formatTimer(elapsedSeconds)}…` : step.ts;
+        return `
+          <div class="tl-step tl-${step.state}">
+            <div class="tl-dot-row"><span class="tl-circle">${ico}</span>${step.label}</div>
+            <div class="tl-ts">${ts}</div>
+          </div>
+        `;
+      }).join('');
+
+      const tokensStr = c.inTokens === null ? 'Pending response…' : `${c.inTokens} in / ${c.outTokens} out`;
+
+      box.innerHTML = `
+        <div class="insp-head">
+          <div>
+            <span class="status-pill st-${c.status}">${dotHtml} ${c.statusLabel}</span>
+            <h4>${c.target}</h4>
+            <div class="insp-sub">
+              <span>${c.featureLabel}</span>
+              <span>&middot;</span>
+              <span>${c.tree}</span>
+              <span>&middot;</span>
+              <span class="mono">${c.requestId}</span>
+            </div>
+          </div>
+          ${c.proposalsCount > 0 ? `<span class="meta-pill gold">${c.proposalsCount} proposals</span>` : `<span class="meta-pill">${c.httpStatus}</span>`}
+        </div>
+
+        <div class="timeline">${timelineHtml}</div>
+
+        <div class="insp-card">
+          <div class="insp-card-title">
+            <span>Provider &amp; Call Metadata</span>
+            <span class="mono">Attempt ${c.attempt}</span>
+          </div>
+          <div class="kv-grid">
+            <div class="kv-item">
+              <span class="kv-k">AI Provider</span>
+              <span class="kv-v">${c.providerName}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-k">Model</span>
+              <span class="kv-v mono">${c.model}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-k">Personal Key Used</span>
+              <span class="kv-v mono">${c.keyHint} (Vault)</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-k">Capabilities / Tools</span>
+              <span class="kv-v">${c.tools.join(', ')}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-k">Started</span>
+              <span class="kv-v">${c.createdAt}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-k">Duration / HTTP</span>
+              <span class="kv-v mono">${c.id === 'call-1' ? 'In progress (' + formatTimer(elapsedSeconds) + ')' : c.duration} &middot; ${c.httpStatus}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="insp-card">
+          <div class="insp-card-title">
+            <span>What Data Was Shared</span>
+            <span style="color:var(--accent);font-weight:700;text-transform:none;letter-spacing:0;">Prompt-free transparency</span>
+          </div>
+          <div class="privacy-chips">
+            ${c.shared.chips.map((ch) => `<span class="meta-pill">${ch}</span>`).join('')}
+            <span class="privacy-ok-badge">&#10003; ${c.shared.privacyBadge}</span>
+          </div>
+          <div class="prompt-lock-box">
+            <div class="prompt-lock-ico">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <div>
+              <b>Internal instructions &amp; prompts are protected.</b> System prompts, templates, and raw request payloads are intentionally omitted from logs and never exposed.
+            </div>
+          </div>
+        </div>
+
+        <div class="insp-card">
+          <div class="insp-card-title">
+            <span>Usage &amp; Outcome</span>
+            <span class="mono">${c.cost}</span>
+          </div>
+          <div class="kv-grid">
+            <div class="kv-item">
+              <span class="kv-k">Tokens</span>
+              <span class="kv-v mono">${tokensStr}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-k">Estimated BYOK Spend</span>
+              <span class="kv-v mono">${c.cost}</span>
+            </div>
+          </div>
+          <div class="outcome-box${c.isError ? ' error' : ''}">${c.outcome}</div>
+        </div>
+
+        <div class="insp-actions">
+          <button class="btn ${c.ctaDanger ? 'danger-outline' : 'primary'}">${c.cta}</button>
+          <button class="btn tonal">Open AI Keys</button>
+        </div>
+      `;
+    }
+
+    function selectCall(id) {
+      selectedId = id;
+      renderList();
+      renderInspector();
+    }
+
+    function formatTimer(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function switchScreen(name) {
+      document.querySelectorAll('.screen-section').forEach((s) => s.classList.remove('active'));
+      const target = document.getElementById('screen-' + name);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('[data-screen]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.screen === name);
+      });
+    }
+
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.querySelectorAll('[data-theme-btn]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.themeBtn === theme);
+      });
+    }
+
+    function setDir(dir) {
+      document.documentElement.setAttribute('dir', dir);
+      document.querySelectorAll('[data-dir-btn]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.dirBtn === dir);
+      });
+    }
+
+    function setLiveMode(mode) {
+      liveActive = mode === 'active';
+      document.querySelectorAll('[data-live-btn]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.liveBtn === mode);
+      });
+      document.getElementById('liveBanner').classList.toggle('hidden', !liveActive);
+      document.getElementById('chromePill1').classList.toggle('hidden', !liveActive);
+      document.getElementById('tabLiveCount').style.display = liveActive ? 'inline-flex' : 'none';
+      document.getElementById('kpiActive').innerHTML = liveActive
+        ? '<span class="pulse-dot"></span> 2 <small>1 running &middot; 1 retrying</small>'
+        : '0 <small>All quiet</small>';
+      if (!liveActive && (selectedId === 'call-1' || selectedId === 'call-2')) {
+        selectedId = 'call-3';
+      }
+      renderList();
+      renderInspector();
+    }
+
+    // Bind controls
+    document.querySelectorAll('[data-screen]').forEach((b) => b.addEventListener('click', () => switchScreen(b.dataset.screen)));
+    document.querySelectorAll('[data-theme-btn]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.themeBtn)));
+    document.querySelectorAll('[data-dir-btn]').forEach((b) => b.addEventListener('click', () => setDir(b.dataset.dirBtn)));
+    document.querySelectorAll('[data-live-btn]').forEach((b) => b.addEventListener('click', () => setLiveMode(b.dataset.liveBtn)));
+    document.querySelectorAll('[data-status-filter]').forEach((b) => b.addEventListener('click', () => {
+      statusFilter = b.dataset.statusFilter;
+      document.querySelectorAll('[data-status-filter]').forEach((x) => x.classList.toggle('on', x === b));
+      renderList();
+      renderInspector();
+    }));
+    document.getElementById('providerFilter').addEventListener('change', () => { renderList(); renderInspector(); });
+    document.getElementById('featureFilter').addEventListener('change', () => { renderList(); renderInspector(); });
+    document.getElementById('searchFilter').addEventListener('input', () => { renderList(); renderInspector(); });
+
+    // Query parameter support for deterministic screenshot capture
+    const params = new URLSearchParams(location.search);
+    if (params.get('shot') === '1') {
+      document.body.classList.add('shot-mode');
+    }
+    if (params.get('screen')) switchScreen(params.get('screen'));
+    if (params.get('theme')) setTheme(params.get('theme'));
+    if (params.get('dir')) setDir(params.get('dir'));
+    if (params.get('call')) selectedId = params.get('call');
+    if (params.get('live') === 'idle') setLiveMode('idle');
+
+    renderList();
+    renderInspector();
+
+    // Gentle live timer animation when not in deterministic shot mode
+    if (params.get('shot') !== '1') {
+      setInterval(() => {
+        if (!liveActive) return;
+        elapsedSeconds += 1;
+        const timerEl = document.getElementById('liveTimer');
+        if (timerEl) timerEl.textContent = formatTimer(elapsedSeconds);
+        const barEl = document.getElementById('liveBar');
+        if (barEl) barEl.style.width = `${Math.min(92, 55 + (elapsedSeconds % 37))}%`;
+        if (selectedId === 'call-1') {
+          renderList();
+          renderInspector();
+        }
+      }, 1000);
+    }
+  </script>
+</body>
+</html>
