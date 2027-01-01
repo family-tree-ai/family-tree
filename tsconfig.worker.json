@@ -12,5 +12,5 @@
     "noEmit": true,
     "types": []
   },
-  "include": ["src/worker.ts", "src/worker.test.ts", "worker-configuration.d.ts"]
+  "include": ["src/worker.ts", "src/worker.test.ts", "src/worker/**/*.ts", "worker-configuration.d.ts"]
 }

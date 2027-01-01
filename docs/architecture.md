@@ -59,8 +59,9 @@ Because the repository is public, multiple defense-in-depth layers protect perso
 2. **Build-Time Stripping (`vite.config.ts`):** The custom `keepPrivateDataOut()` Vite plugin intercepts any import matching `/\.local\.json$/` during `vite build` and replaces it with `export default null;`.
 3. **Post-Build Verification (`scripts/check-dist.mjs`):** Runs automatically as part of `npm run build`. Extracts distinctive strings from any local `*.local.json` files present on the machine and fails the build if any private string or `.pdf` file appears in `dist/`.
 4. **Upload Guard (`scripts/prepare-upload.mjs`):** Copies only non-private project files into `upload.local/` and scans text files for family names and prohibited commercial genealogy site names before allowing upload.
-5. **Public & Pending Data Filtering (`supabase/migrations/`):**
-   - `guest_tree()` (used for `pending` accounts and database-level public-tree privacy enforcement; unauthenticated "Continue as guest" entry from the sign-in screen is disabled per `#97`) returns full details only for deceased individuals (excluding `fromSource` research documents that may mention living relatives) and strips living individuals down to names, sex, and relationship links.
+5. **Public & Pending Data Filtering (`supabase/migrations/` & `src/worker/publicTree.ts`):**
+   - `guest_tree()` (used for `pending` accounts, database-level public-tree privacy enforcement, and Cloudflare Worker bot endpoints in `#6`; unauthenticated "Continue as guest" entry from the sign-in screen is disabled per `#97`) returns full details only for deceased individuals (excluding `fromSource` research documents that may mention living relatives) and strips living individuals down to names, sex, and relationship links.
+   - `src/worker/publicTree.ts` adds a second defense-in-depth layer at the Cloudflare edge so bot/crawler routes (`/sitemap.xml`, `/llms.txt`, `/llms-full.txt`, `/person/:id`, `/person/:id.md`, and bot `/`) render strictly deceased individuals, non-`fromSource` documents, and deceased-only family links — never exposing living individuals by name, ID, or details.
    - `tree_names()` returns names and relationship links only for pending accounts.
 
 ## Repository Structure
@@ -90,7 +91,8 @@ family-tree/
 │   └── session-to-markdown.mjs # Converts session transcripts to Markdown
 ├── src/
 │   ├── main.tsx                # Entry point (Cloud AuthGate vs Local mode)
-│   ├── worker.ts               # Cloudflare Worker entry point (Static Assets, /healthz, /robots.txt, /api/* boundary)
+│   ├── worker.ts               # Cloudflare Worker entry point (Static Assets, edge caching, bot/AI-bot routes, /healthz, /api/*)
+│   ├── worker/                 # Worker helpers (publicTree.ts guest_tree() privacy sanitizer, renderers.ts HTML/XML/Markdown)
 │   ├── App.tsx                 # Top-level app state, URL sync, view routing, modals
 │   ├── types.ts                # Core TypeScript domain models
 │   ├── styles.css              # Base application styles

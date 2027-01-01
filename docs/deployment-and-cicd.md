@@ -123,11 +123,14 @@ Issue `#5` introduces a **Cloudflare Workers with Static Assets** runtime alongs
 
 - **Configuration ([`wrangler.jsonc`](../wrangler.jsonc)):**
   - `main`: `src/worker.ts` with `nodejs_compat`, Workers Logs (`head_sampling_rate: 1`), and Traces enabled.
-  - `assets`: `{ "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/healthz", "/robots.txt", "/sitemap.xml"] }`.
+  - `assets`: `{ "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/", "/api/*", "/healthz", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/person/*"] }`.
   - Isolated environments: `env.develop` (`family-tree-dev`) and `env.production` (`family-tree-prod`), each with its own non-secret `APP_ENV`, `SITE_URL`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY` vars.
   - Binding types are generated into `worker-configuration.d.ts` via `npm run types:worker` (never hand-edited).
-- **Worker Entry Point ([`src/worker.ts`](../src/worker.ts)):**
-  - Serves `GET /healthz` (JSON environment readiness), environment-aware `GET /robots.txt` (`Disallow: /` + `X-Robots-Tag: noindex, nofollow` outside production), explicit `404` JSON on `/api/*` and `/sitemap.xml` (reserved for `#6`), and streams all other requests through `env.ASSETS.fetch(request)` with baseline security headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`).
+- **Worker Entry Point ([`src/worker.ts`](../src/worker.ts), [`src/worker/publicTree.ts`](../src/worker/publicTree.ts), [`src/worker/renderers.ts`](../src/worker/renderers.ts)):**
+  - Serves `GET /healthz` (JSON environment readiness), environment-aware `GET /robots.txt` (`Disallow: /` + `X-Robots-Tag: noindex, nofollow` outside production; explicit public crawl rules + `Sitemap:` in production), and explicit `404` JSON on `/api/*`.
+  - **Public Bot & AI-Bot Endpoints (`#6`):** Serves `/sitemap.xml`, `/llms.txt`, `/llms-full.txt`, `/person/:id` (semantic HTML with Open Graph, Schema.org `Person` JSON-LD, and graceful human-browser handoff to `/#p=:id`), `/person/:id.md` (token-efficient Markdown profile), and a bot-UA semantic HTML overview on `/` (`Vary: User-Agent`, while interactive human browsers continue getting the Vite SPA via `env.ASSETS.fetch(request)`).
+  - **Privacy & Edge Caching:** Fetches data exclusively via Supabase's `guest_tree()` RPC using `SUPABASE_PUBLISHABLE_KEY` (never `service_role`), defensively filters output strictly to deceased individuals (zero living names/IDs/details and zero `fromSource` research copies), caches production `200` responses in Cloudflare's Cache API with `Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400`, and keeps `develop` uncached (`no-store`) with `X-Robots-Tag: noindex, nofollow`.
+  - Streams all other static/SPA requests through `env.ASSETS.fetch(request)` with baseline security headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`).
 - **Local Preview & Manual Deploy Commands:**
   ```bash
   npm run build:worker     # Builds dist/ with --base=/ for Worker root hosting
@@ -149,6 +152,6 @@ The repository has an active roadmap under the **Cloud Deployment & CI/CD** mile
 |---|---|---|
 | **Phase 1 — Branches & Isolated Envs** | `#3` (done), `#4` (done) | Protected `develop` and `production` branches with GitHub Environments (`#3`), plus isolated `develop` (`family-tree-dev`) and `production` (`family-tree`) Supabase projects and Google OAuth clients (`#4`) |
 | **Phase 2 — Automated DB Migrations** | `#1` (done) | Supabase CLI migrations (`supabase/migrations/`), `supabase/config.toml`, synthetic `supabase/seed.sql`, and `db:*` npm scripts |
-| **Phase 3 — Cloudflare Workers** | `#5` (in review), `#6` (deferred) | **Cloudflare Workers with Static Assets** (`wrangler.jsonc`, `src/worker.ts`, staged CI/CD cutover in `#5`) and future edge bot/AI-bot content rendering (`#6`) |
+| **Phase 3 — Cloudflare Workers** | `#5` (done), `#6` (done) | **Cloudflare Workers with Static Assets** (`wrangler.jsonc`, `src/worker.ts`, staged CI/CD cutover in `#5`) and edge search/AI-bot public tree rendering (`/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/llms-full.txt`, `/person/:id`, `/person/:id.md`, edge caching, `#6`) |
 | **Phase 4 — Full GitHub Actions CI/CD** | `#7` (done) | `ci.yml` PR checks (build, privacy scan, Wrangler dry-run, Supabase migration validation), automated `deploy-develop.yml`, and gated `deploy-production.yml` (legacy `deploy.yml` retired) |
 | **Phase 5 — Releases & Quality Gates** | `#8` (done) | ESLint (`npm run lint`), Vitest (`npm test`), Conventional Commits PR title check, `npm run release:prepare`, automated `release.yml` tagging & GitHub Releases, and `docs/RELEASE.md` runbook |

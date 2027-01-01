@@ -15,5 +15,5 @@
     "types": ["vite/client"]
   },
   "include": ["src"],
-  "exclude": ["src/worker.ts", "src/worker.test.ts"]
+  "exclude": ["src/worker.ts", "src/worker.test.ts", "src/worker/**"]
 }
