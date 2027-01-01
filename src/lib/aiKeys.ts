@@ -34,9 +34,9 @@ export const AI_PROVIDERS: AiProviderConfig[] = [
     name: 'Google Gemini',
     modelLabel: 'Gemini',
     consoleName: 'Google AI Studio',
-    consoleUrl: 'https://aistudio.google.com/apikey',
-    keyPrefix: 'AIza',
-    placeholder: 'AIza…',
+    consoleUrl: 'https://aistudio.google.com/api-keys',
+    keyPrefix: 'AQ.',
+    placeholder: 'AQ.… / AIza…',
   },
 ];
 
@@ -49,8 +49,8 @@ export function validateApiKeyFormat(provider: AiProvider, rawKey: string): { ok
   if (provider === 'openai' && !key.startsWith('sk-')) {
     return { ok: false, error: 'OpenAI keys start with sk-.' };
   }
-  if (provider === 'gemini' && !key.startsWith('AIza')) {
-    return { ok: false, error: 'Google Gemini keys start with AIza.' };
+  if (provider === 'gemini' && !key.startsWith('AQ.') && !key.startsWith('AIza')) {
+    return { ok: false, error: 'Google Gemini keys start with AQ. or AIza.' };
   }
   return { ok: true };
 }
@@ -64,9 +64,11 @@ export function maskApiKey(rawKey: string): string {
       ? 'sk-proj-'
       : trimmed.startsWith('sk-')
         ? 'sk-'
-        : trimmed.startsWith('AIza')
-          ? 'AIza'
-          : trimmed.slice(0, 4);
+        : trimmed.startsWith('AQ.')
+          ? 'AQ.'
+          : trimmed.startsWith('AIza')
+            ? 'AIza'
+            : trimmed.slice(0, 4);
   return `${prefix}…${trimmed.slice(-4)}`;
 }
 

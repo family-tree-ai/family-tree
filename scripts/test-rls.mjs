@@ -565,6 +565,43 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
         .eq('provider', 'anthropic');
       assert.equal(afterDel?.length ?? 0, 0, 'deleted key metadata should be removed');
     });
+
+    it('accepts and masks both AQ. and legacy AIza Google Gemini keys (Issue #100)', async () => {
+      const aqKey = ['AQ.', 'synthetic', runTag, '5544'].join('');
+      const { data: savedAq, error: aqErr } = await users.editor1.client.rpc('upsert_user_api_key', {
+        p_provider: 'gemini',
+        p_api_key: aqKey,
+        p_use_by_default: true,
+      });
+      assert.equal(aqErr, null, `upsert_user_api_key (gemini AQ.) failed: ${aqErr?.message}`);
+      assert.equal(savedAq.key_hint, 'AQ.…5544');
+
+      const { data: valAq, error: valAqErr } = await users.editor1.client.rpc('validate_user_api_key', {
+        p_provider: 'gemini',
+      });
+      assert.equal(valAqErr, null, `validate_user_api_key (gemini AQ.) failed: ${valAqErr?.message}`);
+      assert.equal(valAq.valid, true);
+
+      const legacyKey = ['AIza', 'synthetic', runTag, '3322'].join('');
+      const { data: savedLegacy, error: legacyErr } = await users.editor1.client.rpc('upsert_user_api_key', {
+        p_provider: 'gemini',
+        p_api_key: legacyKey,
+        p_use_by_default: true,
+      });
+      assert.equal(legacyErr, null, `upsert_user_api_key (gemini AIza) failed: ${legacyErr?.message}`);
+      assert.equal(savedLegacy.key_hint, 'AIza…3322');
+
+      const { data: valLegacy, error: valLegacyErr } = await users.editor1.client.rpc('validate_user_api_key', {
+        p_provider: 'gemini',
+      });
+      assert.equal(valLegacyErr, null, `validate_user_api_key (gemini AIza) failed: ${valLegacyErr?.message}`);
+      assert.equal(valLegacy.valid, true);
+
+      const { error: delGemErr } = await users.editor1.client.rpc('delete_user_api_key', {
+        p_provider: 'gemini',
+      });
+      assert.equal(delGemErr, null, `delete_user_api_key (gemini) failed: ${delGemErr?.message}`);
+    });
   });
 
   describe('9. User Settings profile/language/notification RPC (Issue #40)', () => {

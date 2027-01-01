@@ -692,11 +692,14 @@ async function analyzeWithProvider(args: {
   }
   parts.push({ text: isText ? `${args.prompt}\n\nTEXT FILE CONTENTS:\n${textBody}` : args.prompt });
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(args.apiKey)}`;
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
   const res = await fetch(url, {
     method: 'POST',
     signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      'x-goog-api-key': args.apiKey,
+    },
     body: JSON.stringify({ contents: [{ role: 'user', parts }] }),
   });
   if (!res.ok) throw new Error(`Gemini API returned ${res.status}`);

@@ -433,11 +433,14 @@ async function callOpenAI(apiKey: string, prompt: string, timeoutMs: number): Pr
 }
 
 async function callGemini(apiKey: string, prompt: string, timeoutMs: number): Promise<ProviderResult> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
   const res = await fetch(url, {
     method: 'POST',
     signal: AbortSignal.timeout(timeoutMs),
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       tools: [{ google_search: {} }],
