@@ -33,6 +33,7 @@ interface Props {
   isEditor: boolean;
   initialFocusPersonId?: string;
   onOpenAiKeys?: () => void;
+  onOpenAiCalls?: () => void;
   onApplyDirectly: (next: FamilyData, summary: string) => void;
   onSuggestionSubmitted?: (summary: string) => void;
 }
@@ -111,6 +112,7 @@ export function AiFileUploadView({
   isEditor,
   initialFocusPersonId,
   onOpenAiKeys,
+  onOpenAiCalls,
   onApplyDirectly,
   onSuggestionSubmitted,
 }: Props) {
@@ -511,6 +513,16 @@ export function AiFileUploadView({
           <div className="ai-propose-banner">
             <Icon name="sparkle" size={16} />
             <span>{t('uploadProposeOnly')}</span>
+            {onOpenAiCalls && (
+              <button
+                type="button"
+                className="btn ghost small"
+                style={{ marginInlineStart: 'auto' }}
+                onClick={onOpenAiCalls}
+              >
+                {t('aiCallsViewLogLink')}
+              </button>
+            )}
           </div>
         </div>
 

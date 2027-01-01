@@ -9,11 +9,14 @@ import type { PrivacyAccessLog, Profile, TreeMembership, UserApiKey } from '../l
 import { cloudStore } from '../data/cloudStore';
 import { useLang } from '../lib/LangContext';
 import { Icon } from './Icons';
+import { AiCallsLogPanel } from './AiCallsLogPanel';
 
-export type SettingsTab = 'profile' | 'language' | 'aiKeys' | 'notifications' | 'privacy';
+export type SettingsTab = 'profile' | 'language' | 'aiKeys' | 'aiCalls' | 'notifications' | 'privacy';
 
 interface Props {
   initialTab?: SettingsTab;
+  isCloud?: boolean;
+  activeAiCallsCount?: number;
   profile: Profile;
   trees: TreeMembership[];
   activeTreeId?: string;
@@ -21,6 +24,9 @@ interface Props {
   onLang: (l: Lang) => void;
   autoTranslate?: { on: boolean; set: (v: boolean) => void };
   onOpenBackup?: () => void;
+  onActiveAiCallsChange?: (count: number) => void;
+  onOpenResearch?: () => void;
+  onOpenUpload?: () => void;
   onTreeDeleted?: () => Promise<void>;
   onAccountDeleted?: () => void;
   onClose: () => void;
@@ -30,12 +36,15 @@ const TABS: { id: SettingsTab; label: MsgKey }[] = [
   { id: 'profile', label: 'settingsTabProfile' },
   { id: 'language', label: 'settingsTabLanguage' },
   { id: 'aiKeys', label: 'settingsTabAiKeys' },
+  { id: 'aiCalls', label: 'settingsTabAiCalls' },
   { id: 'notifications', label: 'settingsTabNotifications' },
   { id: 'privacy', label: 'settingsTabPrivacy' },
 ];
 
 export function SettingsModal({
   initialTab = 'profile',
+  isCloud = true,
+  activeAiCallsCount = 0,
   profile,
   trees,
   activeTreeId,
@@ -43,6 +52,9 @@ export function SettingsModal({
   onLang,
   autoTranslate,
   onOpenBackup,
+  onActiveAiCallsChange,
+  onOpenResearch,
+  onOpenUpload,
   onTreeDeleted,
   onAccountDeleted,
   onClose,
@@ -50,6 +62,12 @@ export function SettingsModal({
   const { lang, t } = useLang();
   const pwa = usePwaInstall();
   const [tab, setTab] = useState<SettingsTab>(initialTab);
+  const [callsProviderFilter, setCallsProviderFilter] = useState<AiProvider | 'all'>('all');
+  const [liveCount, setLiveCount] = useState(activeAiCallsCount);
+
+  useEffect(() => {
+    setLiveCount(activeAiCallsCount);
+  }, [activeAiCallsCount]);
 
   // Profile tab state
   const [displayName, setDisplayName] = useState(profile.display_name ?? '');
@@ -133,12 +151,16 @@ export function SettingsModal({
 
   useEffect(() => {
     let cancelled = false;
-    cloudStore.listUserApiKeys().then((rows) => {
-      if (!cancelled) {
-        setKeys(rows);
-        setLoadingKeys(false);
-      }
-    });
+    if (isCloud) {
+      cloudStore.listUserApiKeys().then((rows) => {
+        if (!cancelled) {
+          setKeys(rows);
+          setLoadingKeys(false);
+        }
+      });
+    } else {
+      setLoadingKeys(false);
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -147,7 +169,7 @@ export function SettingsModal({
       cancelled = true;
       window.removeEventListener('keydown', onKey);
     };
-  }, [onClose]);
+  }, [onClose, isCloud]);
 
   const byProvider = new Map<AiProvider, UserApiKey>(keys.map((k) => [k.provider, k]));
   const connected = AI_PROVIDERS.filter((p) => byProvider.has(p.id));
@@ -274,7 +296,12 @@ export function SettingsModal({
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal settings-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('settingsTitle')}>
+      <div
+        className={`modal settings-modal${tab === 'aiCalls' ? ' settings-modal--wide' : ''}`}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-label={t('settingsTitle')}
+      >
         <div className="settings-head">
           <h2>{t('settingsTitle')}</h2>
           <button type="button" className="icon-btn big" onClick={onClose} aria-label={t('close')}>
@@ -292,7 +319,13 @@ export function SettingsModal({
               className={`settings-tab${tab === item.id ? ' on' : ''}`}
               onClick={() => setTab(item.id)}
             >
-              {t(item.label)}
+              <span>{t(item.label)}</span>
+              {item.id === 'aiCalls' && liveCount > 0 && (
+                <span className="ai-tab-live-badge">
+                  <span className="ai-live-dot sm" />
+                  <span>{t('aiCallsLiveBadge', { n: String(liveCount) })}</span>
+                </span>
+              )}
             </button>
           ))}
         </nav>
@@ -404,6 +437,16 @@ export function SettingsModal({
                             <button
                               type="button"
                               className="btn ghost small"
+                              onClick={() => {
+                                setCallsProviderFilter(p.id);
+                                setTab('aiCalls');
+                              }}
+                            >
+                              {t('aiCallsViewLogLink')}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn ghost small"
                               disabled={isBusy}
                               onClick={() => setReplacing((cur) => ({ ...cur, [p.id]: true }))}
                             >
@@ -475,6 +518,37 @@ export function SettingsModal({
                 )}
               </div>
             )}
+          </div>
+        )}
+
+        {tab === 'aiCalls' && (
+          <div className="settings-section">
+            <AiCallsLogPanel
+              userId={profile.user_id}
+              isCloud={isCloud}
+              initialProviderFilter={callsProviderFilter}
+              onActiveCountChange={(n) => {
+                setLiveCount(n);
+                onActiveAiCallsChange?.(n);
+              }}
+              onOpenAiKeys={() => setTab('aiKeys')}
+              onOpenResearch={
+                onOpenResearch
+                  ? () => {
+                      onClose();
+                      onOpenResearch();
+                    }
+                  : undefined
+              }
+              onOpenUpload={
+                onOpenUpload
+                  ? () => {
+                      onClose();
+                      onOpenUpload();
+                    }
+                  : undefined
+              }
+            />
           </div>
         )}
 
