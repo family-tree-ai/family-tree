@@ -6,11 +6,11 @@
   <title>My Family Tree — Design Facelift Proposals (Issue #79)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=Noto+Sans+Hebrew:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=Noto+Sans+Hebrew:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
     /* =====================================================================
        Interactive Design Facelift Mockup Explorer (Issue #79)
-       Compare 3 proposed visual directions across Light/Dark & LTR/RTL.
+       Compare 5 proposed visual directions across Light/Dark & LTR/RTL.
        Zero real personal data; synthetic English names only.
        ===================================================================== */
     :root {
@@ -211,6 +211,59 @@
       --t-female-soft: #442130;
       --t-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
       --t-dots: none;
+    }
+
+    /* Proposal E: Botanical Workspace (Proposal D Workspace Layout + Proposal B Botanical Palette) */
+    .theme-e {
+      --t-backdrop: #eef2e8;
+      --t-bg: #faf8f3;
+      --t-surface: #ffffff;
+      --t-soft: #e4ebdd;
+      --t-ink: #182016;
+      --t-ink2: #4f594c;
+      --t-line: #d9e0d1;
+      --t-accent: #2d5a27;
+      --t-accent-soft: #dcebd3;
+      --t-accent-ink: #ffffff;
+      --t-gold: #b88412;
+      --t-gold-soft: #fdf2d4;
+      --t-male: #3b76b0;
+      --t-male-soft: #dfecf9;
+      --t-female: #c45c82;
+      --t-female-soft: #fce6ee;
+      --t-radius: 20px;
+      --t-card-radius: 14px;
+      --t-shadow: 0 2px 6px rgba(24, 38, 20, 0.07), 0 1px 2px rgba(24, 38, 20, 0.05);
+      --t-font-display: 'Plus Jakarta Sans', 'Roboto', 'Noto Sans Hebrew', system-ui, sans-serif;
+      --t-font-body: 'Roboto', 'Plus Jakarta Sans', 'Noto Sans Hebrew', system-ui, sans-serif;
+      --t-dots: none;
+    }
+    [data-mode="dark"] .theme-e {
+      --t-backdrop: #0d110c;
+      --t-bg: #131812;
+      --t-surface: #1b2119;
+      --t-soft: #232b21;
+      --t-ink: #e8eee4;
+      --t-ink2: #aeb8a8;
+      --t-line: #323c2f;
+      --t-accent: #9ad489;
+      --t-accent-soft: #243b21;
+      --t-accent-ink: #0a2007;
+      --t-gold: #efc567;
+      --t-gold-soft: #3a3016;
+      --t-male: #85bae8;
+      --t-male-soft: #1a2d3f;
+      --t-female: #e899b5;
+      --t-female-soft: #3d1e2a;
+      --t-shadow: 0 3px 10px rgba(0, 0, 0, 0.36);
+      --t-dots: none;
+    }
+    .theme-e .app-topbar {
+      background: var(--t-backdrop);
+      border-bottom-color: transparent;
+    }
+    .theme-e .app-search {
+      border-color: transparent;
     }
 
     * { box-sizing: border-box; min-width: 0; }
@@ -471,7 +524,7 @@
 
     /* Comparison Cards */
     .compare-grid {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 28px;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-top: 28px;
     }
     .compare-card {
       background: var(--page-card); border: 1px solid var(--page-line); border-radius: 16px; padding: 16px;
@@ -505,6 +558,7 @@
           <button id="btn-b" onclick="setProposal('b')">B · Modern Botanical</button>
           <button id="btn-c" onclick="setProposal('c')">C · Crisp Studio</button>
           <button id="btn-d" onclick="setProposal('d')">D · Google Apps</button>
+          <button id="btn-e" onclick="setProposal('e')">E · Botanical Workspace</button>
         </div>
         <div class="seg" role="group" aria-label="Color mode">
           <button id="mode-light" class="active" onclick="setMode('light')">Light</button>
@@ -739,6 +793,14 @@
           <li>Instantly familiar to Gmail, Drive, Calendar & Contacts users on desktop & mobile</li>
         </ul>
       </article>
+      <article class="compare-card" id="card-e">
+        <h3>E · Botanical Workspace (D + B Hybrid)</h3>
+        <ul>
+          <li>Proposal D's Google Workspace layout: floating rounded panes, slim nav rail & pill search bar</li>
+          <li>Proposal B's Modern Botanical palette: sage-linen backdrop (#EEF2E8), warm linen canvas (#FAF8F3), deep forest green (#2D5A27 / #9AD489)</li>
+          <li>Warm, approachable family-tree personality paired with crisp M3 Workspace ergonomics</li>
+        </ul>
+      </article>
     </section>
   </main>
 
@@ -763,17 +825,22 @@
         title: 'Proposal D — Google Apps Inspired ("Material 3 Workspace")',
         desc: 'Inspired by Google Workspace (Drive, Gmail, Contacts, Calendar): cool pale-blue backdrop (#F0F4F9) framing rounded white panes, iconic pill search bar (#E9EEF6), Google Blue active pills (#0B57D0 / #D3E3FD), and true Google Dark Mode (#131314 / #1E1F20).',
         swatches: [['Backdrop', '#f0f4f9'], ['Google Blue', '#0b57d0'], ['Gold Chain', '#f9ab00'], ['Male', '#1a73e8'], ['Female', '#d81b60']]
+      },
+      e: {
+        title: 'Proposal E — Botanical Workspace ("Material 3 Workspace + Modern Botanical")',
+        desc: 'Hybrid combining Proposal D\'s Google Workspace Material 3 architecture (soft-tinted backdrop framing floating rounded panes, pill search bar, active nav pills, structured inspector, zero FABs) with Proposal B\'s Modern Botanical palette (sage-linen backdrop #EEF2E8, airy warm linen #FAF8F3, forest-night dark #131812, deep botanical green #2D5A27 / #9AD489, and warm honey gold chain #B88412 / #EFC567).',
+        swatches: [['Backdrop', '#eef2e8'], ['Canvas', '#faf8f3'], ['Botanical', '#2d5a27'], ['Gold Chain', '#b88412'], ['Male', '#3b76b0'], ['Female', '#c45c82']]
       }
     };
 
     function setProposal(key) {
-      ['a', 'b', 'c', 'd'].forEach(k => {
+      ['a', 'b', 'c', 'd', 'e'].forEach(k => {
         document.getElementById('btn-' + k).classList.toggle('active', k === key);
         document.getElementById('card-' + k).classList.toggle('active', k === key);
       });
       ['desktop-app', 'mobile-app'].forEach(id => {
         const el = document.getElementById(id);
-        el.classList.remove('theme-a', 'theme-b', 'theme-c', 'theme-d');
+        el.classList.remove('theme-a', 'theme-b', 'theme-c', 'theme-d', 'theme-e');
         el.classList.add('theme-' + key);
       });
       const m = META[key];
