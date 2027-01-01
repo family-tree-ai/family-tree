@@ -402,3 +402,13 @@ export interface LinkedTreeBranchesPayload {
   }[];
   branches: LinkedTreeBranch[];
 }
+
+export type {
+  AiActiveCallsPayload,
+  AiCallFeature,
+  AiCallInputSummary,
+  AiCallLogEntry,
+  AiCallLogListResponse,
+  AiCallLogSummary,
+  AiCallStatus,
+} from './aiCallLogs';

@@ -29,7 +29,12 @@ import {
   type UserApiKey,
   type WorkerAlertEntry,
   type LinkedTreeBranchesPayload,
+  type AiActiveCallsPayload,
+  type AiCallFeature,
+  type AiCallLogEntry,
+  type AiCallLogListResponse,
 } from '../lib/supabase';
+import { stripDisallowedPromptFields } from '../lib/aiCallLogs';
 import type { AiProvider } from '../lib/aiKeys';
 import { generateInviteCode } from '../lib/invites';
 import { diffData, type Change } from '../lib/diff';
@@ -1213,6 +1218,107 @@ export class CloudStore {
       }),
     );
     return (data as PublicMemorialData) ?? { found: false };
+  }
+
+  // ---------- AI Calls Log & Live Status Inspector (Issue #103) ----------
+
+  async listMyAiCalls(opts?: {
+    status?: string;
+    provider?: AiProvider | 'all';
+    feature?: AiCallFeature | 'all';
+    search?: string;
+    treeId?: string | null;
+    limit?: number;
+    offset?: number;
+  }): Promise<AiCallLogListResponse> {
+    const empty: AiCallLogListResponse = {
+      calls: [],
+      summary: {
+        active_count: 0,
+        running_count: 0,
+        retrying_count: 0,
+        total_30d: 0,
+        succeeded_30d: 0,
+        failed_30d: 0,
+        input_tokens_30d: 0,
+        output_tokens_30d: 0,
+        estimated_spend_usd_30d: 0,
+      },
+    };
+    try {
+      const data = must(
+        await sb().rpc('list_my_ai_calls', {
+          p_status: opts?.status && opts.status !== 'all' ? opts.status : null,
+          p_provider: opts?.provider && opts.provider !== 'all' ? opts.provider : null,
+          p_feature: opts?.feature && opts.feature !== 'all' ? opts.feature : null,
+          p_search: opts?.search?.trim() || null,
+          p_tree_id: opts?.treeId ?? null,
+          p_limit: opts?.limit ?? 50,
+          p_offset: opts?.offset ?? 0,
+        }),
+      ) as AiCallLogListResponse | null;
+      if (!data) return empty;
+      return {
+        calls: (data.calls ?? []).map((c) => ({
+          ...c,
+          input_summary: stripDisallowedPromptFields(c.input_summary),
+        })),
+        summary: data.summary ?? empty.summary,
+      };
+    } catch {
+      return empty;
+    }
+  }
+
+  async getMyAiCallDetail(callId: string): Promise<AiCallLogEntry | null> {
+    try {
+      const data = must(await sb().rpc('get_my_ai_call_detail', { p_call_id: callId })) as AiCallLogEntry | null;
+      if (!data) return null;
+      return {
+        ...data,
+        input_summary: stripDisallowedPromptFields(data.input_summary),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  async getMyActiveAiCalls(): Promise<AiActiveCallsPayload> {
+    try {
+      const data = must(await sb().rpc('get_my_active_ai_calls')) as AiActiveCallsPayload | null;
+      if (!data) return { count: 0, calls: [] };
+      return {
+        count: Number(data.count ?? 0),
+        calls: (data.calls ?? []).map((c) => ({
+          ...c,
+          input_summary: stripDisallowedPromptFields(c.input_summary),
+        })),
+      };
+    } catch {
+      return { count: 0, calls: [] };
+    }
+  }
+
+  subscribeMyAiCalls(userId: string, onChange: () => void): () => void {
+    if (!supabase) return () => undefined;
+    const channel = supabase
+      .channel(`ai-call-logs-${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'ai_call_logs',
+          filter: `user_id=eq.${userId}`,
+        },
+        () => {
+          onChange();
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase?.removeChannel(channel);
+    };
   }
 }
 

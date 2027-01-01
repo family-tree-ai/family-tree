@@ -13,11 +13,12 @@ interface Props {
   data: FamilyData;
   currentPersonId?: string;
   onOpenAiKeys: () => void;
+  onOpenAiCalls?: () => void;
   onSuggestionSubmitted?: () => void;
   onClose: () => void;
 }
 
-export function ResearchRunnerModal({ data, currentPersonId, onOpenAiKeys, onSuggestionSubmitted, onClose }: Props) {
+export function ResearchRunnerModal({ data, currentPersonId, onOpenAiKeys, onOpenAiCalls, onSuggestionSubmitted, onClose }: Props) {
   const { lang, t } = useLang();
   const [scope, setScope] = useState<ResearchScope>(currentPersonId ? 'person' : 'tree');
   const [keys, setKeys] = useState<UserApiKey[]>([]);
@@ -226,9 +227,23 @@ export function ResearchRunnerModal({ data, currentPersonId, onOpenAiKeys, onSug
           <section className="backup-card">
             <div className="sysadmin-bar">
               <h3>{t('researchRunsTitle')}</h3>
-              <button type="button" className="btn tonal small" disabled={busy} onClick={loadAll}>
-                {t('sysAdminRefresh')}
-              </button>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {onOpenAiCalls && (
+                  <button
+                    type="button"
+                    className="btn ghost small"
+                    onClick={() => {
+                      onClose();
+                      onOpenAiCalls();
+                    }}
+                  >
+                    {t('aiCallsViewLogLink')}
+                  </button>
+                )}
+                <button type="button" className="btn tonal small" disabled={busy} onClick={loadAll}>
+                  {t('sysAdminRefresh')}
+                </button>
+              </div>
             </div>
             <div className="sysadmin-log-list">
               {runs.map((r) => (

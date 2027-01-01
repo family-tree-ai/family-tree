@@ -44,9 +44,12 @@ import { PersonPanel } from './components/PersonPanel';
 import { PersonForm } from './components/PersonForm';
 import { SearchBox } from './components/SearchBox';
 import type { AdminTab } from './components/AdminPage';
+import type { SettingsTab } from './components/SettingsModal';
 import { NextStepBanner } from './components/NextStepBanner';
 import { ALL_GENS, AccountMenu, FilterChips, NavBar, type NavItem } from './components/MobileChrome';
 import { EventsBell, TodayStrip, useFamilyEvents } from './components/EventsBell';
+import { ActiveAiCallsPill } from './components/ActiveAiCallsPill';
+import { buildLocalDemoAiCalls, isActiveAiCallStatus, type AiCallLogEntry } from './lib/aiCallLogs';
 import {
   MAP_KEYS, REVIEW_KEYS, RTREE_KEYS,
   flag, gens, hashParams, onHistoryMove, oneOf, pick, pushHash, recall, remember, setHash, showGens,
@@ -222,7 +225,12 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
   const [invitedUsers, setInvitedUsers] = useState<PendingUser[]>([]);
   const [toast, setToast] = useState('');
   const [exporting, setExporting] = useState(false);
-  const [showAiKeys, setShowAiKeys] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null);
+  const [activeAiCalls, setActiveAiCalls] = useState<{ count: number; calls: AiCallLogEntry[] }>(() => {
+    if (cloud) return { count: 0, calls: [] };
+    const liveDemo = buildLocalDemoAiCalls().filter((c) => isActiveAiCallStatus(c.status));
+    return { count: liveDemo.length, calls: liveDemo };
+  });
   const [showResearchRunner, setShowResearchRunner] = useState(() => {
     if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('ft_open_research') === '1') {
       sessionStorage.removeItem('ft_open_research');
@@ -281,6 +289,37 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
     });
     return () => { cancelled = true; };
   }, [cloud?.profile.user_id, cloud?.profile.role]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Track live in-progress AI calls for signed-in cloud users (Realtime + idle-free polling fallback)
+  useEffect(() => {
+    if (!cloud || cloud.sampleMode || isGuest) return;
+    let cancelled = false;
+    const refresh = () => {
+      cloudStore
+        .getMyActiveAiCalls()
+        .then((res) => {
+          if (!cancelled) setActiveAiCalls(res);
+        })
+        .catch(() => undefined);
+    };
+    refresh();
+    const unsub = cloudStore.subscribeMyAiCalls(cloud.profile.user_id, refresh);
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+  }, [cloud?.profile.user_id, cloud?.sampleMode, isGuest]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!cloud || cloud.sampleMode || isGuest || activeAiCalls.count <= 0) return;
+    const id = window.setInterval(() => {
+      cloudStore
+        .getMyActiveAiCalls()
+        .then((res) => setActiveAiCalls(res))
+        .catch(() => undefined);
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [cloud, isGuest, activeAiCalls.count]);
   // every signed-in family member may export (not guests, viewers, or accounts waiting for approval)
   const canExport = !isGuest && !namesOnly && !isViewer;
   const toastTimer = useRef<number>();
@@ -948,6 +987,13 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
     ...(canExport ? [{ key: 'export', label: t('exportShort'), icon: 'download', active: exporting, onClick: () => setExporting(true) }] : []),
   ];
   const eventsBell = !namesOnly && <EventsBell data={data} relations={relations} ev={familyEvents} mobile={mobile} onOpen={openPerson} />;
+  const activeAiPill = !namesOnly && !isGuest && (
+    <ActiveAiCallsPill
+      count={activeAiCalls.count}
+      calls={activeAiCalls.calls}
+      onOpenLog={() => setSettingsTab('aiCalls')}
+    />
+  );
   const accountMenu = (
     <AccountMenu
       avatarUrl={cloud?.profile.avatar_url}
@@ -968,7 +1014,7 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
       }
       onExport={canExport ? () => setExporting(true) : undefined}
       onCreateTree={cloud && !isGuest ? () => setShowOnboarding(true) : undefined}
-      onAiKeys={cloud && !isGuest ? () => setShowAiKeys(true) : undefined}
+      onAiKeys={!isGuest ? () => setSettingsTab(cloud ? 'profile' : 'aiCalls') : undefined}
       onResearchRunner={cloud && !isGuest && !namesOnly ? () => setShowResearchRunner(true) : undefined}
       onSystemAdmin={isSysAdmin ? () => setShowSysAdmin(true) : undefined}
       onLang={setLang}
@@ -1121,10 +1167,11 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
           <div className="searchbar">
             <Icon name="search" className="searchbar-icon" />
             <SearchBox graph={graph} onPick={openPerson} />
+            {mobile && activeAiPill}
             {mobile && eventsBell}
             {mobile && accountMenu}
           </div>
-          {!mobile && <div className="top-actions">{eventsBell}{accountMenu}</div>}
+          {!mobile && <div className="top-actions">{activeAiPill}{eventsBell}{accountMenu}</div>}
         </header>
 
         {isGuest && (
@@ -1286,7 +1333,8 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                     isCloud={Boolean(cloud && !cloud.sampleMode)}
                     isEditor={isEditor}
                     initialFocusPersonId={uploadFocusPersonId}
-                    onOpenAiKeys={cloud && !isGuest ? () => setShowAiKeys(true) : undefined}
+                    onOpenAiKeys={cloud && !isGuest ? () => setSettingsTab('aiKeys') : undefined}
+                    onOpenAiCalls={!isGuest ? () => setSettingsTab('aiCalls') : undefined}
                     onApplyDirectly={(next, summary) => {
                       commit(next, summary);
                     }}
@@ -1423,15 +1471,37 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
         })()}
 
         <Suspense fallback={null}>
-        {showAiKeys && cloud && (
+        {settingsTab && (
           <SettingsModal
-            profile={cloud.profile}
+            key={settingsTab}
+            initialTab={settingsTab}
+            isCloud={Boolean(cloud && !cloud.sampleMode)}
+            activeAiCallsCount={activeAiCalls.count}
+            profile={
+              cloud?.profile ?? {
+                user_id: 'local-dev',
+                email: 'local@example.test',
+                display_name: 'Local Developer',
+                avatar_url: null,
+                role: 'admin',
+                person_id: viewerId || null,
+                claim: null,
+                attempts: 0,
+                registered_at: null,
+                created_at: new Date().toISOString(),
+              }
+            }
             trees={myTrees}
             activeTreeId={activeTreeId}
-            onProfileUpdated={cloud.refreshProfile}
+            onProfileUpdated={cloud ? cloud.refreshProfile : async () => undefined}
             onLang={setLang}
             autoTranslate={translationSupported() ? { on: autoTranslate, set: setAutoTranslate } : undefined}
             onOpenBackup={canExport ? () => setExporting(true) : undefined}
+            onActiveAiCallsChange={(count) => {
+              setActiveAiCalls((cur) => (cur.count === count ? cur : { ...cur, count }));
+            }}
+            onOpenResearch={cloud && !isGuest && !namesOnly ? () => setShowResearchRunner(true) : undefined}
+            onOpenUpload={!namesOnly && (!isGuest || cloud?.sampleMode) ? () => setView('upload') : undefined}
             onTreeDeleted={async () => {
               const list = await cloudStore.listMyTrees();
               setMyTrees(list);
@@ -1439,8 +1509,8 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
                 await switchTree(list[0].tree_id);
               }
             }}
-            onAccountDeleted={cloud.signOut}
-            onClose={() => setShowAiKeys(false)}
+            onAccountDeleted={cloud?.signOut}
+            onClose={() => setSettingsTab(null)}
           />
         )}
 
@@ -1471,7 +1541,8 @@ export default function App({ cloud }: { cloud?: CloudSession }) {
           <ResearchRunnerModal
             data={data}
             currentPersonId={selectedId ?? focusId}
-            onOpenAiKeys={() => setShowAiKeys(true)}
+            onOpenAiKeys={() => setSettingsTab('aiKeys')}
+            onOpenAiCalls={() => setSettingsTab('aiCalls')}
             onSuggestionSubmitted={async () => {
               if (isEditor) setSuggestions(await cloudStore.listSuggestions());
             }}

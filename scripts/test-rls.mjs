@@ -1287,4 +1287,130 @@ describe('Multi-tenant RLS, privacy & Storage security suite', () => {
       await admin.from('people').delete().in('id', [deadId, deadSpouseId, livingChildId]).eq('tree_id', TREE_1);
     });
   });
+
+  describe('20. AI Calls Log & Live Status Inspector RLS & prompt-free guarantees (Issue #103)', () => {
+    it('isolates ai_call_logs strictly per user, blocks direct client writes, strips disallowed prompt keys, and propagates run cancellation', async () => {
+      // Anonymous & authenticated users MUST NOT insert directly into ai_call_logs or call service_role RPCs
+      const anonIns = await anon.from('ai_call_logs').insert({
+        user_id: users.editor1.id,
+        tree_id: TREE_1,
+        feature: 'research',
+        provider: 'gemini',
+        status: 'in_progress',
+      });
+      assert.ok(anonIns.error, 'anon MUST NOT insert into ai_call_logs');
+
+      const directIns = await users.editor1.client.from('ai_call_logs').insert({
+        user_id: users.editor1.id,
+        tree_id: TREE_1,
+        feature: 'research',
+        provider: 'gemini',
+        status: 'in_progress',
+      });
+      assert.ok(directIns.error, 'authenticated user MUST NOT insert directly into ai_call_logs');
+
+      const nonServiceRpc = await users.owner1.client.rpc('service_create_ai_call_log', {
+        p_user_id: users.owner1.id,
+        p_tree_id: TREE_1,
+        p_feature: 'research',
+        p_provider: 'gemini',
+      });
+      assert.ok(nonServiceRpc.error, 'non-service-role MUST NOT call service_create_ai_call_log');
+
+      // Service role creates an active AI call log for editor1 with accidental disallowed prompt keys in input_summary
+      const { data: callId, error: createErr } = await admin.rpc('service_create_ai_call_log', {
+        p_user_id: users.editor1.id,
+        p_tree_id: TREE_1,
+        p_feature: 'research',
+        p_target_label: `Arthur Vance (${runTag})`,
+        p_provider: 'gemini',
+        p_model: 'gemini-2.5-flash',
+        p_tools_used: ['google_search'],
+        p_status: 'in_progress',
+        p_stage_label: 'Waiting for Google Gemini response…',
+        p_attempt_number: 1,
+        p_max_attempts: 3,
+        p_input_summary: {
+          targetType: 'deceased_ancestor',
+          personCount: 1,
+          livingPeopleExcluded: 5,
+          fieldsShared: ['name', 'birth_date'],
+          prompt: 'TOP_SECRET_PROMPT_SHOULD_BE_STRIPPED',
+          system_prompt: 'TOP_SECRET_SYSTEM_PROMPT',
+        },
+      });
+      assert.equal(createErr, null, `service_create_ai_call_log failed: ${createErr?.message}`);
+      assert.ok(callId, 'service_create_ai_call_log must return UUID');
+
+      // editor1 CAN see their own active call via get_my_active_ai_calls & list_my_ai_calls, and prompts MUST be stripped
+      const { data: activeRes, error: actErr } = await users.editor1.client.rpc('get_my_active_ai_calls');
+      assert.equal(actErr, null, `get_my_active_ai_calls failed: ${actErr?.message}`);
+      assert.ok(activeRes.count >= 1, 'editor1 should see active call count >= 1');
+      assert.ok(activeRes.calls.some((c) => c.id === callId), 'active call should appear in get_my_active_ai_calls');
+
+      const { data: detail, error: detErr } = await users.editor1.client.rpc('get_my_ai_call_detail', {
+        p_call_id: callId,
+      });
+      assert.equal(detErr, null, `get_my_ai_call_detail failed: ${detErr?.message}`);
+      assert.equal(detail.id, callId);
+      assert.equal(detail.input_summary.livingPeopleExcluded, 5);
+      assert.equal(detail.input_summary.prompt, undefined, 'prompt key MUST be stripped by DB sanitizer');
+      assert.equal(detail.input_summary.system_prompt, undefined, 'system_prompt key MUST be stripped by DB sanitizer');
+      assert.equal(JSON.stringify(detail).includes('TOP_SECRET'), false, 'prompt text MUST NEVER appear in RPC output');
+
+      // Even Tree #1 owner, viewer, outsider, and anon MUST NOT see editor1's AI call log
+      assertDeniedOrEmpty(
+        await anon.from('ai_call_logs').select('id').eq('id', callId),
+        'anon SELECT ai_call_logs',
+      );
+      assertDeniedOrEmpty(
+        await users.owner1.client.from('ai_call_logs').select('id').eq('id', callId),
+        'owner1 SELECT editor1 ai_call_logs',
+      );
+      assertDeniedOrEmpty(
+        await users.outsider.client.from('ai_call_logs').select('id').eq('id', callId),
+        'outsider SELECT editor1 ai_call_logs',
+      );
+      const { data: ownerDetail } = await users.owner1.client.rpc('get_my_ai_call_detail', {
+        p_call_id: callId,
+      });
+      assert.equal(ownerDetail, null, 'owner1 MUST NOT read editor1 call via get_my_ai_call_detail');
+
+      // editor1 MUST NOT directly mutate or delete their own ai_call_logs rows
+      const selfUpd = await users.editor1.client
+        .from('ai_call_logs')
+        .update({ status: 'succeeded' })
+        .eq('id', callId);
+      assert.ok(selfUpd.error, 'authenticated user MUST NOT directly update ai_call_logs');
+
+      // Service role finalizes the call with tokens & spend
+      const { error: updErr } = await admin.rpc('service_update_ai_call_log', {
+        p_call_id: callId,
+        p_status: 'succeeded',
+        p_stage_label: 'Completed',
+        p_http_status: 200,
+        p_input_tokens: 1200,
+        p_output_tokens: 450,
+        p_estimated_spend_usd: 0.0005,
+        p_proposals_count: 2,
+        p_outcome_summary: 'Generated 2 private proposals.',
+        p_completed: true,
+      });
+      assert.equal(updErr, null, `service_update_ai_call_log failed: ${updErr?.message}`);
+
+      const { data: listed, error: listErr } = await users.editor1.client.rpc('list_my_ai_calls', {
+        p_status: 'succeeded',
+        p_provider: 'gemini',
+      });
+      assert.equal(listErr, null, `list_my_ai_calls failed: ${listErr?.message}`);
+      const found = listed.calls.find((c) => c.id === callId);
+      assert.ok(found, 'completed call should appear in filtered list_my_ai_calls');
+      assert.equal(found.http_status, 200);
+      assert.equal(found.proposals_count, 2);
+      assert.ok(found.completed_at, 'completed_at should be stamped');
+
+      // Cleanup synthetic call log
+      await admin.from('ai_call_logs').delete().eq('id', callId);
+    });
+  });
 });

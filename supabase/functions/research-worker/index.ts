@@ -15,6 +15,14 @@ import {
   readEmailConfig,
   sendTransactionalEmail,
 } from '../_shared/email.ts';
+import {
+  createAiCallLog,
+  estimateAiCallCostUsd,
+  modelForProvider,
+  providerDisplayName,
+  sanitizeAiCallError,
+  updateAiCallLog,
+} from '../_shared/aiCallLog.ts';
 
 interface RunRow {
   id: string;
@@ -126,6 +134,7 @@ Deno.serve(async (req) => {
     if (peopleErr) throw new Error(`Failed loading tree people: ${peopleErr.message}`);
 
     const deceased = (peopleRows ?? []).filter((r) => Boolean((r.data as { deceased?: boolean })?.deceased));
+    const livingExcludedCount = Math.max(0, (peopleRows?.length ?? 0) - deceased.length);
     const scoped = run.scope === 'person' && run.person_id
       ? deceased.filter((r) => r.id === run.person_id)
       : deceased.slice(0, 25);
@@ -160,7 +169,7 @@ Deno.serve(async (req) => {
     // Decrypt ONLY the runner's own Vault secret server-side
     const { data: keyMeta } = await admin
       .from('user_api_keys')
-      .select('vault_secret_id')
+      .select('vault_secret_id, key_hint')
       .eq('user_id', run.created_by)
       .eq('provider', run.provider)
       .maybeSingle();
@@ -228,17 +237,82 @@ Deno.serve(async (req) => {
         firstName?: string;
         lastName?: string;
         birth?: { date?: string; place?: string };
+        death?: { date?: string; place?: string };
       };
       const fullName = `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim() || p.id;
+      const birthYr = p.birth?.date?.slice(0, 4);
+      const deathYr = p.death?.date?.slice(0, 4);
+      const targetLabel = birthYr || deathYr ? `${fullName} (${birthYr ?? '?'}–${deathYr ?? '?'})` : fullName;
+      const fieldsShared = ['name'];
+      if (p.birth?.date) fieldsShared.push('birth_date');
+      if (p.birth?.place) fieldsShared.push('birth_place');
+
       const renderedPrompt = promptBody
         .replaceAll('{{person_name}}', fullName)
         .replaceAll('{{birth_date}}', p.birth?.date ?? 'unknown')
         .replaceAll('{{birth_place}}', p.birth?.place ?? 'unknown');
 
-      const result = await callProviderWithStepRetry(run.provider, apiKey, renderedPrompt, stepTimeoutMs);
+      // Record prompt-free live AI call entry BEFORE calling external provider
+      const callLogId = await createAiCallLog(admin, {
+        userId: run.created_by,
+        treeId: run.tree_id,
+        feature: 'research',
+        parentJobId: run.id,
+        targetPersonId: p.id,
+        targetLabel,
+        provider: run.provider,
+        model: modelForProvider(run.provider),
+        keyHint: (keyMeta as { key_hint?: string | null }).key_hint ?? null,
+        toolsUsed: run.provider === 'gemini' ? ['google_search'] : ['text_generation'],
+        status: 'in_progress',
+        stageLabel:
+          run.provider === 'gemini'
+            ? 'Waiting for Google Gemini response with web search grounding…'
+            : `Waiting for ${providerDisplayName(run.provider)} response…`,
+        attemptNumber: 1,
+        maxAttempts: STEP_RETRY_LIMIT + 1,
+        inputSummary: {
+          targetType: 'deceased_ancestor',
+          personCount: 1,
+          livingPeopleExcluded: livingExcludedCount,
+          fieldsShared,
+          scope: run.scope,
+        },
+      });
+
+      let result: ProviderResult;
+      try {
+        result = await callProviderWithStepRetry(
+          run.provider,
+          apiKey,
+          renderedPrompt,
+          stepTimeoutMs,
+          async ({ attempt, nextAttempt, err }) => {
+            const safeErr = sanitizeAiCallError(err);
+            await updateAiCallLog(admin, callLogId, {
+              status: 'retrying',
+              attemptNumber: nextAttempt,
+              httpStatus: safeErr.httpStatus,
+              stageLabel: `Attempt ${attempt} encountered ${safeErr.httpStatus ? `HTTP ${safeErr.httpStatus}` : 'a temporary error'} — retrying (${nextAttempt}/${STEP_RETRY_LIMIT + 1})…`,
+            });
+          },
+        );
+      } catch (stepErr) {
+        const safeErr = sanitizeAiCallError(stepErr);
+        await updateAiCallLog(admin, callLogId, {
+          status: safeErr.status,
+          stageLabel: safeErr.status === 'timed_out' ? 'Timed out' : 'Failed',
+          httpStatus: safeErr.httpStatus,
+          errorCode: safeErr.errorCode,
+          errorMessage: safeErr.errorMessage,
+          outcomeSummary: safeErr.errorMessage,
+          completed: true,
+        });
+        throw stepErr;
+      }
 
       // Account for tokens & estimated spend immediately per step
-      const stepSpendUsd = estimateCostUsd(run.provider, result.inputTokens, result.outputTokens);
+      const stepSpendUsd = estimateAiCallCostUsd(run.provider, result.inputTokens, result.outputTokens);
       await admin.rpc('record_research_run_usage', {
         p_run_id: run.id,
         p_input_tokens: result.inputTokens,
@@ -247,6 +321,7 @@ Deno.serve(async (req) => {
       });
 
       // Idempotent proposal writes (safe across retries and resumed checkpoints)
+      let stepProposals = 0;
       for (let idx = 0; idx < result.proposals.length; idx++) {
         const item = result.proposals[idx];
         const idempotencyKey = buildIdempotencyKey(p.id, item.summary, item.sourceUrl ?? '', idx);
@@ -261,8 +336,24 @@ Deno.serve(async (req) => {
         });
         if ((upserted as { inserted?: boolean } | null)?.inserted) {
           createdProposals++;
+          stepProposals++;
         }
       }
+
+      await updateAiCallLog(admin, callLogId, {
+        status: 'succeeded',
+        stageLabel: 'Completed',
+        httpStatus: 200,
+        inputTokens: result.inputTokens,
+        outputTokens: result.outputTokens,
+        estimatedSpendUsd: stepSpendUsd,
+        proposalsCount: stepProposals,
+        outcomeSummary:
+          stepProposals > 0
+            ? `Generated ${stepProposals} private research proposal(s) for ${fullName}. Tree unchanged until approved.`
+            : `Completed research for ${fullName} with no new proposals.`,
+        completed: true,
+      });
     }
 
     await admin.rpc('heartbeat_research_run', {
@@ -327,6 +418,7 @@ async function callProviderWithStepRetry(
   apiKey: string,
   prompt: string,
   timeoutMs: number,
+  onRetry?: (info: { attempt: number; nextAttempt: number; err: unknown }) => Promise<void>,
 ): Promise<ProviderResult> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= STEP_RETRY_LIMIT; attempt++) {
@@ -337,20 +429,12 @@ async function callProviderWithStepRetry(
     } catch (err) {
       lastErr = err;
       if (attempt >= STEP_RETRY_LIMIT || !isTransientError(err)) throw err;
+      if (onRetry) await onRetry({ attempt: attempt + 1, nextAttempt: attempt + 2, err });
       const delayMs = Math.min(8_000, 1_500 * Math.pow(2, attempt));
       await new Promise((r) => setTimeout(r, delayMs));
     }
   }
   throw lastErr;
-}
-
-function estimateCostUsd(provider: 'anthropic' | 'openai' | 'gemini', inputTokens: number, outputTokens: number): number {
-  const rates =
-    provider === 'anthropic'
-      ? { input: 3.0, output: 15.0 }
-      : { input: 0.15, output: 0.6 };
-  const raw = (Math.max(0, inputTokens) / 1_000_000) * rates.input + (Math.max(0, outputTokens) / 1_000_000) * rates.output;
-  return Math.round(raw * 10_000) / 10_000;
 }
 
 function buildIdempotencyKey(personId: string, summary: string, sourceUrl: string, idx: number): string {

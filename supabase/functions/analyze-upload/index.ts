@@ -11,6 +11,14 @@
 //     only when explicitly requested via `action: 'promote'` after user confirmation.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  createAiCallLog,
+  estimateAiCallCostUsd,
+  modelForProvider,
+  providerDisplayName,
+  sanitizeAiCallError,
+  updateAiCallLog,
+} from '../_shared/aiCallLog.ts';
 
 interface PersonRow {
   id: string;
@@ -74,6 +82,8 @@ interface RawAiProposal {
 interface AiAnalysisResult {
   extractedClues: ExtractedClues;
   proposals: RawAiProposal[];
+  inputTokens?: number;
+  outputTokens?: number;
 }
 
 const CORS_HEADERS = {
@@ -248,7 +258,7 @@ Deno.serve(async (req) => {
     // Decrypt ONLY the caller's own Vault key
     const { data: keyMeta } = await admin
       .from('user_api_keys')
-      .select('vault_secret_id')
+      .select('vault_secret_id, key_hint')
       .eq('user_id', userId)
       .eq('provider', session.provider)
       .eq('is_active', true)
@@ -301,16 +311,20 @@ Deno.serve(async (req) => {
       admin.from('unions').select('id, data').eq('tree_id', session.tree_id).limit(400),
     ]);
 
+    const peopleList = (peopleRows ?? []) as PersonRow[];
+    const livingCount = peopleList.filter((r) => !r.data?.deceased).length;
     const treeSummary = buildPrivacyFilteredTreeContext(
-      (peopleRows ?? []) as PersonRow[],
+      peopleList,
       (unionRows ?? []) as UnionRow[],
       session.focus_person_id,
     );
 
     const uiLang = typeof body.ui_lang === 'string' ? body.ui_lang.slice(0, 8) : 'en';
     let totalProposals = 0;
+    const providerId = session.provider as 'anthropic' | 'openai' | 'gemini';
 
     for (const file of stagedFiles) {
+      let callLogId: string | null = null;
       try {
         await admin
           .from('staged_upload_files')
@@ -342,8 +356,42 @@ Deno.serve(async (req) => {
           .update({ progress_pct: 60, updated_at: new Date().toISOString() })
           .eq('id', file.id);
 
+        const toolCap = file.mime_type.startsWith('image/')
+          ? 'vision'
+          : file.mime_type === 'application/pdf'
+            ? 'pdf_document'
+            : 'text_analysis';
+
+        // Record prompt-free live AI call entry BEFORE invoking external provider
+        callLogId = await createAiCallLog(admin, {
+          userId,
+          treeId: session.tree_id,
+          feature: 'file_upload',
+          parentJobId: sessionId,
+          targetPersonId: session.focus_person_id,
+          targetLabel: file.file_name,
+          provider: providerId,
+          model: modelForProvider(providerId),
+          keyHint: (keyMeta as { key_hint?: string | null }).key_hint ?? null,
+          toolsUsed: [toolCap],
+          status: 'in_progress',
+          stageLabel: `Analyzing ${file.file_name} with ${providerDisplayName(providerId)}…`,
+          attemptNumber: 1,
+          maxAttempts: 1,
+          inputSummary: {
+            targetType: 'uploaded_file',
+            fileName: file.file_name,
+            mimeType: file.mime_type,
+            fileSizeBytes: file.size_bytes,
+            treeContextPeopleCount: Math.min(peopleList.length, 220),
+            livingPeopleCount: livingCount,
+            livingPeopleDetailsRedacted: true,
+            userContextNoteIncluded: Boolean(session.context_note?.trim()),
+          },
+        });
+
         const result = await analyzeWithProvider({
-          provider: session.provider as 'anthropic' | 'openai' | 'gemini',
+          provider: providerId,
           apiKey,
           prompt,
           mimeType: file.mime_type,
@@ -362,8 +410,9 @@ Deno.serve(async (req) => {
           })
           .eq('id', file.id);
 
+        let fileProposalsCount = 0;
         if (result.proposals.length > 0) {
-          const validIds = new Set(((peopleRows ?? []) as PersonRow[]).map((r) => r.id));
+          const validIds = new Set(peopleList.map((r) => r.id));
           const rowsToInsert = result.proposals.map((p) => ({
             session_id: sessionId,
             file_id: file.id,
@@ -382,10 +431,39 @@ Deno.serve(async (req) => {
 
           const { error: insErr } = await admin.from('file_upload_proposals').insert(rowsToInsert);
           if (insErr) throw new Error(insErr.message);
-          totalProposals += rowsToInsert.length;
+          fileProposalsCount = rowsToInsert.length;
+          totalProposals += fileProposalsCount;
         }
+
+        const inTok = result.inputTokens ?? 0;
+        const outTok = result.outputTokens ?? 0;
+        const estCost = estimateAiCallCostUsd(providerId, inTok, outTok);
+        await updateAiCallLog(admin, callLogId, {
+          status: 'succeeded',
+          stageLabel: 'Completed',
+          httpStatus: 200,
+          inputTokens: inTok,
+          outputTokens: outTok,
+          estimatedSpendUsd: estCost,
+          proposalsCount: fileProposalsCount,
+          outcomeSummary:
+            fileProposalsCount > 0
+              ? `Analyzed ${file.file_name} and generated ${fileProposalsCount} proposal(s). Tree unchanged until confirmed.`
+              : `Analyzed ${file.file_name} with no matching proposals.`,
+          completed: true,
+        });
       } catch (fileErr) {
         const msg = fileErr instanceof Error ? fileErr.message : String(fileErr);
+        const safeErr = sanitizeAiCallError(fileErr);
+        await updateAiCallLog(admin, callLogId, {
+          status: safeErr.status,
+          stageLabel: safeErr.status === 'timed_out' ? 'Timed out' : 'Failed',
+          httpStatus: safeErr.httpStatus,
+          errorCode: safeErr.errorCode,
+          errorMessage: safeErr.errorMessage,
+          outcomeSummary: safeErr.errorMessage,
+          completed: true,
+        });
         await admin
           .from('staged_upload_files')
           .update({
@@ -648,8 +726,16 @@ async function analyzeWithProvider(args: {
       }),
     });
     if (!res.ok) throw new Error(`Anthropic API returned ${res.status}`);
-    const body = (await res.json()) as { content?: { text?: string }[] };
-    return parseAiResult((body.content ?? []).map((c) => c.text ?? '').join('\n'));
+    const body = (await res.json()) as {
+      content?: { text?: string }[];
+      usage?: { input_tokens?: number; output_tokens?: number };
+    };
+    const parsed = parseAiResult((body.content ?? []).map((c) => c.text ?? '').join('\n'));
+    return {
+      ...parsed,
+      inputTokens: body.usage?.input_tokens ?? 0,
+      outputTokens: body.usage?.output_tokens ?? 0,
+    };
   }
 
   if (args.provider === 'openai') {
@@ -681,8 +767,16 @@ async function analyzeWithProvider(args: {
       }),
     });
     if (!res.ok) throw new Error(`OpenAI API returned ${res.status}`);
-    const body = (await res.json()) as { output_text?: string };
-    return parseAiResult(body.output_text ?? '');
+    const body = (await res.json()) as {
+      output_text?: string;
+      usage?: { input_tokens?: number; output_tokens?: number };
+    };
+    const parsed = parseAiResult(body.output_text ?? '');
+    return {
+      ...parsed,
+      inputTokens: body.usage?.input_tokens ?? 0,
+      outputTokens: body.usage?.output_tokens ?? 0,
+    };
   }
 
   // Google Gemini
@@ -705,10 +799,16 @@ async function analyzeWithProvider(args: {
   if (!res.ok) throw new Error(`Gemini API returned ${res.status}`);
   const body = (await res.json()) as {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
+    usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
   };
   const text = (body.candidates ?? [])
     .flatMap((c) => c.content?.parts ?? [])
     .map((p) => p.text ?? '')
     .join('\n');
-  return parseAiResult(text);
+  const parsed = parseAiResult(text);
+  return {
+    ...parsed,
+    inputTokens: body.usageMetadata?.promptTokenCount ?? 0,
+    outputTokens: body.usageMetadata?.candidatesTokenCount ?? 0,
+  };
 }
