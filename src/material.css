@@ -610,10 +610,7 @@ select.lang { border: 1px solid var(--outline); border-radius: 8px; background: 
 .tree-content.far .card-badge { min-width: 40px; height: 40px; font-size: 20px; top: -16px; inset-inline-end: -16px; }
 .tree-content.far .leaf-tag { display: none; }
 
-/* sign-in: continue as a guest */
-.auth-or { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: 13px; margin: 16px 0 4px; }
-.auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.guest-btn { min-width: 204px; justify-content: center; margin-top: 8px; }
+/* sign-in: small print */
 .small-print { font-size: 13px; margin: 10px 0 0; }
 
 /* export */
