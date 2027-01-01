@@ -74,7 +74,7 @@ export function LandingPage({ langSelect, onSignIn, onStartTree, onSampleTree }:
 
               <line x1="230" y1="74" x2="410" y2="74" stroke="var(--accent)" strokeWidth="2" strokeDasharray="6 4" />
               <rect x="262" y="58" width="116" height="32" rx="16" fill="var(--accent)" />
-              <text x="320" y="78" textAnchor="middle" fontSize="11" fontWeight="600" fill="#fff">Mutual consent</text>
+              <text x="320" y="78" textAnchor="middle" fontSize="11" fontWeight="600" fill="var(--accent-ink)">Mutual consent</text>
 
               <rect x="410" y="20" width="210" height="120" rx="14" fill="var(--surface)" stroke="var(--line)" />
               <text x="515" y="44" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--ink)">Morales Tree</text>

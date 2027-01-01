@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Side } from '../types';
 import { LANGS, type Lang } from '../lib/i18n';
+import { THEME_MODES, type ThemeMode } from '../lib/theme';
 import { useLang } from '../lib/LangContext';
 import { Icon } from './Icons';
 
@@ -32,13 +33,15 @@ interface MenuProps {
   onSystemAdmin?: () => void;
   admin?: { label: string; onClick: () => void };
   onLang: (l: Lang) => void;
+  /** Light / Dark / Auto theme switcher */
+  theme?: { mode: ThemeMode; set: (m: ThemeMode) => void };
   /** "translate content automatically" (only offered where the browser can translate) */
   autoTranslate?: { on: boolean; set: (v: boolean) => void };
   onSignOut?: () => void;
 }
 
 /** The avatar at the end of the search bar and its account card. */
-export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge, onMyCard, treeSwitcher, onExport, onCreateTree, onAiKeys, onResearchRunner, onSystemAdmin, admin, onLang, autoTranslate, onSignOut }: MenuProps) {
+export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge, onMyCard, treeSwitcher, onExport, onCreateTree, onAiKeys, onResearchRunner, onSystemAdmin, admin, onLang, theme, autoTranslate, onSignOut }: MenuProps) {
   const { lang, t } = useLang();
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -128,6 +131,24 @@ export function AccountMenu({ avatarUrl, initials, name, email, roleLabel, badge
                 ))}
               </span>
             </div>
+            {theme && (
+              <div className="m-menu-item static">
+                <Icon name="theme" />
+                <span>{t('theme')}</span>
+                <span className="m-lang" role="group" aria-label={t('theme')}>
+                  {THEME_MODES.map((m) => (
+                    <button
+                      key={m}
+                      className={m === theme.mode ? 'on' : ''}
+                      aria-pressed={m === theme.mode}
+                      onClick={() => theme.set(m)}
+                    >
+                      {t(m === 'system' ? 'themeAuto' : m === 'light' ? 'themeLight' : 'themeDark')}
+                    </button>
+                  ))}
+                </span>
+              </div>
+            )}
             {autoTranslate && (
               <label className="m-menu-item static m-translate" title={t('autoTranslateHint')}>
                 <span className="m-translate-text"><span>{t('autoTranslate')}</span><small className="muted">{t('autoTranslateHint')}</small></span>

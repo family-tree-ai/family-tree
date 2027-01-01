@@ -822,6 +822,10 @@ const he = {
   pwaInstallHint: "הוסיפו את אילן היוחסין למסך הבית לגישה מהירה במסך מלא.",
   pwaIosHint: "ב-Safari באייפון/אייפד, הקישו על שיתוף ובחרו \"הוסף למסך הבית\".",
   supportEmailLabel: "תמיכה באימייל",
+  theme: "ערכת נושא",
+  themeAuto: "אוטומטי",
+  themeLight: "בהיר",
+  themeDark: "כהה",
 };
 export type MsgKey = keyof typeof he;
 
@@ -1630,6 +1634,10 @@ const en: Record<MsgKey, string> = {
   pwaInstallHint: "Add My Family Tree to your home screen for quick full-screen access.",
   pwaIosHint: "On iPhone/iPad Safari, tap Share and choose \"Add to Home Screen\".",
   supportEmailLabel: "Support by email",
+  theme: "Theme",
+  themeAuto: "Auto",
+  themeLight: "Light",
+  themeDark: "Dark",
 };
 
 const fr: Record<MsgKey, string> = {
@@ -2437,6 +2445,10 @@ const fr: Record<MsgKey, string> = {
   pwaInstallHint: "Ajoutez l’application à votre écran d’accueil pour un accès rapide en plein écran.",
   pwaIosHint: "Sur Safari (iPhone/iPad), touchez Partager puis « Sur l’écran d’accueil ».",
   supportEmailLabel: "Assistance par e-mail",
+  theme: "Thème",
+  themeAuto: "Auto",
+  themeLight: "Clair",
+  themeDark: "Sombre",
 };
 
 const DICTS: Record<Lang, Partial<Record<MsgKey, string>>> = {
