@@ -34,7 +34,7 @@ import {
   type AiCallLogEntry,
   type AiCallLogListResponse,
 } from '../lib/supabase';
-import { stripDisallowedPromptFields } from '../lib/aiCallLogs';
+import { createAiCallsSubscriptionHub, stripDisallowedPromptFields } from '../lib/aiCallLogs';
 import type { AiProvider } from '../lib/aiKeys';
 import { generateInviteCode } from '../lib/invites';
 import { diffData, type Change } from '../lib/diff';
@@ -1299,26 +1299,10 @@ export class CloudStore {
     }
   }
 
+  private readonly aiCallsHub = createAiCallsSubscriptionHub(() => supabase);
+
   subscribeMyAiCalls(userId: string, onChange: () => void): () => void {
-    if (!supabase) return () => undefined;
-    const channel = supabase
-      .channel(`ai-call-logs-${userId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'ai_call_logs',
-          filter: `user_id=eq.${userId}`,
-        },
-        () => {
-          onChange();
-        },
-      )
-      .subscribe();
-    return () => {
-      void supabase?.removeChannel(channel);
-    };
+    return this.aiCallsHub(userId, onChange);
   }
 }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildCallTimeline,
   buildLocalDemoAiCalls,
+  createAiCallsSubscriptionHub,
   describeInputSummary,
   elapsedSinceIso,
   formatCallSpendUsd,
@@ -14,6 +15,7 @@ import {
   stripDisallowedPromptFields,
   summarizeAiCalls,
   type AiCallLogEntry,
+  type RealtimeChannelLike,
 } from './aiCallLogs';
 
 describe('aiCallLogs helpers (Issue #103)', () => {
@@ -164,5 +166,73 @@ describe('aiCallLogs helpers (Issue #103)', () => {
     expect(elapsedSinceIso(start, Date.parse('2027-01-01T12:00:15.000Z'))).toBe(15_000);
     expect(elapsedSinceIso(start, Date.parse('2027-01-01T11:59:00.000Z'))).toBe(0);
     expect(elapsedSinceIso('not-a-date')).toBe(0);
+  });
+
+  it('multiplexes concurrent Realtime subscribers on one channel without calling .on() after .subscribe()', () => {
+    const channels = new Map<string, { subscribed: boolean; callback?: () => void; removed: boolean }>();
+    const createdNames: string[] = [];
+
+    const mockClient = {
+      channel(name: string): RealtimeChannelLike {
+        if (!channels.has(name)) {
+          channels.set(name, { subscribed: false, removed: false });
+          createdNames.push(name);
+        }
+        const state = channels.get(name)!;
+        const ch: RealtimeChannelLike = {
+          on(_event, _filter, cb) {
+            if (state.subscribed) {
+              throw new Error(`cannot add postgres_changes callbacks for realtime:${name} after subscribe()`);
+            }
+            state.callback = cb;
+            return ch;
+          },
+          subscribe() {
+            state.subscribed = true;
+            return ch;
+          },
+        };
+        return ch;
+      },
+      removeChannel(ch: RealtimeChannelLike) {
+        const last = createdNames[createdNames.length - 1];
+        if (last && ch) channels.get(last)!.removed = true;
+      },
+    };
+
+    const subscribe = createAiCallsSubscriptionHub(() => mockClient);
+    let hitsA = 0;
+    let hitsB = 0;
+
+    // Two concurrent subscribers (e.g., App top-bar pill + SettingsModal -> AI Calls)
+    const unsubA = subscribe('user-1', () => { hitsA += 1; });
+    const unsubB = subscribe('user-1', () => { hitsB += 1; });
+
+    expect(createdNames).toHaveLength(1);
+    const firstChannel = channels.get(createdNames[0])!;
+    expect(firstChannel.subscribed).toBe(true);
+    expect(firstChannel.removed).toBe(false);
+
+    // Firing one Realtime event notifies both subscribers
+    firstChannel.callback?.();
+    expect(hitsA).toBe(1);
+    expect(hitsB).toBe(1);
+
+    // Unsubscribing one subscriber keeps the shared channel alive
+    unsubA();
+    expect(firstChannel.removed).toBe(false);
+    firstChannel.callback?.();
+    expect(hitsA).toBe(1);
+    expect(hitsB).toBe(2);
+
+    // Unsubscribing the last subscriber removes the channel cleanly
+    unsubB();
+    expect(firstChannel.removed).toBe(true);
+
+    // Re-subscribing later allocates a fresh unique channel name
+    const unsubC = subscribe('user-1', () => undefined);
+    expect(createdNames).toHaveLength(2);
+    expect(createdNames[1]).not.toBe(createdNames[0]);
+    unsubC();
   });
 });

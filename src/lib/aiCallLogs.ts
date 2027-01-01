@@ -367,6 +367,82 @@ export function summarizeAiCalls(calls: AiCallLogEntry[], nowMs: number = Date.n
   };
 }
 
+export interface RealtimeChannelLike {
+  on: (
+    event: 'postgres_changes',
+    filter: { event: '*'; schema: 'public'; table: 'ai_call_logs'; filter: string },
+    callback: () => void,
+  ) => RealtimeChannelLike;
+  subscribe: () => RealtimeChannelLike;
+}
+
+export interface RealtimeClientLike<TChannel extends RealtimeChannelLike = RealtimeChannelLike> {
+  channel: (name: string) => TChannel;
+  removeChannel: (channel: TChannel) => unknown;
+}
+
+/**
+ * Reference-counted Realtime multiplexer per userId.
+ * Prevents `@supabase/supabase-js` from throwing
+ * "cannot add postgres_changes callbacks ... after subscribe()" when multiple
+ * components (e.g. App top-bar pill + Settings -> AI Calls panel) subscribe
+ * concurrently or remount under React StrictMode.
+ */
+export function createAiCallsSubscriptionHub<TChannel extends RealtimeChannelLike>(
+  getClient: () => RealtimeClientLike<TChannel> | null,
+) {
+  let seq = 0;
+  const active = new Map<string, { channel: TChannel; listeners: Set<() => void> }>();
+
+  return (userId: string, onChange: () => void): (() => void) => {
+    const client = getClient();
+    if (!client || !userId) return () => undefined;
+
+    let entry = active.get(userId);
+    if (!entry) {
+      const listeners = new Set<() => void>();
+      const channelName = `ai-call-logs-${userId}-${++seq}`;
+      const channel = client.channel(channelName);
+      channel.on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'ai_call_logs',
+          filter: `user_id=eq.${userId}`,
+        },
+        () => {
+          for (const listener of Array.from(listeners)) {
+            try {
+              listener();
+            } catch {
+              // Isolate individual listener errors so other subscribers still refresh
+            }
+          }
+        },
+      );
+      channel.subscribe();
+      entry = { channel, listeners };
+      active.set(userId, entry);
+    }
+
+    entry.listeners.add(onChange);
+    let disposed = false;
+
+    return () => {
+      if (disposed) return;
+      disposed = true;
+      const cur = active.get(userId);
+      if (!cur) return;
+      cur.listeners.delete(onChange);
+      if (cur.listeners.size === 0) {
+        active.delete(userId);
+        void getClient()?.removeChannel(cur.channel);
+      }
+    };
+  };
+}
+
 /**
  * Deterministic synthetic demo calls used only in Local / Sample mode (never real data).
  */
